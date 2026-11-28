@@ -2,6 +2,7 @@
 
 Orientation for a Claude project that designs **City of Heroes (Homecoming)** builds against **MidsReborn**'s data. Snapshot from a forked MidsReborn repo plus the local Homecoming client.
 
+What the product is, who it serves and what each release delivers are in the [product requirements](docs/PRD.md) and the [roadmap](docs/ROADMAP.md).
 The binding rules for builds, naming and the engine are the guides in [docs/style-guides/](docs/style-guides/README.md); start with [build-authoring.md](docs/style-guides/build-authoring.md).
 
 ---

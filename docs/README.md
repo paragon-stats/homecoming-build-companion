@@ -3,6 +3,11 @@
 Every page under `docs/`, by subject.
 The binding rules are in the [style guides](style-guides/README.md).
 
+## Product
+
+- [PRD.md](PRD.md): what the product is, who it serves, and the feature inventory each release is measured against.
+- [ROADMAP.md](ROADMAP.md): the checkpoints to v1.0.0 and their exit gates, and what comes after.
+
 ## Game mechanics and build strategy
 
 - [archetypes.md](archetypes.md): what an archetype sets, and its caps.
