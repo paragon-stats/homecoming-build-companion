@@ -14,9 +14,9 @@ This runbook documents the step-by-step Git workflow for LLM-assisted developmen
 ## Phase 1: Issue Selection & Branch Setup
 
 - [ ] Identify issue to work on (from GitHub Projects board)
-- [ ] Create local branch: `git checkout -b <type>/<scope>/<description>`
-  - See [docs/repository-standards/naming-standards.md](../../repository-standards/naming-standards.md#git-branch-naming) for branch naming conventions
-  - Example: `docs/templates/issue-template-tdd`
+- [ ] Create local branch: `git checkout -b <type>/<number>-<scope>-short-slug`
+  - See [git-branching.md](../../repository-standards/git-branching.md#branch-naming) for branch naming conventions
+  - Example: `docs/78-repo-standards-git-branching`
 - [ ] Make initial changes (if needed before publishing branch)
   - Fix any DRY violations discovered during setup
   - Update related documentation
@@ -256,7 +256,6 @@ This runbook documents the step-by-step Git workflow for LLM-assisted developmen
 
 ## See Also
 
-- [TDD Strategy and Tactics](../../testing/tdd-strategy-and-tactics.md)
 - [Husky hook tasks](../../../.husky/task-runner.json)
 - [CI/CD Workflows](../../../.github/workflows/)
 - [Conventional Commits](https://www.conventionalcommits.org/)

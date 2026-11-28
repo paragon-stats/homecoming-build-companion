@@ -3,7 +3,7 @@
 A **proc** is an enhancement that has a *chance* to fire an effect when the slotting power activates. Distinct from a "buff" enhancement, which always provides its multiplier.
 Procs are the highest-leverage slotting choice in modern endgame builds — and the trickiest to optimize.
 
-Authoritative data: filtered subset of [data/mids/database/Enhancement.json](../data/mids/database/Enhancement.json) where `IsProc: true` or any effect has `EffectChance > 0`.
+Authoritative data: the records of the Mids reference dump [tests/fixtures/mids/enhancement_effects.json](../tests/fixtures/mids/enhancement_effects.json) where `IsProc` is `true`.
 
 ---
 

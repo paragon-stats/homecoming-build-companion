@@ -35,7 +35,7 @@ REQUIRE:
 Guidance:
 
 - `type` SHOULD map to the repo's `type/*` labels where applicable:
-  - Source of truth for `type/*` definitions: [../../.github/labels-hub.yml](../../.github/labels-hub.yml) (see the `# Types` section)
+  - Source of truth for `type/*` definitions: [../../.github/labels.yml](../../.github/labels.yml) (see the `# Types` section)
   - `docs` -> `type/docs`
   - `chore` -> `type/chore`
   - `feat` -> `type/feat`

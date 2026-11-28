@@ -19,7 +19,7 @@ Validation:
 #
 # STRONGLY RECOMMENDED: add an issue trailer to EVERY commit.
 #
-# The PR auto-summary (scripts.github.pr_auto_summary) groups commits
+# The PR auto-summary (tools/pr-summary.cs) groups commits
 # under the issue they reference when the PR closes 2+ issues.
 # Commits with no trailer fall into an "Other changes" block -- the
 # grouping degrades gracefully but loses signal.

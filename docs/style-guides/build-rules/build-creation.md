@@ -19,7 +19,7 @@ For MidsReborn forum exports:
 - IO level (when shown) goes after the name as `: Level XX` or `:XX`.
 - Default for set IOs at level 50: omit the IO level (assumed character level / attuned).
 
-Reference: [`MidsReborn/clsOutput.cs:240`](../../../../MidsReborn/MidsReborn/clsOutput.cs).
+Reference: [`MidsReborn/clsOutput.cs:240`](https://github.com/LoadedCamel/MidsReborn/blob/e2006507280905086944e384673d405d17f9076a/MidsReborn/clsOutput.cs#L240).
 
 ### P2. Builds are level-by-level allocations
 
@@ -318,4 +318,5 @@ The v1 build had only 1 added slot in Hardened Carapace by level 14.
 - [`docs/slotting-and-leveling.md`](../../slotting-and-leveling.md) — slotting + leveling mechanics.
 - [`docs/build-types-and-goals.md`](../../build-types-and-goals.md) — build type taxonomy.
 - [`build-format/schema.json`](../../../build-format/schema.json) — JSON schema for build artifacts.
-- [`MidsReborn/clsOutput.cs`](../../../../MidsReborn/MidsReborn/clsOutput.cs) — forum export emitter (source of truth for output format).
+- The forum export emitter, the source of truth for the output format:
+  [`MidsReborn/clsOutput.cs`](https://github.com/LoadedCamel/MidsReborn/blob/e2006507280905086944e384673d405d17f9076a/MidsReborn/clsOutput.cs).

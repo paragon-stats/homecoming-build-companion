@@ -51,7 +51,8 @@ The hash covers these files, in this order, and nothing else:
 
 A file's hash is cached by its full path, length and last-write time, and is computed again when either changes, so the value always describes the files as they are at that call.
 An unchanged file is not read again; a change that keeps both the length and the last-write time is not seen.
-`validate --format json` and `chain --format json` print the same bytes as the Python engine and carry no `data_version`; the MCP results carry it.
+`validate --format json` and `chain --format json` carry no `data_version`; the MCP results carry it.
+The rules every tool follows are in [the MCP tool rules](../style-guides/mcp-server.md).
 
 ## Paths
 

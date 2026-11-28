@@ -185,4 +185,4 @@ Example (scoped exception):
 
 ## See Also
 
-- [Documentation Standards](../documentation-standards.md)
+- [Style guides index](../../style-guides/README.md)

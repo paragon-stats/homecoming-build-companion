@@ -16,7 +16,7 @@ For the project, **the JSON format is canonical**. We keep `.mxd` files alongsid
 ## Modern JSON (the format Claude operates on)
 
 Schema: [build-format/schema.json](../build-format/schema.json) (JSON Schema 2020-12).
-Authoritative source: [CharacterBuildData.cs](../../MidsReborn/MidsReborn/Core/BuildFile/CharacterBuildData.cs) and the data-model classes.
+Authoritative source: the MidsReborn data-model classes, starting with [CharacterBuildData.cs](https://github.com/LoadedCamel/MidsReborn/blob/e2006507280905086944e384673d405d17f9076a/MidsReborn/Core/BuildFile/CharacterBuildData.cs).
 
 ### Top-level shape
 
@@ -52,7 +52,7 @@ Authoritative source: [CharacterBuildData.cs](../../MidsReborn/MidsReborn/Core/B
 
 **Critical fields:**
 
-- `Class` — archetype `ClassName` (e.g. `Class_Tanker`). Resolves through `data/mids/database/Archetypes.json`. Hard requirement.
+- `Class` — archetype `ClassName` (e.g. `Class_Tanker`). Resolves through `tests/fixtures/mids/archetypes.json`. Hard requirement.
 - `Origin` — Magic / Mutation / Natural / Science / Technology. Required.
 - `Alignment` — Hero / Vigilante / Rogue / Villain / Loyalist / Resistance.
 - `PowerSets[]` — eight entries in a fixed order: `[Primary, Secondary, "", Pool1, Pool2, Pool3, Pool4, Ancillary]`.
@@ -219,13 +219,13 @@ A tight build proposal should be ~200-400 lines of JSON plus a short narrative.
 
 Quick checks before submitting a JSON build:
 
-- `Class` is in `data/mids/database/Archetypes.json::ClassName`.
+- `Class` is in `tests/fixtures/mids/archetypes.json::ClassName`.
 - `PowerSets[0]` is in the AT's `Primary[]` list. Same for `[1]` Secondary, `[7]` Ancillary.
-- Every `PowerEntries[i].PowerName` is in `data/mids/database/Powers.json::FullName`.
+- Every `PowerEntries[i].PowerName` is in `tests/fixtures/mids/powers.json::FullName`.
 - Every `Level` ≤ 50 and ≥ the power's `Level` field.
 - Total non-inherent slots = `sum(SlotEntries.length where !IsInherent)` ≤ 67.
 - Per-power slot count ≤ 6.
-- Each enhancement `Uid` is in `data/mids/database/Enhancement.json::UID`.
+- Each enhancement `Uid` is in `tests/fixtures/mids/enhancements.json::UID`.
 - 4 distinct pool sets max in `PowerSets[3..6]`.
 
 If any check fails, the build won't load — say so explicitly when proposing.
