@@ -143,7 +143,7 @@ internal static class Scoring
         {
             string known = PyText.List(RuleRegistry.ScoringMetrics.Select(candidate => candidate.Info.Id));
             throw new EngineException(
-                $"E17: unknown scoring metric {PyText.Repr(name)}; register it with @metric({PyText.Repr(name)}) before using it in a "
+                $"{ErrorCodes.E17}: unknown scoring metric {PyText.Repr(name)}; register it with @metric({PyText.Repr(name)}) before using it in a "
                 + $"profile (known metrics: {known})");
         }
 
@@ -164,7 +164,7 @@ internal static class Scoring
             ">=" => actual.Number >= target.Value.Number,
             "<=" => actual.Number <= target.Value.Number,
             _ => throw new EngineException(
-                $"E18: unknown comparison op {PyText.Repr(target.Comparison)} in a profile target; use one of '==', '>=', '<=' in "
+                $"{ErrorCodes.E18}: unknown comparison op {PyText.Repr(target.Comparison)} in a profile target; use one of '==', '>=', '<=' in "
                 + "build_profiles.json (or add the op to _meets before using it)"),
         };
     }

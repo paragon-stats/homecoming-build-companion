@@ -1,4 +1,5 @@
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Maths;
 
 using IncarnatePower = CohEngine.Core.Data.Incarnate;
@@ -114,7 +115,7 @@ internal static class IncarnateResolver
         if (effect.EffectType is not ("Enhancement" or "DamageBuff"))
         {
             throw new NotSupportedException(
-                $"E20: incarnate sub-power '{subFullName}' carries a '{effect.EffectType}' effect; only "
+                $"{ErrorCodes.E20}: incarnate sub-power '{subFullName}' carries a '{effect.EffectType}' effect; only "
                 + "Enhancement- and DamageBuff-delivered incarnate aspects are ported (GrantPower/GlobalChanceMod "
                 + "need a nested-GrantPower / Hybrid fixture first)");
         }
@@ -122,7 +123,7 @@ internal static class IncarnateResolver
         if (string.Equals(effect.EtModifies, "Mez", StringComparison.Ordinal))
         {
             throw new NotSupportedException(
-                $"E20: incarnate sub-power '{subFullName}' enhances Mez; the magnitude/duration split of an "
+                $"{ErrorCodes.E20}: incarnate sub-power '{subFullName}' enhances Mez; the magnitude/duration split of an "
                 + "incarnate Mez aspect is unported — add a Nerve-style fixture before applying it");
         }
     }

@@ -192,7 +192,7 @@ public static partial class Mbd
 
             if (!database.Powers.TryGetValue(entry.PowerName, out PowerTemplate? template))
             {
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E77: entry {position + 1} names {entry.PowerName}, which powers.json lacks; re-dump the Mids data or replace the entry"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E77}: entry {position + 1} names {entry.PowerName}, which powers.json lacks; re-dump the Mids data or replace the entry"));
             }
 
             powers.Add(new Power(template.RequiresPowers, template.RequiresPowersNot)
@@ -358,7 +358,7 @@ public static partial class Mbd
 
         if (!database.Enhancements.TryGetValue(enhancement.Uid, out EnhInfo? info))
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E78: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; re-dump the Mids data or replace the enhancement"));
+            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E78}: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; re-dump the Mids data or replace the enhancement"));
         }
 
         return new SlotRef

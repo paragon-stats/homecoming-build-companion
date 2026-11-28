@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 
 namespace CohEngine.Core.Expressions;
 
@@ -59,7 +60,7 @@ internal static class Conditionals
         if (effect.ActiveConditionalsCount != 0 && effect.Conditionals.Count == 0)
         {
             throw new InvalidDataException(
-                $"E94: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} counts {effect.ActiveConditionalsCount.ToString(CultureInfo.InvariantCulture)} conditions but carries none: "
+                $"{ErrorCodes.E94}: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} counts {effect.ActiveConditionalsCount.ToString(CultureInfo.InvariantCulture)} conditions but carries none: "
                 + "expected the conditions loaded with the effect, found an empty list; "
                 + "load the effect from a record that holds ActiveConditionals");
         }
@@ -100,7 +101,7 @@ internal static class Conditionals
                 if (!int.TryParse(count, NumberStyles.AllowLeadingSign | NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out int wanted))
                 {
                     throw new InvalidDataException(
-                        $"E93: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected a Stacks value of the form "
+                        $"{ErrorCodes.E93}: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected a Stacks value of the form "
                         + $"'<op> <integer>', found '{value}'; fix the condition record");
                 }
 
@@ -114,7 +115,7 @@ internal static class Conditionals
                 };
             default:
                 throw new NotSupportedException(
-                    $"E92: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected a condition type of Active, Taken or Stacks, "
+                    $"{ErrorCodes.E92}: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected a condition type of Active, Taken or Stacks, "
                     + $"found '{kind}'; port that condition type against a Mids reference dump that exercises it");
         }
     }
@@ -126,7 +127,7 @@ internal static class Conditionals
         if (text is not ("true" or "false"))
         {
             throw new InvalidDataException(
-                $"E93: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected the value 'True' or 'False', "
+                $"{ErrorCodes.E93}: effect {effect.Index.ToString(CultureInfo.InvariantCulture)} condition '{key}': expected the value 'True' or 'False', "
                 + $"found '{value}'; fix the condition record");
         }
 

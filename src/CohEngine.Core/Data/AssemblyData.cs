@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
+using CohEngine.Core.Diagnostics;
+
 namespace CohEngine.Core.Data;
 
 /// <summary>Loaders for the assembly export (the Python port's <c>assembly_data</c>).</summary>
@@ -68,7 +70,7 @@ public static class AssemblyData
         Dictionary<int, bool> procInclude = EnhancementData.LoadSlotEntries(slotsPath).ToLastWinsDictionary(
             entry => entry.BuildIndex,
             entry => entry.ProcInclude ?? throw new InvalidDataException(
-                string.Create(CultureInfo.InvariantCulture, $"E85: {slotsName} build power {entry.BuildIndex} is missing ['ProcInclude']; expected every key of the assembly export record; ")
+                string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E85}: {slotsName} build power {entry.BuildIndex} is missing ['ProcInclude']; expected every key of the assembly export record; ")
                 + "re-run the Mids dump harness so the file carries them"));
         Dictionary<int, BuildPowerAssembly> result = [];
         foreach (Power power in powers)
@@ -119,7 +121,7 @@ public static class AssemblyData
         catch (JsonException exception)
         {
             throw new InvalidDataException(
-                $"E85: {Path.GetFileName(path)} is missing a key ({exception.Message}); expected every key of the assembly export record; "
+                $"{ErrorCodes.E85}: {Path.GetFileName(path)} is missing a key ({exception.Message}); expected every key of the assembly export record; "
                 + "re-run the Mids dump harness so the file carries them",
                 exception);
         }
@@ -137,7 +139,7 @@ public static class AssemblyData
         if (missing.Length > 0)
         {
             throw new InvalidDataException(
-                $"E85: {where} has no extended keys for effect(s) [{string.Join(", ", missing)}] of {fullName}; expected one entry "
+                $"{ErrorCodes.E85}: {where} has no extended keys for effect(s) [{string.Join(", ", missing)}] of {fullName}; expected one entry "
                 + "per effect of powers_effects.json; re-run the Mids dump harness");
         }
 
@@ -164,7 +166,7 @@ public static class AssemblyData
     private static InvalidDataException MissingRecord(string source, Power power)
     {
         return new InvalidDataException(
-            string.Create(CultureInfo.InvariantCulture, $"E86: {source} has no record for build power {power.BuildIndex} ({power.FullName}); ")
+            string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E86}: {source} has no record for build power {power.BuildIndex} ({power.FullName}); ")
             + "expected one per power of powers_effects.json; re-run the Mids dump harness");
     }
 }

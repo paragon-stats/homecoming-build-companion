@@ -137,7 +137,7 @@ public static class CliRunner
         }
 
         return mbdSource is null
-            ? throw new EngineException($"E72: cannot read {parsed.BuildPath}: .mbd validation is not available in this build; validate a Mids dump directory instead")
+            ? throw new EngineException($"{ErrorCodes.E72}: cannot read {parsed.BuildPath}: .mbd validation is not available in this build; validate a Mids dump directory instead")
             : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, parsed.MidsDirectory ?? mbdSource.DefaultMidsDirectory, ChecksOf(parsed));
     }
 
@@ -190,11 +190,11 @@ public static class CliRunner
         {
             string where = exception is FileNotFoundException { FileName: { } file } ? file : "an input file";
             string reason = exception is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : exception.Message;
-            message = $"E72: cannot read {where}: {reason}; check that the path exists and is readable";
+            message = $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable";
         }
         catch (Exception exception) when (exception is KeyNotFoundException or JsonException)
         {
-            message = $"E72: an input is missing a key or holds the wrong shape ({exception.Message}); re-dump the build or check the data matches its schema";
+            message = $"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({exception.Message}); re-dump the build or check the data matches its schema";
         }
 
         error.WriteLine("error: " + message);

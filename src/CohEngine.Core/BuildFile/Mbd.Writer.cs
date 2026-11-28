@@ -3,6 +3,7 @@ using System.Text;
 
 using CohEngine.Core.Chain;
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Registry.HardLimitRules;
 
 namespace CohEngine.Core.BuildFile;
@@ -70,7 +71,7 @@ public static partial class Mbd
         int nid = database.Archetypes.NidFromUidClass(className);
         if (nid < 0)
         {
-            throw new InvalidDataException($"E76: class {className} is not in the archetype table; re-dump the Mids data");
+            throw new InvalidDataException($"{ErrorCodes.E76}: class {className} is not in the archetype table; re-dump the Mids data");
         }
 
         HashSet<string> present = new(entryNames, StringComparer.Ordinal);
@@ -96,20 +97,20 @@ public static partial class Mbd
         int arity = PowersetsArity(document.PowerSets);
         if (arity != PowerSetsExpected)
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E73: PowerSets has {arity} entries; MidsReborn needs {PowerSetsExpected}; pad with empty strings"));
+            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E73}: PowerSets has {arity} entries; MidsReborn needs {PowerSetsExpected}; pad with empty strings"));
         }
 
         string? problem = LevelTextProblem(document.Level);
         if (problem is not null)
         {
-            throw new InvalidDataException($"E75: Level {problem}; write the character level minus one as text");
+            throw new InvalidDataException($"{ErrorCodes.E75}: Level {problem}; write the character level minus one as text");
         }
 
         int level = int.Parse(document.Level!, CultureInfo.InvariantCulture) + 1;
         IReadOnlyList<string> missing = MissingInherents([.. document.PowerEntries.Select(entry => entry.PowerName ?? string.Empty)], document.Class ?? string.Empty, level, database);
         if (missing.Count > 0)
         {
-            throw new InvalidDataException($"E76: missing inherent powers {string.Join(", ", missing)}; add them as unslotted entries");
+            throw new InvalidDataException($"{ErrorCodes.E76}: missing inherent powers {string.Join(", ", missing)}; add them as unslotted entries");
         }
 
         foreach (MbdPowerEntryDoc entry in document.PowerEntries)
@@ -195,7 +196,7 @@ public static partial class Mbd
         if (enhancement is not null && bounds is { } range && (enhancement.IoLevel < range.Min || enhancement.IoLevel > range.Max))
         {
             throw new InvalidDataException(
-                string.Create(CultureInfo.InvariantCulture, $"E74: {entry.PowerName} slot at level {slot.Level}: {uid} has IoLevel {enhancement.IoLevel}, outside {range.Min} to {range.Max}; write at most {range.Max}"));
+                string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E74}: {entry.PowerName} slot at level {slot.Level}: {uid} has IoLevel {enhancement.IoLevel}, outside {range.Min} to {range.Max}; write at most {range.Max}"));
         }
     }
 
@@ -214,7 +215,7 @@ public static partial class Mbd
         if (verdict is not (LevelOnePairVerdict.InOrder or LevelOnePairVerdict.CannotTell))
         {
             throw new InvalidDataException(
-                $"E46: the level 1 picks are {levelOne[0]} and {levelOne[1]}; the level-up view offers a primary pick and then a secondary pick at level 1; {LevelOnePair.Action(verdict, powerSets, levelOne)}");
+                $"{ErrorCodes.E46}: the level 1 picks are {levelOne[0]} and {levelOne[1]}; the level-up view offers a primary pick and then a secondary pick at level 1; {LevelOnePair.Action(verdict, powerSets, levelOne)}");
         }
     }
 
@@ -223,7 +224,7 @@ public static partial class Mbd
         IReadOnlyList<int> order = schedule.PowerPickLevels;
         if (picks.Count > order.Count)
         {
-            throw new InvalidDataException($"E46: {picks.Count} picks; the schedule grants {order.Count}");
+            throw new InvalidDataException($"{ErrorCodes.E46}: {picks.Count} picks; the schedule grants {order.Count}");
         }
 
         // The level-up view's order: by level, and at level 1 the primary pick before the secondary.
@@ -234,7 +235,7 @@ public static partial class Mbd
             if (ordered[position].Level != granted)
             {
                 throw new InvalidDataException(
-                    string.Create(CultureInfo.InvariantCulture, $"E46: pick {position + 1} of {order.Count} ({ordered[position].Power}) is at level {ordered[position].Level}; the schedule grants it at level {granted}"));
+                    string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E46}: pick {position + 1} of {order.Count} ({ordered[position].Power}) is at level {ordered[position].Level}; the schedule grants it at level {granted}"));
             }
         }
 
@@ -249,7 +250,7 @@ public static partial class Mbd
         int total = need.Values.Sum();
         if (total > schedule.TotalSlotsGranted)
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E49: {total} added slots; the schedule grants {schedule.TotalSlotsGranted}"));
+            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E49}: {total} added slots; the schedule grants {schedule.TotalSlotsGranted}"));
         }
 
         Dictionary<int, List<int>> placed = PinSlots(powers, need, capacity);
@@ -261,13 +262,13 @@ public static partial class Mbd
             if (count > reachable)
             {
                 throw new InvalidDataException(
-                    string.Create(CultureInfo.InvariantCulture, $"E49: {powers[index].Power} picked at level {powers[index].Level} needs {count} added slots; {reachable} can be placed from level {powers[index].Level}"));
+                    string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E49}: {powers[index].Power} picked at level {powers[index].Level} needs {count} added slots; {reachable} can be placed from level {powers[index].Level}"));
             }
         }
 
         if (!Feasible(openGrants, remaining, powers))
         {
-            throw new InvalidDataException("E49: the powers picked late need more added slots than the grants after their picks");
+            throw new InvalidDataException($"{ErrorCodes.E49}: the powers picked late need more added slots than the grants after their picks");
         }
 
         FillSlots(powers, remaining, openGrants, placed);
@@ -288,7 +289,7 @@ public static partial class Mbd
             if (pick.SlotLevels.Count != needed)
             {
                 string plural = pick.SlotLevels.Count != 1 ? "s" : string.Empty;
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E48: {pick.Power} names {pick.SlotLevels.Count} slot level{plural} for {needed} added slots"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E48}: {pick.Power} names {pick.SlotLevels.Count} slot level{plural} for {needed} added slots"));
             }
 
             placed[index].AddRange(Pinned(pick, pick.SlotLevels, capacity));
@@ -305,12 +306,12 @@ public static partial class Mbd
         {
             if (level < pick.Level)
             {
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E47: {pick.Power} places a slot at level {level}, before it is picked at level {pick.Level}"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E47}: {pick.Power} places a slot at level {level}, before it is picked at level {pick.Level}"));
             }
 
             if (capacity.GetValueOrDefault(level, 0) < 1)
             {
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"E48: {pick.Power} places a slot at level {level}, which grants no slot"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E48}: {pick.Power} places a slot at level {level}, which grants no slot"));
             }
 
             capacity[level]--;
@@ -349,7 +350,7 @@ public static partial class Mbd
         }
 
         (_, int max) = IoLevelBounds(uid, database)
-            ?? throw new InvalidDataException($"E78: enhancement {uid} is not in enhancements.json; check the uid or re-dump the Mids data");
+            ?? throw new InvalidDataException($"{ErrorCodes.E78}: enhancement {uid} is not in enhancements.json; check the uid or re-dump the Mids data");
         string relative = relativeLevel ?? "Even";
         _ = OrdinalOf(EnhRelative, relative, "relative level");
         return new MbdEnhancementDoc { Uid = uid, Grade = "None", IoLevel = max, RelativeLevel = relative, Obtained = false };
@@ -373,7 +374,7 @@ public static partial class Mbd
         foreach (string name in MissingInherents([.. spec.Inherents.Select(pick => pick.Power)], spec.ClassName, spec.Level, database))
         {
             PowerTemplate template = database.Powers.GetValueOrDefault(name)
-                ?? throw new InvalidDataException($"E77: inherent power {name} is not in powers.json; re-dump the Mids data");
+                ?? throw new InvalidDataException($"{ErrorCodes.E77}: inherent power {name} is not in powers.json; re-dump the Mids data");
             added.Add(new PickSpec
             {
                 Power = name,

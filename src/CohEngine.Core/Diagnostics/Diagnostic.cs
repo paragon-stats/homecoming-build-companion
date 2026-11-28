@@ -24,7 +24,7 @@ public sealed record Diagnostic
         if (!Severities.Contains(severity, StringComparer.Ordinal))
         {
             throw new EngineException(
-                $"E10: diagnostic severity {PyText.Repr(severity)} is not one of {PyText.List(Severities)}; use 'error', 'warning', or 'info'");
+                $"{ErrorCodes.E10}: diagnostic severity {PyText.Repr(severity)} is not one of {PyText.List(Severities)}; use 'error', 'warning', or 'info'");
         }
 
         RuleId = ruleId;

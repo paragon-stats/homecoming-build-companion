@@ -1,4 +1,5 @@
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Expressions;
 using CohEngine.Core.Maths;
 using CohEngine.Core.SetBonuses;
@@ -35,13 +36,13 @@ internal static class Pipeline
         build ??= new BuildOptions();
         if (!(build.Slots is null && build.EnhDb is null && build.Tables is null) && !(build.Slots is not null && build.EnhDb is not null && build.Tables is not null))
         {
-            throw new ArgumentException("E11: slots, enh_db and tables must be supplied together or all omitted", nameof(build));
+            throw new ArgumentException($"{ErrorCodes.E11}: slots, enh_db and tables must be supplied together or all omitted", nameof(build));
         }
 
         int archetypeIndex = data.Classes.NidFromUidClass(className);
         if (archetypeIndex < 0)
         {
-            throw new ArgumentException($"E09: unknown archetype class name: '{className}'", nameof(className));
+            throw new ArgumentException($"{ErrorCodes.E09}: unknown archetype class name: '{className}'", nameof(className));
         }
 
         // The dump harness writes Index positionally, so the stored index is also the list position.
@@ -118,7 +119,7 @@ internal static class Pipeline
         if (build.Tables is null)
         {
             throw new ArgumentException(
-                "E21: incarnates require the enhancement inputs (slots, enh_db, tables) — an incarnate's "
+                $"{ErrorCodes.E21}: incarnates require the enhancement inputs (slots, enh_db, tables) — an incarnate's "
                 + "enhancement folds through the per-effect multiplier and per-power scalar path; pass them together",
                 nameof(build));
         }
@@ -138,7 +139,7 @@ internal static class Pipeline
         {
             string missing = string.Join(" and ", new[] { ("slots", build.Slots is null), ("enh_db", build.EnhDb is null) }.Where(item => item.Item2).Select(item => item.Item1));
             throw new ArgumentException(
-                $"E14: set_db was supplied but {missing} is None; assembling the set-bonus "
+                $"{ErrorCodes.E14}: set_db was supplied but {missing} is None; assembling the set-bonus "
                 + "virtual power requires slots and enh_db — pass them together with set_db",
                 nameof(build));
         }

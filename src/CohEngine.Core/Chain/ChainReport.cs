@@ -25,7 +25,7 @@ public static class ChainReport
     private const string AttacksKey = "attacks";
     private const string SustainableKey = "sustainable";
 
-    private static readonly string[] PetDataGaps = ["E60", "E61", "E62"];
+    private static readonly string[] PetDataGaps = [ErrorCodes.E60, ErrorCodes.E61, ErrorCodes.E62];
     private static readonly string[] CoreTypes = ["Smashing_Dmg", "Lethal_Dmg", "Fire_Dmg", "Cold_Dmg", "Energy_Dmg", "Negative_Energy_Dmg", "Psionic_Dmg", "Toxic_Dmg"];
 
     private static readonly IReadOnlyList<(string Name, Func<RuleContext, IEnumerable<Diagnostic>> Run)> Rules =
@@ -455,7 +455,7 @@ public static class ChainReport
             {
                 if (Reportable(name))
                 {
-                    skipped.Add((name, "no canonical file (E35)"));
+                    skipped.Add((name, $"no canonical file ({ErrorCodes.E35})"));
                 }
 
                 continue;
