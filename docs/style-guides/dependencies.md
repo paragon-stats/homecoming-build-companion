@@ -15,7 +15,7 @@ Native AOT status is the `IsAotCompatible` property in the package's own project
 | --- | --- | --- | --- | --- |
 | StyleCop.Analyzers | 1.3.180 | MIT | Not shipped (analyzer, every project) | <https://github.com/DotNetAnalyzers/StyleCopAnalyzers> |
 | Meziantou.Analyzer | 3.0.341 | MIT | Not shipped (analyzer, every project) | <https://github.com/meziantou/Meziantou.Analyzer> |
-| SonarAnalyzer.CSharp | 10.36.0.15337 | Sonar Source-Available License v1.0 (no SPDX identifier) | Not shipped (analyzer, every project) | <https://github.com/SonarSource/sonar-dotnet> |
+| SonarAnalyzer.CSharp | 10.37.0.15768 | Sonar Source-Available License v1.0 (no SPDX identifier) | Not shipped (analyzer, every project) | <https://github.com/SonarSource/sonar-dotnet> |
 | MinVer | 8.0.0 | Apache-2.0 | Not shipped (build tool, every project) | <https://github.com/adamralph/minver> |
 | xunit.v3.mtp-v2 | 4.0.3 | Apache-2.0 | Not shipped (test framework, the five test projects) | <https://github.com/xunit/xunit> |
 | Microsoft.CodeAnalysis.CSharp | 4.14.0 | MIT | Not shipped (CohEngine.Analyzers and its tests) | <https://github.com/dotnet/roslyn> |
@@ -41,9 +41,9 @@ Tools pinned in [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json) n
 | --- | --- | --- | --- |
 | dotnet-sonarscanner | 12.1.0 | LGPL-3.0 | <https://github.com/SonarSource/sonar-scanner-msbuild> |
 | dotnet-coverage | 18.12.0 | Microsoft Software License Terms (the package's `License.txt`) | <https://www.nuget.org/packages/dotnet-coverage> |
-| dotnet-reportgenerator-globaltool | 5.6.0 | Apache-2.0 | <https://github.com/danielpalme/ReportGenerator> |
+| dotnet-reportgenerator-globaltool | 5.6.1 | Apache-2.0 | <https://github.com/danielpalme/ReportGenerator> |
 | husky (Husky.Net) | 0.9.1 | MIT | <https://github.com/alirezanet/Husky.Net> |
-| CycloneDX (cyclonedx-dotnet) | 6.3.1 | Apache-2.0 | <https://github.com/CycloneDX/cyclonedx-dotnet> |
+| CycloneDX (cyclonedx-dotnet) | 6.3.2 | Apache-2.0 | <https://github.com/CycloneDX/cyclonedx-dotnet> |
 
 dotnet-sonarscanner runs only in the `sonar` workflow.
 Nothing links to it and nothing it produces ships, so its LGPL-3.0 terms do not reach the GPL-3.0-only product.
