@@ -114,7 +114,7 @@ Copy-Item "$src\TypeGrades.json" $dst -Force
 
 A few constants aren't in the JSON Exporter output — they're hard-coded in MidsReborn's C# source. Transcribe to `data/mids/derived/` once; they don't change unless MidsReborn ships a release.
 
-- **`derived/server_constants.json`** — copy from [ServerData.cs](../../../MidsReborn/MidsReborn/Core/ServerData.cs) constructor:
+- **`derived/server_constants.json`** — copy from the `ServerData.cs` constructor in MidsReborn:
   - `BaseToHit`, `MaxSlots`
   - `HealthSlot1Level=8`, `HealthSlot2Level=16`
   - `StaminaSlot1Level=12`, `StaminaSlot2Level=22`
@@ -129,7 +129,7 @@ A few constants aren't in the JSON Exporter output — they're hard-coded in Mid
 
 ## Step 6. Sample builds
 
-For each `.mxd` build sample (sourced from forums, see [community/CAPTURE.md](../../../homecoming-build-companion/community/CAPTURE.md)):
+For each `.mxd` build sample (sourced from forums):
 
 1. **Open** the `.mxd` in MidsReborn (File → Open) — verify it loads cleanly.
 2. **Save As JSON**: File → Save As → set the file type filter to JSON and save next to the `.mxd`.

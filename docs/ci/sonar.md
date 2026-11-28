@@ -44,14 +44,14 @@ SonarQube Cloud's pull-request analysis reports only issues a pull request intro
 The `Sonar rule gate` step, after the end step, runs `dotnet run scripts/ci/sonar-gate.cs` and fails the job while a gated rule has open findings.
 The script's tests run in the `build` workflow with `--selftest`.
 It sets `SonarQubeExclude`, so its own build, which runs after the end step in the same workspace, adds no project to `.sonarqube/out` that the gate would then expect results for.
-The `SonarAnalyzer.CSharp` package is not added to the build instead.
-Its SONAR Source-Available License v1.0 limits use to a "Non-competitive Purpose", which does not allow distribution under GPL-3.0.
+The local build runs the same C# rules first: `Directory.Build.props` adds `SonarAnalyzer.CSharp` to every project, and the profile's rules are errors.
+A C# finding therefore fails `dotnet build` before it reaches the server.
+The package is an analyzer and never reaches the published binary; its licence is recorded in [dependencies.md](../style-guides/dependencies.md).
 
 The rules are the lines of `scripts/ci/sonar_gate_rules/*.txt`: `<rule-key> <path-prefix>`, for example `csharpsquid:S3776 src/CohEngine.Core/Assembly/`.
 `#` starts a comment and blank lines are skipped.
 Any other line makes the gate exit 2 and name the file and line.
 Each backlog issue adds its own file, so parallel pull requests do not conflict.
-No entry names `src/coh_engine/` or `scripts/forum_scrape/tests/fixtures/`.
 
 Three checks, printed as one count per entry:
 

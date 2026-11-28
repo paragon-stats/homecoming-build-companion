@@ -20,7 +20,7 @@ If the request doesn't involve a build, the knowledge tree stays unread.
 
 ## What to do
 
-1. **Read [`knowledge/coh/INDEX.md`](../../../knowledge/coh/INDEX.md) (lands with #91) first.** This is the navigation document. It maps (AT-style → AT) and (build-goal) to the file paths to load.
+1. **Read `knowledge/coh/INDEX.md` (not yet written; lands with #91) first.** This is the navigation document. It maps (AT-style → AT) and (build-goal) to the file paths to load.
 2. **Identify the request's parameters:**
     - Archetype-style group (melee / ranged / ranged-support / control / pets / kheldian / arachnos-soldier / arachnos-widow).
     - Specific archetype within that group.
@@ -55,4 +55,4 @@ When the knowledge tree disagrees with another source, or when a file is missing
 - [`build-creation.md`](./build-creation.md) — full build creation rules + pre-flight checklist.
 - [`exemplar-10.md`](./exemplar-10.md) — exemplar-10 playability rule.
 - [`hard-limits.md`](./hard-limits.md) — game-engine invariants.
-- [`knowledge/coh/INDEX.md`](../../../knowledge/coh/INDEX.md) (lands with #91) — navigation document (created in Phase 4 of the consolidation plan; until authored, the agent stops and asks).
+- `knowledge/coh/INDEX.md` (not yet written; lands with #91) — navigation document (created in Phase 4 of the consolidation plan; until authored, the agent stops and asks).

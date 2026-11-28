@@ -3,8 +3,8 @@
 The level rules govern when you get power picks, when you get enhancement slots, and where powers are gated by tier. These are hard limits — a build that violates them is invalid.
 
 Authoritative data:
-[data/mids/database/Levels.json](../data/mids/database/Levels.json) (LevelMap array — the canonical schedule) and
-[data/mids/derived/server_constants.json](../data/mids/derived/server_constants.json) (ServerData constants).
+the Mids reference dumps [tests/fixtures/mids/levels.json](../tests/fixtures/mids/levels.json) (the slot and power-pick schedule) and
+[tests/fixtures/mids/server_data.json](../tests/fixtures/mids/server_data.json) (ServerData constants).
 
 ---
 

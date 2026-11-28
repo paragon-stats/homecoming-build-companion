@@ -9,7 +9,7 @@ Each dot-separated segment of the power's `full_name` becomes one lower-cased pa
 Every `:` in a segment becomes `_`.
 For example, `Training_Gadgets.Training_and_Gadgets.Tactical_Training:_Assault` is stored at `powers/training_gadgets/training_and_gadgets/tactical_training__assault.json`.
 
-`coh_engine.attack_profile.canonical_power_path` is the single source of this rule.
+`CanonicalJson.CanonicalPowerPath` in `src/CohEngine.Core/Chain/CanonicalJson.cs` is the single source of this rule.
 `coh-engine extract-canonical` applies the same mapping.
 
 The zip distribution names these files with a literal `:`.

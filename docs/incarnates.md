@@ -23,7 +23,8 @@ There are 10 named slots in the system, but **Homecoming only enables 6 of them*
 | **Stance**    |          NO           | (Disabled on HC.)                                                                                                                      |
 | **Vitae**     |          NO           | (Disabled on HC.)                                                                                                                      |
 
-When recommending Incarnate choices, only use the 6 enabled slots. Confirm against `data/mids/derived/server_constants.json::EnabledIncarnates`.
+When recommending Incarnate choices, only use the 6 enabled slots. Confirm against `EnabledIncarnates` in the MidsReborn [ServerData.cs](https://github.com/LoadedCamel/MidsReborn/blob/e2006507280905086944e384673d405d17f9076a/MidsReborn/Core/ServerData.cs#L50).
+The Mids reference dump `tests/fixtures/mids/server_data.json` does not hold it.
 
 ---
 

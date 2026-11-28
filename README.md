@@ -2,6 +2,7 @@
 
 Orientation for a Claude project that designs **City of Heroes (Homecoming)** builds against **MidsReborn**'s data. Snapshot from a forked MidsReborn repo plus the local Homecoming client.
 
+What the product is, who it serves and what each release delivers are in the [product requirements](docs/PRD.md) and the [roadmap](docs/ROADMAP.md).
 The binding rules for builds, naming and the engine are the guides in [docs/style-guides/](docs/style-guides/README.md); start with [build-authoring.md](docs/style-guides/build-authoring.md).
 
 ---
@@ -41,20 +42,11 @@ homecoming-build-companion/
 ├── README.md                  ← you are here
 ├── manifest.json              ← every file's SHA256 + which lane produced it
 ├── data/
-│   ├── mids/                  Lane A — MidsReborn-derived (manual harvest)
-│   │   ├── database/          12 JSON files unzipped from MidsReborn's "JSON Exporter"
-│   │   ├── attribmod/         AttribMod editor's 3 export files
-│   │   ├── repo-shipped/      AttribMod.json, Compare.json, TypeGrades.json from the repo
-│   │   └── derived/           Hand-transcribed constants (server caps, level rules, multipliers)
-│   ├── canonical/             Lane B — direct from C:\Games\Homecoming\ via Pigg/Bin Crawler
-│   │   ├── powers.json
-│   │   ├── archetypes.json
-│   │   ├── attrib_descriptions.json
-│   │   ├── villain_def.json
-│   │   ├── text_strings.json
-│   │   ├── boostsets.json
+│   ├── canonical/             Lane B — from the Homecoming client via Pigg/Bin Crawler: powers/, archetypes/, entities/, boost_sets/, tables/ and more
 │   │   └── manifest.json
-│   └── diff/                  Lane A vs Lane B vs City of Data spot-checks
+│   ├── diff/                  Lane A vs Lane B vs City of Data spot-checks
+│   └── patches/               One JSON file per patch-notes entry
+├── tests/fixtures/mids/       The Mids reference dumps the engine and its parity tests read
 ├── docs/                      Hand-authored reference + strategy docs (start here for mechanics)
 ├── build-format/
 │   ├── README.md              .mxd binary layout + JSON build schema
@@ -72,8 +64,8 @@ homecoming-build-companion/
 When a build question comes up:
 
 1. **For game-truth facts** ("what does this power actually do?", "what's the recharge of Foot Stomp?") — cite [data/canonical/](data/canonical/).
-2. **For build math and slotting validity** ("does this enhancement go in this power?", "what's the level rule?", "what's the set bonus piece count?") — cite [data/mids/](data/mids/).
-3. **For mechanics and strategy** ("how do procs scale?", "what's a soft-cap?", "how do attack chains work?") — cite [docs/](docs/).
+2. **For build math and slotting validity** ("does this enhancement go in this power?", "what's the level rule?", "what's the set bonus piece count?") — cite the Mids reference dumps in [tests/fixtures/mids/](tests/fixtures/mids/).
+3. **For mechanics and strategy** ("how do procs scale?", "what's a soft-cap?", "how do attack chains work?") — cite [docs/](docs/README.md).
     For how well a build survives, and the planning figures for enemies, cite [docs/survivability-planning.md](docs/survivability-planning.md).
 4. **For player-validated wisdom** ("what's the meta?") — cite the captures listed in [data/source-material/](data/source-material/), weighed by their `trust` and `date_posted` fields.
 5. **When sources disagree** — say so explicitly. Prefer canonical for raw numbers, prefer Mids for slotting validity, prefer community for strategy. Never hide a discrepancy.
@@ -83,7 +75,7 @@ When a build question comes up:
 
 ## Hard limits Claude must respect
 
-These come from `data/mids/database/Levels.json` and the constants in [docs/slotting-and-leveling.md](docs/slotting-and-leveling.md):
+These come from `tests/fixtures/mids/levels.json` and the constants in [docs/slotting-and-leveling.md](docs/slotting-and-leveling.md):
 
 - **Max 50 levels.** Powers and slots are granted by a fixed schedule.
 - **Max 6 enhancement slots per power.** First slot is inherent (free with the power); up to 5 additional slots can be added.
@@ -118,9 +110,6 @@ When in doubt: prefer survival → recharge → damage → utility for endgame b
 
 Each file's lane is recorded in [manifest.json](manifest.json). Lanes mean:
 
-- `mids-manual` — harvested from the running MidsReborn app at snapshot time.
-- `mids-repo-shipped` — copied verbatim from the MidsReborn repo's `Databases/Homecoming/`.
-- `mids-derived` — hand-transcribed from MidsReborn C# source. Sources cited in `data/mids/derived/sources.md`.
 - `canonical-binc` — produced by Bin Crawler against `C:\Games\Homecoming\assets\*.pigg`.
 - `hand-authored` — markdown reference + strategy docs (the `docs/`, `strategy/`, `build-format/` content).
 - `community-capture` — manually captured forum/wiki content with attribution.

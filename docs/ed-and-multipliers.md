@@ -3,8 +3,8 @@
 Enhancement Diversification (ED) is the diminishing-returns rule that prevents stacking same-aspect enhancements indefinitely.
 Without ED, slotting six damage IOs into one attack would multiply damage by ~7.5x; with ED, the practical cap is ~3.95x.
 
-Authoritative data: [data/mids/derived/effect_tables.json](../data/mids/derived/effect_tables.json).
-The `MultED`, `MultTO`, `MultDO`, `MultSO`, `MultIO` tables transcribed from `Database` jagged arrays.
+Authoritative data: the Mids reference dump [tests/fixtures/mids/maths.json](../tests/fixtures/mids/maths.json).
+It holds the `MultED`, `MultTO`, `MultDO`, `MultSO`, `MultHO` and `MultIO` tables from the Mids `Database` jagged arrays.
 Reference code: `MidsReborn/Core/I9Slot.cs::GetScheduleMult()` and `MidsReborn/Core/Enhancement.cs::ApplyED()`.
 
 ---

@@ -3,7 +3,7 @@
 An **archetype (AT)** is the character's class.
 It determines: what powerset categories you can pick from, what your inherent power is, what your base hit points and recovery are, and the per-AT caps for resistance, damage, regen, recovery, and recharge.
 
-Authoritative data: [data/mids/database/Archetypes.json](../data/mids/database/Archetypes.json) and [data/canonical/archetypes.json](../data/canonical/archetypes.json).
+Authoritative data: the Mids reference dump [tests/fixtures/mids/archetypes.json](../tests/fixtures/mids/archetypes.json) and the per-archetype files under [data/canonical/archetypes/](../data/canonical/archetypes/).
 
 ---
 

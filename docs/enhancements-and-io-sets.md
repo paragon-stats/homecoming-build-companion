@@ -3,8 +3,8 @@
 Enhancements are slotted into powers to improve them. There are several distinct **types**, each with different rules.
 **Invention Origin (IO) Sets** are the endgame system: slot 2+ pieces from the same set into one power and you collect **set bonuses** that apply to your whole character.
 
-Authoritative data: [data/mids/database/Enhancement.json](../data/mids/database/Enhancement.json), [data/mids/database/EnhancementClasses.json](../data/mids/database/EnhancementClasses.json).
-[data/mids/derived/effect_tables.json](../data/mids/derived/effect_tables.json).
+Authoritative data: the Mids reference dumps [tests/fixtures/mids/enhancements.json](../tests/fixtures/mids/enhancements.json) and [enhancement_classes.json](../tests/fixtures/mids/enhancement_classes.json).
+The multiplier tables are in [tests/fixtures/mids/maths.json](../tests/fixtures/mids/maths.json).
 
 ---
 
@@ -34,7 +34,7 @@ Each enhancement type belongs to a **schedule** that controls its multiplier:
 - **Schedule C** — weak (Confuse, Stealth, KB Distance, ToHit Debuff). SO at +0 = 12%. IO at lvl 50 = 16%.
 - **Schedule D** — special (Range Increase). SO at +0 = 8%.
 
-Multiplier tables: `data/mids/derived/effect_tables.json::MultED/TO/DO/SO/IO`.
+Multiplier tables: `tests/fixtures/mids/maths.json::MultED/TO/DO/SO/HO/IO`.
 
 ### RelativeLevel (the "level shift" for non-attuned enhancements)
 

@@ -3,7 +3,8 @@
 A **Power** is the unit of "thing your character can do." Every attack, toggle, click buff, passive, summon, and inherent is a Power record.
 Every Power has zero or more **Effects** describing what it does to the target (or self).
 
-Authoritative data: [data/canonical/powers.json](../data/canonical/powers.json) (game-truth) and [data/mids/database/Powers.json](../data/mids/database/Powers.json) (Mids interpretation).
+Authoritative data: the power files under [data/canonical/powers/](../data/canonical/powers/) (game-truth).
+The Mids interpretation is the Mids reference dump [tests/fixtures/mids/powers.json](../tests/fixtures/mids/powers.json).
 
 ---
 
@@ -149,7 +150,7 @@ These don't take a power-pick slot but DO accept enhancement slots — and the g
 
 ## When canonical and Mids disagree
 
-`data/mids/database/Powers.json` is what MidsReborn shows in-app. `data/canonical/powers.json` is what the game client actually sees. They usually agree, but watch for:
+`tests/fixtures/mids/powers.json` is what MidsReborn shows in-app. `data/canonical/powers/` is what the game client actually sees. They usually agree, but watch for:
 
 - **Mids data updates lag the game** — if Homecoming patched a power last week, Mids may not have caught up.
 - **Mids interprets some fields** — e.g. computed damage values for "scale" entries are pre-multiplied; canonical shows scale + multiplier separately.

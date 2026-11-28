@@ -70,16 +70,10 @@ build.json:54:1: info: E07: cannot verify P-GOAL-001 (soft-cap-defense reach) â€
 
 ## Suppression
 
-Tools accept `--ignore-rule=<rule_id>` and `--ignore-rule=<rule_id>:<line>` for targeted suppression. Suppression in source files uses comments at the violation site:
-
-```text
-# noqa: P-SLOT-001  -- Build Up: snipe accuracy already met via Tactics + Kismet
-```
-
-The reason is **required** after `--`. A bare `noqa: P-SLOT-001` is rejected.
+No tool offers a way to suppress a diagnostic: there is no ignore option and no suppression comment.
+A finding is fixed in the build.
 
 ## Reference
 
-- [`docs/repository-standards/style-guides/error-output-style-guide.md`](../repository-standards/style-guides/error-output-style-guide.md) â€” full canonical error-output style guide imported from kloehnwars-homelab.
-  This rule is the auto-loaded summary; that doc is the SSOT.
-- The anti-sycophancy posture this rule mirrors.
+This page is the project's error-output contract.
+What a message may carry, such as no secret and no path the caller did not supply, is set by [the security baseline](security.md).
