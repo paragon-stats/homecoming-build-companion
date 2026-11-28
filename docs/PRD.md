@@ -67,7 +67,8 @@ The reference set holds builds for three archetypes today (`samples/builds/refer
 - Any hosted service: no web site, accounts, cloud storage or build-sharing service. Everything runs on the player's machine.
 - macOS.
 - Free-form build editing. The player accepts or rejects proposed changes; Mids remains the editor.
-- The old `.mxd` build reader. It is reached only by tests and is deleted in the clean-up.
+- `.mxd` build files. The product never accepts them.
+  The old `.mxd` reader is reached only by tests; it converts the older sample builds once (#22, F-29) and is deleted after that conversion, not before.
 - A combat-log reader inside the engine. Log reading belongs to paragon-stats.
   The reader here is reached only by tests, is deleted, and is replaced by reading paragon-stats' session export (F-23).
 - A design taken from Sidekick, a community planner. It is never a design reference.
@@ -89,7 +90,7 @@ Rows marked "later" are kept, but not for v1.
 | F-07 | Score a build against a goal | The player knows how far the build is from its goal | Given a build and a goal profile, when it is scored, then each of the goal's targets is reported as met or missed with the build's value and the target | Code exists, no command | Parity | |
 | F-08 | Plan attack chains | The player knows the best repeatable attack chain the build can afford, per stance | Given a build, when chains are planned, then one plan per stance is returned with its rotation, cycle time and damage per second, the same as the engine's chain output for that build | `chain` exists; no screen | Parity | |
 | F-09 | See per-power damage and DPS | The player knows each attack's damage and damage per second | Given a reference build, each attack's damage and DPS match the Mids reference dump. Which Arcanatime and per-activation work is in scope: TBD - needs a decision | Code exists (power DPS), no command | Parity | #31 |
-| F-10 | See the build exemplared | The player knows what the build keeps at a lower level | Given a build and an exemplar level, the totals and the set bonuses kept match the Mids model, and the result says it is Mids-modeled. The in-game capture for the set-bonus rule is a v1 exit gate | Code exists (exemplar window), no command | Parity | #64 |
+| F-10 | See the build exemplared | The player knows what the build keeps at a lower level | Given a build and an exemplar level, the totals and the set bonuses kept match the Mids model, and the result says it is Mids-modeled. The in-game capture for the set-bonus rule is a v1 exit gate; it is read by paragon-stats and reaches the engine as its session export, so it depends on F-23 | Code exists (exemplar window), no command | Parity | #64 |
 | F-11 | Name a power the way the player knows it | The player can name a power or powerset as the game or Mids shows it and the product finds it | Given a power's display name or full name, the product resolves it to one power, or lists the candidates when the name is ambiguous | Code exists (power-name resolution), no command | Parity | |
 | F-12 | Optimize a build | The player gets proposed slotting changes that move the build toward its goal | Given a legal build and a goal, the optimizer proposes changes; the build after the changes is legal and scores no worse against the goal | Not started | Parity | #21 |
 | F-13 | Compare with a starting build | The player sees what changed between two builds and what it does to the numbers | Given two builds of one character, the product lists the differences in powers, slots and enhancements, and the change in each total and goal target | Not started | Parity | |
@@ -102,13 +103,13 @@ Rows marked "later" are kept, but not for v1.
 | F-20 | List what is still to buy | The player knows which enhancements the plan needs that the character does not hold | Given a plan and the character's inventory, the list holds exactly the planned enhancements neither slotted nor in the inventory | Not started | Parity | |
 | F-21 | Price the shopping list | The player knows roughly what the remaining enhancements cost | Given the list from F-20, each item carries a price from the market-wide auction history, and an item with no history says so | Not started | Parity | |
 | F-22 | Use earned accolades and badges | The build's numbers count the accolades and badges the character has earned | Given the character's earned accolades and badges, the totals include them, and an unearned one is not counted | Not started | Parity | |
-| F-23 | Compare observed results with the build's goals | The player sees whether the build performs in play as planned | Given a paragon-stats session export and a build, the product compares the observed results with the build's goals. Each product works alone; the comparison appears only when both are present. The export format: TBD - needs a decision | Not started | Parity | |
+| F-23 | Compare observed results with the build's goals | The player sees whether the build performs in play as planned | Given a paragon-stats session export and a build, the product compares the observed results with the build's goals. Each product works alone; the comparison appears only when both are present. Reading the export is a dependency of the v1 exit gates in F-10 and F-28. The export format: TBD - needs a decision | Not started | Parity | |
 | F-24 | Choose a theme | The player picks one of the built-in looks | Given the built-in themes, the player can pick one by name and every screen uses it; it passes the grading matrix in [ui-design.md](style-guides/ui-design.md) | Not started | Parity | |
 | F-25 | Add a theme from a file | The player adds a look without a new release | Given a theme file in the format of [ui-design.md](style-guides/ui-design.md), the product loads it by name with no rebuild, and refuses an invalid file, or one named like a built-in theme, with a coded error | Not started | Parity | |
 | F-26 | Keep game data current | The product's numbers follow Homecoming's patches | Given a newer Homecoming database, it is downloaded, verified by hash and installed, and an older or equal one is skipped. The game's own data is extracted from the City of Data export into `data/canonical/` | `extract-canonical` exists; the database updater is not started | Parity | #20 |
 | F-27 | See what a patch changed | The player knows when a power or powerset last changed | Given the patch timeline, the product lists the entries that touch a named power or powerset, newest first | `patch-notes` exists (builds the timeline); no query, no screen | TBD - needs a decision | |
-| F-28 | Numbers checked against Mids and the game | The player can rely on the numbers because they were measured | Every reference build matches the Mids reference dumps on totals and passes every check. The in-game capture comparing observed combat numbers with computed ones is a v1 exit gate | Partly: parity tests run against the dumps; captures not taken | Parity | #109, #63 |
-| F-29 | Legacy sample builds in the current format | The sample builds load in current Mids | TBD - needs a decision: the issue converts `.mxd` sample builds, and the `.mxd` reader is a non-goal | Not started | TBD - needs a decision | #22 |
+| F-28 | Numbers checked against Mids and the game | The player can rely on the numbers because they were measured | Every reference build matches the Mids reference dumps on totals and passes every check. The in-game capture comparing observed combat numbers with computed ones is a v1 exit gate; paragon-stats reads the capture and the engine reads its session export, so the gate depends on F-23 | Partly: parity tests run against the dumps; captures not taken | Parity | #109, #63 |
+| F-29 | Legacy sample builds in the current format | The sample builds load in current Mids | A one-time conversion: every older `.mxd` sample build exists as a current-format Mids file, converted with the existing reader; after it, the `.mxd` reader and its error codes are gone from the code | Not started; the reader exists | Not applicable: a one-time task | #22 |
 | F-30 | Incarnate Lore pets in the numbers | The build's numbers include Lore pets | Given a build with a Lore incarnate, its pets' contribution matches the Mids reference dump | Later | TBD - needs a decision | #41 |
 | F-31 | Chain planner refinements | Chains account for hit chance, team buffs, pets, repeats, form switches and linked resistance debuffs | As written in each issue | Later | TBD - needs a decision | #70, #71, #72, #73 |
 | F-32 | Rules reviewed against player guides and Mids 4.0 | Each rule area is checked against what experienced players and Mids 4.0 say | Each review issue records its findings and the issues they open | Later | TBD - needs a decision | #115, #116, #117, #118, #119, #120, #121, #122, #123, #124, #125 |
@@ -130,6 +131,8 @@ In the maintainer's words:
 
 - paragon-stats writes a session summary file in a documented format; this product reads it and compares observed results with the build's goals (F-23).
 - Each product works alone; the comparison appears when both are present.
+- The engine's v1 exit gates for #63 and #64 measure from captured combat logs, which paragon-stats reads and the engine receives as the session export.
+  paragon-stats' session export, and F-23 reading it, are therefore a dependency of this product's v1 release.
 - v1 of each product stays file-based: a session export file and build files.
 - A local database, and the management features built on it, come after both v1 releases and before the graphical v2.
 - Both products share one look, built from one design system; the [UI design guide](style-guides/ui-design.md) and its grading matrix apply to every screen.
@@ -146,9 +149,10 @@ On the database, in the maintainer's words:
 - The vault API is read-only and uses a bearer token with the scopes characters, badges, auction, inventory, supergroups and builds.
   Its documentation is public at <https://hcvault.cityofheroes.dev/api/v1/docs>; token handling follows the [security baseline](style-guides/security.md).
 - The in-game captures for #63 and #64 wait on the maintainer recording sessions; no machine can take them.
+  They also wait on paragon-stats' session export, through which the engine receives them.
 - Seven code areas are reached only by tests today.
   The `.mbd` writer (F-14), profile scoring (F-07), the exemplar window (F-10), power-name resolution (F-11) and power DPS (F-09) are v1 features.
-  The `.mxd` reader and the combat-log reader are non-goals.
+  The `.mxd` reader is deleted after #22's one-time conversion; the combat-log reader is a non-goal.
 
 ## Open questions
 
@@ -157,9 +161,8 @@ On the database, in the maintainer's words:
 3. The vault's rate-limit headers, data freshness and terms of use (F-18).
 4. The format of the session export shared with paragon-stats (F-23).
 5. Which reference build represents each archetype; the set holds three archetypes today (F-01, F-28).
-6. #22 converts `.mxd` sample builds, and the `.mxd` reader is a non-goal: is #22 kept, re-scoped or closed (F-29)?
-7. Which release takes the later rows, and whether the graphical UI covers them (F-27, F-29 to F-33).
-8. Further evidence for the problem statement beyond the case study.
+6. Which release takes the later rows, and whether the graphical UI covers them (F-27, F-30 to F-33).
+7. Further evidence for the problem statement beyond the case study.
 
 ## Decisions log
 
@@ -179,3 +182,5 @@ On the database, in the maintainer's words:
 | - | Local database | After both v1 releases, before v2 | Interview, 2026-11-28 |
 | - | Editing | Apply suggested changes only; no free-form editing | Interview, 2026-11-28 |
 | - | Theme names | Built-in theme names are reserved | Interview, 2026-11-28 |
+| - | #22 and the `.mxd` reader | "Convert once, then delete": the older samples are converted with the existing reader, then the reader is deleted; the product never accepts `.mxd` files | Maintainer, 2026-11-28 |
+| - | Where #63 and #64 measure from | paragon-stats reads the captured combat logs, and the engine receives them as its session export; the export and F-23 are a dependency of the v1 exit gates | Maintainer, 2026-11-28 |
