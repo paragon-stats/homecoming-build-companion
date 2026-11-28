@@ -17,6 +17,7 @@ dotnet test
 ```
 
 CI runs the same checks plus the coverage gate.
+[AGENTS.md](AGENTS.md) lists every build, test and check command in one place.
 Each project restores from its committed `packages.lock.json`, and CI restores in locked mode, so a package change commits the lock files `dotnet restore` rewrites with it.
 An SDK bump in `global.json` and the CLI's lock file change in the same commit, because the SDK supplies the AOT compiler packages that lock file records.
 Regenerate it under the new SDK with `dotnet restore --force-evaluate src/CohEngine.Cli`.
@@ -152,4 +153,5 @@ Record each dependency's license in [dependencies.md](docs/style-guides/dependen
 ## AI assistance
 
 Welcome. Agent instruction files (`CLAUDE.md`, `.claude/`, and the like) are not committed; keep yours local.
+The one exception is the tool-neutral [AGENTS.md](AGENTS.md), which holds only the commands to run before a change is done.
 See the [AI-assistance policy](docs/style-guides/ai-assistance-policy.md).

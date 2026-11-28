@@ -2,6 +2,7 @@
 
 These rules apply to every tool the MCP server publishes and to every tool `ask` offers a model.
 Each rule names its source and the check that enforces it here, or says "review only" when nothing checks it.
+The commands that check a change before it is called done are in [AGENTS.md](../../AGENTS.md).
 The tools, their inputs and their results are described in [the MCP server reference](../engine/mcp-server.md); the security rules they share with the CLI are in [the security baseline](security.md).
 
 ## Rules

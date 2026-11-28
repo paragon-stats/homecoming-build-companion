@@ -4,7 +4,7 @@ Committed, tool-neutral guides for this repository. Mechanical rules also run as
 
 ## Index
 
-- [ai-assistance-policy.md](ai-assistance-policy.md): agent instruction files are local-only and never committed.
+- [ai-assistance-policy.md](ai-assistance-policy.md): agent instruction files are local-only, except a tool-neutral `AGENTS.md` of commands.
 - [build-authoring.md](build-authoring.md): what a build is, the two artifacts, and the pre-flight order.
 - [build-rules/build-creation.md](build-rules/build-creation.md): format spec, slot allocation, pre-flight checklist, lessons learned.
 - [build-rules/exemplar-10.md](build-rules/exemplar-10.md): the exemplar-10 playability rule.
@@ -28,4 +28,4 @@ Committed, tool-neutral guides for this repository. Mechanical rules also run as
 
 ## AI assistance
 
-Agent instruction files (`CLAUDE.md`, `.claude/`, and the like) are not committed. See [ai-assistance-policy.md](ai-assistance-policy.md).
+Agent instruction files (`CLAUDE.md`, `.claude/`, and the like) are not committed; the root [AGENTS.md](../../AGENTS.md) holds only commands. See [ai-assistance-policy.md](ai-assistance-policy.md).
