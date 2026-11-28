@@ -32,7 +32,6 @@ The binding rules are in the [style guides](style-guides/README.md).
 - [engine/mids-port-spec.md](engine/mids-port-spec.md): the MidsReborn engine port specification.
 - [engine/mids-4-alignment.md](engine/mids-4-alignment.md): what comes from game data and what Mids Reborn 4.0 keeps built in.
 - [engine/chain-planner.md](engine/chain-planner.md): how the engine picks an attack chain a build can afford.
-- [engine/combat-log.md](engine/combat-log.md): how the engine reads the client's combat log.
 - [engine/mcp-server.md](engine/mcp-server.md): the MCP server's tools and `validate --expect`.
 - [engine/ai-clients.md](engine/ai-clients.md): the chat clients `ask` uses.
 - [engine/ai-anthropic-client.md](engine/ai-anthropic-client.md): the Anthropic chat client.

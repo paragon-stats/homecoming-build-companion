@@ -154,9 +154,9 @@ On the database, in the maintainer's words:
   Its documentation is public at <https://hcvault.cityofheroes.dev/api/v1/docs>; token handling follows the [security baseline](style-guides/security.md).
 - The in-game captures for #63 and #64 wait on the maintainer recording sessions; no machine can take them.
   They also wait on paragon-stats' session export, through which the engine receives them.
-- Seven code areas are reached only by tests today.
+- Six code areas are reached only by tests today.
   The `.mbd` writer (F-14), profile scoring (F-07), the exemplar window (F-10), power-name resolution (F-11) and power DPS (F-09) are v1 features.
-  The `.mxd` reader is deleted after #22's one-time conversion; the combat-log reader is a non-goal.
+  The `.mxd` reader is deleted after #22's one-time conversion.
 
 ## Open questions
 
