@@ -67,8 +67,10 @@ Rows 10 and 12 can become automated checks later; the rest are review, recorded 
 ### Weighting
 
 Originality.ai is about detecting AI text and images and contributes only "no invented data or placeholder content".
-The clrn.org article is about telling whether a system uses AI at all (its inputs, architecture and marketing words), not about interface quality.
+The clrn.org article is about telling whether a system uses AI at all, by direct inquiry, by visual, sensorimotor, content and systematic analysis, and by inference; it is not about interface quality.
 It contributes no matrix row, only its caution that a novel style is not evidence of anything and that no single method settles the question.
+Debugged Pro's signs, among them accessibility failures (contrast, tap targets, labels that are only placeholders) and inconsistent branding across screens, bear on rows 9, 11 and 23.
+Its comparison table says generated output is "Static only. No hover or focus states provided.", which row 7 checks.
 The dev.to article is unsourced, and its advice on joke error messages, sound and custom icon drawing conflicts with the product's error-output guide and is not adopted.
 
 The standards behind the numbers: WCAG 2.2 sets 4.5:1 for text contrast (1.4.3, level AA) and 24 by 24 CSS pixels for pointer targets (2.5.8, level AA).
@@ -80,6 +82,7 @@ For row 3 in the graphical UI, Avalonia's controls library is the starting compo
 ## Reference library
 
 The Game UI Database is a searchable set of shipped game screens, not a set of rules.
+On 2026-11-28 its home page reported 2,013 games and 80,235 screens.
 Before theme options are drawn, its screens for the product's tasks are read in these categories:
 Equipping and Loadout Overview, Skill Tree, Ability List, Overview & Stats, Inventory, Buying & Trading, Results Screen, Rewards and Experience, Profile & Game Totals, and Logs and History.
 The style filters that match the theme options are the Superhero theme and the Flat, Flat-Textured, Halftone, Skew & Wonk, Tilted and Stripes styles.
@@ -93,6 +96,7 @@ No patterns are recorded yet.
 A theme is one JSON file, in the same format for every product and for both the terminal UI and the graphical UI.
 Built-in themes ship inside the binary.
 A user's theme is a file in the product's configuration folder, picked by its `name` with an option or a setting, with no rebuild.
+The names of the built-in themes are reserved for them.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -142,13 +146,16 @@ The ratio is the WCAG 2.2 contrast ratio computed from relative luminance.
 ### Refusal
 
 The file is read into a closed, source-generated JSON type.
-The product refuses the file, uses the default theme, and reports a coded error that names the file, the field and the fix when:
+The product refuses a user's theme file and reports a coded error that names the file, the problem and the fix when:
 
 - the file cannot be read, or is not valid JSON;
 - it has a field the format does not define, or lacks a required one;
 - `format` is not a version the product reads, or `shading` is not in the fixed list;
 - a colour is not `#` and six hexadecimal digits, or `lineWeight` or `cornerRadius` is not a whole number in range;
-- a pair in the contrast rule is below 4.5:1.
+- a pair in the contrast rule is below 4.5:1;
+- its `name` matches a built-in theme: the error names the clash, and the fix is to rename the file's theme.
+
+After a name clash the built-in theme of that name is used; after any other refusal the default theme is used.
 
 A new shading style is one addition to the fixed list in the binary; a new colour treatment is a new file.
 
@@ -159,11 +166,11 @@ Articles on the generic look of generated interfaces:
 - Mateusz Sikora, "Top 10 Signs a Website Was Built by AI": <https://sikora.software/blog/ai-website-design>
 - Sherice Jacob, Originality.ai, "AI Generated Websites — How to Tell if a Site Was Made by AI": <https://originality.ai/blog/how-to-identify-ai-generated-websites>
 - Jeff Humble, The Fountain Institute, "7 Signs a UI Has Been Vibe Coded (And How to Avoid Them)": <https://www.thefountaininstitute.com/blog/signs-vibe-coded-ui>
-- Manjot Kaur, Debugged Pro, "How to Spot AI-Generated Design: Expert Guide": <https://debugged-pro.com/blog/how-to-spot-ai-generated-design>
+- Manjot Kaur, Debugged Pro, "How to Spot AI-Generated Design: Expert Guide", read 2026-11-28: <https://debugged-pro.com/blog/how-to-spot-ai-generated-design>
 - Ashok Naik, DEV Community, "How to Break the AI-Generated UI Curse: Your Guide to Authentic, Professional Design": <https://dev.to/a_shokn/how-to-break-the-ai-generated-ui-curse-your-guide-to-authentic-professional-design-2en>
 - Marc Caposino, Fuselab Creative, "AI-generated UI design: what practitioners need to know in 2026": <https://fuselabcreative.com/ai-generated-ui-design/>
 - Greg Sargent, "How to evaluate AI-generated UI without wasting time on it": <https://gregsargent.com/articles/evaluating-ai-generated-ui>
-- clrn.org, article on telling whether AI was used: <https://www.clrn.org/how-to-tell-if-ai-was-used/>
+- CLRN team, California Learning Resource Network, "How to tell if AI was used?", 2 July 2025, read 2026-11-28: <https://www.clrn.org/how-to-tell-if-ai-was-used/>
 - Huei-Hsin Wang and Megan Brown, Nielsen Norman Group, "Good from Afar, But Far from Good: AI Prototyping in Real Design Contexts": <https://www.nngroup.com/articles/ai-prototyping/>
 - Kosta Canatselis, "Spot the Slop: A UI Designer's Guide to Fixing AI Defaults": <https://world.hey.com/kostac/spot-the-slop-a-ui-designer-s-guide-to-fixing-ai-defaults-4c448c9c>
 
@@ -178,4 +185,4 @@ Guidelines and standards:
 
 Reference library:
 
-- Edd Coates, Game UI Database: <https://www.gameuidatabase.com>
+- Edd Coates, "Game UI Database 2.0", read 2026-11-28: <https://www.gameuidatabase.com>
