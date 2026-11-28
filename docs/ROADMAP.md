@@ -45,6 +45,6 @@ Until they are taken, each report on v1 names them as not verified.
 
 1. **Suite database**: a local database, after both products' v1 releases, that turns the two tools into a suite managing characters, inventory and builds.
 2. **v2.0.0, graphical UI**: parity with the [PRD feature inventory](PRD.md#feature-inventory) in the graphical UI.
-   Every v1 row's acceptance criteria pass there, demonstrated by running the published binary.
+    Every v1 row's acceptance criteria pass there, demonstrated by running the published binary.
 
 The later rows of the inventory (F-30 to F-33, and #41, #70 to #73, #115 to #125, #35 to #37) have no checkpoint yet; PRD open question 5 asks which release takes them.
