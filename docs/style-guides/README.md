@@ -17,6 +17,7 @@ Committed, tool-neutral guides for this repository. Mechanical rules also run as
 - [engine-architecture.md](engine-architecture.md): check registries, classify-once, and the fidelity boundary.
 - [error-output.md](error-output.md): the diagnostic and error-output contract every check emits.
 - [naming-and-words.md](naming-and-words.md): generic placeholders, banned words, plain words.
+- [security.md](security.md): the security baseline, each rule with its source and the check that enforces it.
 - [repository-conventions.md](repository-conventions.md): git, DevSecOps and Markdown conventions specific to this repository.
 - [dependencies.md](dependencies.md): dependency policy.
 - [../repository-standards/style-guides/markdown-style-guide.md](../repository-standards/style-guides/markdown-style-guide.md): Markdown style.
