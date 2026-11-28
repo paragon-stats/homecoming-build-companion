@@ -59,16 +59,18 @@ public static class AttackChains
         string[] dropped = [];
         if (rows.Count > maxAttacks)
         {
-            rows = PySort.Sorted(rows, (left, right) => Compare(-F32.Round(left.Attack.Damage / left.Cast), -F32.Round(right.Attack.Damage / right.Cast), left.Attack.FullName, right.Attack.FullName));
+            rows = [.. rows.OrderBy(row => -F32.Round(row.Attack.Damage / row.Cast)).ThenBy(row => row.Attack.FullName, StringComparer.Ordinal)];
             dropped = [.. rows.Skip(maxAttacks).Select(row => row.Attack.FullName)];
             rows = rows[..maxAttacks];
         }
 
-        rows = PySort.Sorted(rows, (left, right) =>
-        {
-            int melee = (!left.Attack.Profile.NeedsMeleePosition).CompareTo(!right.Attack.Profile.NeedsMeleePosition);
-            return melee != 0 ? melee : Compare(-left.Attack.RechargeTime, -right.Attack.RechargeTime, left.Attack.FullName, right.Attack.FullName);
-        });
+        rows =
+        [
+            .. rows
+                .OrderBy(row => !row.Attack.Profile.NeedsMeleePosition)
+                .ThenBy(row => -row.Attack.RechargeTime)
+                .ThenBy(row => row.Attack.FullName, StringComparer.Ordinal),
+        ];
 
         double switchTime = movement.SwitchTime;
         double scaled = F32.Round(timelineAvailable);
@@ -94,13 +96,7 @@ public static class AttackChains
         }
 
         bool Affordable(ChainOption option) => option.TimeToEmpty >= minCycles * F32.Round(option.CycleTime / scaled);
-        int Rank(ChainOption left, ChainOption right)
-        {
-            int result = Affordable(right).CompareTo(Affordable(left));
-            return result != 0 ? result : Tail(left, right);
-        }
-
-        List<ChainOption> ranked = PySort.Sorted(options, Rank);
+        List<ChainOption> ranked = [.. options.OrderByDescending(Affordable).ThenBy(option => option, Comparer<ChainOption>.Create(Tail))];
         ChainOption? seed = null;
         ChainOption? bestOverall = ranked.Aggregate(seed, (best, option) => best is null || Tail(option, best) < 0 ? option : best);
 
@@ -130,7 +126,7 @@ public static class AttackChains
         double bottleneck = attacks.Max(stats => F32.Round(stats.CastTime + stats.RechargeTime));
         double cycleTime = Math.Max(castSum, bottleneck);
         double gap = F32.Round(cycleTime - castSum);
-        string[] rotation = [.. PySort.Sorted(attacks, (left, right) => Compare(-left.RechargeTime, -right.RechargeTime, left.FullName, right.FullName)).Select(stats => stats.FullName)];
+        string[] rotation = [.. attacks.OrderBy(stats => -stats.RechargeTime).ThenBy(stats => stats.FullName, StringComparer.Ordinal).Select(stats => stats.FullName)];
         double endPerSec = cycleTime > 0.0 ? F32.Round(endSum / cycleTime) : 0.0;
         return new AttackChain(rotation, castSum, cycleTime, gap, gap <= 0.0, endPerSec);
     }
@@ -199,12 +195,6 @@ public static class AttackChains
         }
 
         return total;
-    }
-
-    private static int Compare(double left, double right, string leftName, string rightName)
-    {
-        int result = left.CompareTo(right);
-        return result != 0 ? result : string.CompareOrdinal(leftName, rightName);
     }
 
     /// <summary>Orders by score descending, then gap, rotation length and rotation names.</summary>

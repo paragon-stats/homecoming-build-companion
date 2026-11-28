@@ -63,7 +63,7 @@ public sealed class PowerNameResolver
             built.Add(new PowersetName(internalName, index.ReqStr("display_name"), categoryName, [.. ats], [.. names.Select((name, position) => new PowerName(name, displays[position], internalName))]));
         }
 
-        return new PowerNameResolver(PySort.Sorted(built, (left, right) => string.CompareOrdinal(left.Internal, right.Internal)));
+        return new PowerNameResolver([.. built.OrderBy(powerset => powerset.Internal, StringComparer.Ordinal)]);
     }
 
     /// <summary>The name the game shows for a power's full internal name.</summary>
