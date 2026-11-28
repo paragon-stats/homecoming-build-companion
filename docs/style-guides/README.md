@@ -13,7 +13,7 @@ Committed, tool-neutral guides for this repository. Mechanical rules also run as
 - [build-rules/slotting.md](build-rules/slotting.md): slotting efficiency, checked by `validate --slotting`.
 - [build-rules/io-set-naming.md](build-rules/io-set-naming.md): full IO set names in prose.
 - [build-rules/knowledge-navigation.md](build-rules/knowledge-navigation.md): load only the knowledge files a build request needs.
-- [csharp.md](csharp.md): the C# patterns code scanning rejects, and the deliberate exceptions.
+- [csharp.md](csharp.md): C# conventions, naming, native AOT safety, the patterns code scanning rejects, and the one suppression.
 - [engine-architecture.md](engine-architecture.md): check registries, classify-once, and the fidelity boundary.
 - [error-output.md](error-output.md): the diagnostic and error-output contract every check emits.
 - [naming-and-words.md](naming-and-words.md): generic placeholders, banned words, plain words.
