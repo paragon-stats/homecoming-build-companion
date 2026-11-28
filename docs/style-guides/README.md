@@ -16,6 +16,7 @@ Committed, tool-neutral guides for this repository. Mechanical rules also run as
 - [csharp.md](csharp.md): C# conventions, naming, native AOT safety, the patterns code scanning rejects, and the one suppression.
 - [engine-architecture.md](engine-architecture.md): check registries, classify-once, and the fidelity boundary.
 - [error-output.md](error-output.md): the diagnostic and error-output contract every check emits.
+- [mcp-server.md](mcp-server.md): the rules every AI-facing tool follows, each with its source and its check.
 - [naming-and-words.md](naming-and-words.md): generic placeholders, banned words, plain words.
 - [security.md](security.md): the security baseline, each rule with its source and the check that enforces it.
 - [repository-conventions.md](repository-conventions.md): git, DevSecOps and Markdown conventions specific to this repository.
