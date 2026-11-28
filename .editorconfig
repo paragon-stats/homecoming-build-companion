@@ -23,10 +23,6 @@ indent_size = 2
 [*.sh]
 indent_size = 2
 
-# PowerShell scripts
-[*.ps1]
-indent_size = 4
-
 # JSON files
 [*.json]
 indent_size = 2
