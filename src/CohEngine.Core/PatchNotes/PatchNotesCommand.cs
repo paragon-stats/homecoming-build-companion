@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 
 using CohEngine.Core.Chain;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Files;
 using CohEngine.Core.SourceMaterial;
 
 namespace CohEngine.Core.PatchNotes;
@@ -185,7 +186,7 @@ internal sealed class PatchNotesCommand
             throw new EngineException($"{ErrorCodes.E209}: entry {entry.Url} would be written as '{name}', which is not a plain file name inside {outDir}; it was skipped; check the date in the page and the last segment of its URL");
         }
 
-        PyText.WriteText(Path.Join(outDir, name), PyJson.Dumps(entry.ToObject(), indented: true, ensureAscii: false) + "\n");
+        TextFile.Write(Path.Join(outDir, name), PyJson.Dumps(entry.ToObject(), indented: true, ensureAscii: false) + "\n");
         AppendRow(outDir, Row(entry, name));
         return name;
     }
@@ -258,9 +259,9 @@ internal sealed class PatchNotesCommand
 
         foreach (string name in names)
         {
-            string text = PyText.ReadText(Path.Join(fresh, name));
+            string text = TextFile.Read(Path.Join(fresh, name));
             string target = Path.Join(outDir, name);
-            string? current = File.Exists(target) ? PyText.ReadText(target) : null;
+            string? current = File.Exists(target) ? TextFile.Read(target) : null;
             if (string.Equals(current, text, StringComparison.Ordinal))
             {
                 unchanged++;
@@ -272,7 +273,7 @@ internal sealed class PatchNotesCommand
             }
             else
             {
-                PyText.WriteText(target, text);
+                TextFile.Write(target, text);
                 changed++;
             }
         }
@@ -315,7 +316,7 @@ internal sealed class PatchNotesCommand
             if (kept.Count > 0 && kept.Count < changes.Count)
             {
                 document.Set(ChangesKey, kept);
-                PyText.WriteText(path, PyJson.Dumps(document, indented: true, ensureAscii: false) + "\n");
+                TextFile.Write(path, PyJson.Dumps(document, indented: true, ensureAscii: false) + "\n");
                 rewritten++;
             }
         }
@@ -449,16 +450,16 @@ internal sealed class PatchNotesCommand
 
     private static void AppendRow(string outDir, PyObject row)
     {
-        PyText.AppendText(Path.Join(outDir, IndexFile), PyJson.Dumps(row, indented: false, ensureAscii: false) + "\n");
+        TextFile.Append(Path.Join(outDir, IndexFile), PyJson.Dumps(row, indented: false, ensureAscii: false) + "\n");
     }
 
     private static void WriteIndex(string outDir, IEnumerable<PyObject> rows)
     {
         string text = string.Concat(rows.Select(row => PyJson.Dumps(row, indented: false, ensureAscii: false) + "\n"));
         string index = Path.Join(outDir, IndexFile);
-        if (!File.Exists(index) || !string.Equals(PyText.ReadText(index), text, StringComparison.Ordinal))
+        if (!File.Exists(index) || !string.Equals(TextFile.Read(index), text, StringComparison.Ordinal))
         {
-            PyText.WriteText(index, text);
+            TextFile.Write(index, text);
         }
     }
 
@@ -499,7 +500,7 @@ internal sealed class PatchNotesCommand
     {
         try
         {
-            return PyText.ReadText(path);
+            return TextFile.Read(path);
         }
         catch (DecoderFallbackException invalid)
         {
@@ -767,14 +768,14 @@ internal sealed class PatchNotesCommand
         string path = Path.Join(cache, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..32] + ".html");
         if (File.Exists(path))
         {
-            return PyText.ReadText(path);
+            return TextFile.Read(path);
         }
 
         string? page = fetcher.Get(url);
         if (page is not null)
         {
             Directory.CreateDirectory(cache);
-            PyText.WriteText(path, page);
+            TextFile.Write(path, page);
         }
 
         return page;
@@ -818,7 +819,7 @@ internal sealed class PatchNotesCommand
 
             // The index is written before any record goes, so a failure up to here leaves no row naming a deleted file.
             WriteIndex(outDir, Sources.SelectMany(source => (counts.ContainsKey(source) ? newRows : oldRows).Where(row => IsOf(row, source))));
-            doomed.ForEach(PyText.DeleteFile);
+            doomed.ForEach(TextFile.Delete);
         }
         finally
         {

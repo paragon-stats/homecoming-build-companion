@@ -6,6 +6,7 @@ using System.Text.RegularExpressions;
 
 using CohEngine.Core.Chain;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Files;
 
 namespace CohEngine.Core.SourceMaterial;
 
@@ -109,7 +110,7 @@ internal static class SourceManifest
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-            PyText.WriteText(outPath, Render(rows));
+            TextFile.Write(outPath, Render(rows));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -303,7 +304,7 @@ internal static class SourceManifest
     {
         try
         {
-            return PyText.ReadText(path);
+            return TextFile.Read(path);
         }
         catch (DecoderFallbackException invalid)
         {
