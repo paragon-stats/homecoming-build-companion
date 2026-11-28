@@ -11,14 +11,6 @@ public static class TotalsData
         return Json.Load(path, TotalsJsonContext.Default.MidsTotals);
     }
 
-    /// <summary>Parses a build's <c>enhanced_powers.json</c>.</summary>
-    /// <param name="path">The file to read.</param>
-    /// <returns>Mids' enhanced powers in file order.</returns>
-    public static IReadOnlyList<EnhancedPower> LoadEnhancedPowers(string path)
-    {
-        return Json.Load(path, TotalsJsonContext.Default.IReadOnlyListEnhancedPower);
-    }
-
     /// <summary>Parses <c>server_data.json</c>.</summary>
     /// <param name="path">The file to read.</param>
     /// <returns>The server constants.</returns>

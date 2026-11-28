@@ -2,6 +2,7 @@ using CohEngine.Core.Data;
 using CohEngine.Core.Maths;
 using CohEngine.Core.Tests.Parity;
 using CohEngine.Core.Totals;
+using CohEngine.TestSupport;
 
 namespace CohEngine.Core.Tests.Totals;
 

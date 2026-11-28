@@ -3,6 +3,7 @@ using CohEngine.Core.Enhancement;
 using CohEngine.Core.Maths;
 using CohEngine.Core.Totals;
 using CohEngine.Core.Totals.Phases;
+using CohEngine.TestSupport;
 
 using EnhancementPipeline = CohEngine.Core.Enhancement.Pipeline;
 using TotalsPipeline = CohEngine.Core.Totals.Pipeline;

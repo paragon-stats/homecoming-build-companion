@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace CohEngine.Core.Data;
+namespace CohEngine.TestSupport;
 
 /// <summary>One enhanced effect of <c>enhanced_powers.json</c>.</summary>
 public sealed record EnhancedEffect

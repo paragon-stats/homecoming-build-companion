@@ -3,6 +3,7 @@ using System.Globalization;
 using CohEngine.Core.Data;
 using CohEngine.Core.SetBonuses;
 using CohEngine.Core.Totals;
+using CohEngine.TestSupport;
 
 namespace CohEngine.Core.Tests.Parity;
 

@@ -1,4 +1,4 @@
-namespace CohEngine.Core.Data;
+namespace CohEngine.TestSupport;
 
 /// <summary>One power of <c>enhanced_powers.json</c>: Mids' buffed scalars and effect magnitudes.</summary>
 public sealed record EnhancedPower

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
 using CohEngine.Core.Data;
 
 namespace CohEngine.TestSupport;
@@ -22,10 +25,10 @@ public sealed class BuildFixture
         Name = Path.GetFileName(directory);
         powers = new(() => EffectData.LoadPowersEffects(PathOf("powers_effects.json")));
         slots = new(() => EnhancementData.LoadSlotEntries(PathOf("slots.json")));
-        enhancedPowers = new(() => TotalsData.LoadEnhancedPowers(PathOf("enhanced_powers.json")));
+        enhancedPowers = new(() => Load(PathOf("enhanced_powers.json"), MidsDumpJsonContext.Default.IReadOnlyListEnhancedPower));
         totals = new(() => TotalsData.LoadTotals(PathOf("totals.json")));
         incarnates = new(() => IncarnateData.LoadIncarnates(PathOf("incarnates.json")));
-        setBonusVirtualPower = new(() => SetBonusData.LoadSetBonusVirtualPower(PathOf("set_bonus_virtual_power.json")));
+        setBonusVirtualPower = new(() => Load(PathOf("set_bonus_virtual_power.json"), MidsDumpJsonContext.Default.SetBonusVirtualPower));
         assembledPowers = new(() => AssemblyData.LoadAssembledPowers(PathOf("assembled_powers.json")));
         powerAssembly = new(() => AssemblyData.LoadBuildPowerAssembly(PathOf("power_assembly.json"), PathOf("slots.json"), Powers));
     }
@@ -66,6 +69,13 @@ public sealed class BuildFixture
     public bool Has(string file)
     {
         return File.Exists(PathOf(file));
+    }
+
+    private static T Load<T>(string path, JsonTypeInfo<T> typeInfo)
+    {
+        using FileStream stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize(stream, typeInfo)
+            ?? throw new InvalidDataException($"{path} holds null; expected a Mids reference dump");
     }
 
     private string PathOf(string file)

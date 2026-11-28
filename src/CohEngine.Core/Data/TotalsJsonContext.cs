@@ -6,7 +6,6 @@ namespace CohEngine.Core.Data;
 /// <summary>Source-generated JSON metadata for the totals family.</summary>
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(MidsTotals))]
-[JsonSerializable(typeof(IReadOnlyList<EnhancedPower>))]
 [JsonSerializable(typeof(ServerData))]
 [JsonSerializable(typeof(EngineConfig))]
 [JsonSerializable(typeof(Dictionary<string, Dictionary<string, int>>))]

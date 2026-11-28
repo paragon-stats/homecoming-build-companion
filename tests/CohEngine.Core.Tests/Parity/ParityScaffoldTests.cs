@@ -8,6 +8,7 @@ using CohEngine.Core.SetBonuses;
 using CohEngine.Core.Totals;
 using CohEngine.Core.Totals.Incarnate;
 using CohEngine.Core.Totals.Phases;
+using CohEngine.TestSupport;
 
 using Xunit.Sdk;
 

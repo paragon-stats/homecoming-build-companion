@@ -1,4 +1,4 @@
-namespace CohEngine.Core.Data;
+namespace CohEngine.TestSupport;
 
 /// <summary>One effect of Mids' set-bonus virtual power, the reference the set-bonus tally is tested against.</summary>
 public sealed record SetBonusEffect
