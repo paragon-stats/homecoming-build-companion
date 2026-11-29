@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "buildDir": {
+      "description": "Path to the build's Mids dump directory.",
+      "type": "string"
+    },
+    "midsDir": {
+      "description": "Path to the shared dump directory; defaults to the build directory's grandparent.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "attribModPath": {
+      "description": "Path to AttribMod.json; defaults to attribmod/AttribMod.json in the shared directory's parent.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "mathsPath": {
+      "description": "Path to Maths.mhd; defaults to Maths.mhd in the shared directory's parent.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "buildDir"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "fullName": {
+      "description": "The power's full name, for example Scrapper_Melee.Dark_Melee.Shadow_Punch.",
+      "type": "string"
+    },
+    "buildDir": {
+      "description": "Path to the build's Mids dump directory.",
+      "type": "string"
+    }
+  },
+  "required": [
+    "fullName",
+    "buildDir"
+  ]
+}

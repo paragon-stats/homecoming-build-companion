@@ -30,7 +30,7 @@ public sealed class EngineTools
 
     /// <summary>Lists every registry.</summary>
     /// <returns>The legality rules, hard-limit rules, enhancement aspect handlers and scoring metrics.</returns>
-    [McpServerTool(Name = "rules", ReadOnly = true)]
+    [McpServerTool(Name = "rules", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.Rules)]
     public static RulesResult Rules()
     {
@@ -41,7 +41,7 @@ public sealed class EngineTools
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
-    [McpServerTool(Name = "check_legality", ReadOnly = true)]
+    [McpServerTool(Name = "check_legality", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckLegality)]
     public static DiagnosticsResult CheckLegality(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
@@ -54,7 +54,7 @@ public sealed class EngineTools
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
-    [McpServerTool(Name = "check_hard_limits", ReadOnly = true)]
+    [McpServerTool(Name = "check_hard_limits", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckHardLimits)]
     public static DiagnosticsResult CheckHardLimits(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
@@ -67,7 +67,7 @@ public sealed class EngineTools
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
-    [McpServerTool(Name = "check_slotting", ReadOnly = true)]
+    [McpServerTool(Name = "check_slotting", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckSlotting)]
     public static DiagnosticsResult CheckSlotting(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
@@ -82,7 +82,7 @@ public sealed class EngineTools
     /// <param name="attribModPath">The AttribMod.json file; defaults to attribmod/AttribMod.json beside the shared directory.</param>
     /// <param name="mathsPath">The Maths.mhd file; defaults to Maths.mhd beside the shared directory.</param>
     /// <returns>The metrics.</returns>
-    [McpServerTool(Name = "score", ReadOnly = true)]
+    [McpServerTool(Name = "score", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.Score)]
     public static ScoreResult Score(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
@@ -108,7 +108,7 @@ public sealed class EngineTools
     /// <param name="attribModPath">The AttribMod.json file; defaults to attribmod/AttribMod.json beside the shared directory.</param>
     /// <param name="mathsPath">The Maths.mhd file; defaults to Maths.mhd beside the shared directory.</param>
     /// <returns>The uncapped and capped totals.</returns>
-    [McpServerTool(Name = "totals", ReadOnly = true)]
+    [McpServerTool(Name = "totals", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.Totals)]
     public static TotalsResult Totals(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
@@ -132,7 +132,7 @@ public sealed class EngineTools
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent.</param>
     /// <param name="attribModPath">The AttribMod.json file; defaults to attribmod/AttribMod.json beside the shared directory.</param>
     /// <returns>The set's bonuses with every magnitude resolved.</returns>
-    [McpServerTool(Name = "set_bonus_lookup", ReadOnly = true)]
+    [McpServerTool(Name = "set_bonus_lookup", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.SetBonusLookup)]
     public static SetBonusResult SetBonusLookup(
         [Description("The set's UID, for example the name as the Mids database spells it.")] string setName,
@@ -156,7 +156,7 @@ public sealed class EngineTools
     /// <param name="fullName">The power's full name.</param>
     /// <param name="buildDir">The build's Mids dump directory.</param>
     /// <returns>The power's record.</returns>
-    [McpServerTool(Name = "power_lookup", ReadOnly = true)]
+    [McpServerTool(Name = "power_lookup", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.PowerLookup)]
     public static PowerResult PowerLookup(
         [Description("The power's full name, for example Scrapper_Melee.Dark_Melee.Shadow_Punch.")] string fullName,
@@ -207,7 +207,7 @@ public sealed class EngineTools
     /// <param name="midsDb">The directory holding AttribMod.json, which prices pets; omitted to skip pets.</param>
     /// <param name="options">The planning options; omitted, every stance at a single target, running.</param>
     /// <returns>One plan per stance.</returns>
-    [McpServerTool(Name = "chain", ReadOnly = true)]
+    [McpServerTool(Name = "chain", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.Chain)]
     public static ChainResult Chain(
         [Description("Path to the build's Mids dump directory.")] string buildDir,

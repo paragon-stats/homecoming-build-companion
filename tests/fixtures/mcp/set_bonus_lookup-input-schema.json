@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "setName": {
+      "description": "The set's UID, for example the name as the Mids database spells it.",
+      "type": "string"
+    },
+    "buildDir": {
+      "description": "Path to any build dump directory; its class picks the modifier column.",
+      "type": "string"
+    },
+    "midsDir": {
+      "description": "Path to the shared dump directory; defaults to the build directory's grandparent.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    },
+    "attribModPath": {
+      "description": "Path to AttribMod.json; defaults to attribmod/AttribMod.json in the shared directory's parent.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "setName",
+    "buildDir"
+  ]
+}

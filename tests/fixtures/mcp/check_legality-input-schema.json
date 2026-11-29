@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "buildDir": {
+      "description": "Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).",
+      "type": "string"
+    },
+    "midsDir": {
+      "description": "Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "buildDir"
+  ]
+}

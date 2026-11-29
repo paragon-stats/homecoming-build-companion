@@ -369,16 +369,38 @@ public sealed class ToolTests
         Assert.Equal(34.959, result["totals"]!["defense_percent"]!["Ranged"]!.GetValue<double>(), 3);
     }
 
-    [Fact]
-    public async Task The_chain_tool_publishes_its_planning_options_as_one_object()
+    [Theory]
+    [InlineData("chain")]
+    [InlineData("check_hard_limits")]
+    [InlineData("check_legality")]
+    [InlineData("check_slotting")]
+    [InlineData("power_lookup")]
+    [InlineData("rules")]
+    [InlineData("score")]
+    [InlineData("set_bonus_lookup")]
+    [InlineData("totals")]
+    public async Task Each_tool_publishes_the_input_schema_its_fixture_pins(string name)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         IList<McpClientTool> tools = await harness.Client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
-        JsonNode published = JsonNode.Parse(tools.Single(tool => string.Equals(tool.Name, "chain", StringComparison.Ordinal)).JsonSchema.GetRawText())!;
-        JsonNode expected = JsonNode.Parse(await File.ReadAllTextAsync(Path.Join(McpHarness.Store.RepositoryRoot, "tests", "fixtures", "mcp", "chain-input-schema.json"), TestContext.Current.CancellationToken).ConfigureAwait(true))!;
+        JsonNode published = JsonNode.Parse(tools.Single(tool => string.Equals(tool.Name, name, StringComparison.Ordinal)).JsonSchema.GetRawText())!;
+        JsonNode expected = JsonNode.Parse(await File.ReadAllTextAsync(Path.Join(McpHarness.Store.RepositoryRoot, "tests", "fixtures", "mcp", name + "-input-schema.json"), TestContext.Current.CancellationToken).ConfigureAwait(true))!;
 
         // The whole schema: a member made required, a type, nullability, a default or a description changed fails it.
         Assert.True(JsonNode.DeepEquals(expected, published), published.ToJsonString());
+    }
+
+    [Fact]
+    public async Task Every_tool_is_pinned_and_declares_itself_read_only_and_closed_world()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        IList<McpClientTool> tools = await harness.Client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+        Assert.Equal(
+            tools.Select(tool => tool.Name + "-input-schema.json").Order(StringComparer.Ordinal),
+            Directory.GetFiles(Path.Join(McpHarness.Store.RepositoryRoot, "tests", "fixtures", "mcp"), "*-input-schema.json").Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.All(tools, tool => Assert.Equal((tool.Name, true, false), (tool.Name, tool.ProtocolTool.Annotations?.ReadOnlyHint, tool.ProtocolTool.Annotations?.OpenWorldHint)));
     }
 
     [Fact]
