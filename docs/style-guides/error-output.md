@@ -71,10 +71,11 @@ On the command line the file is named by its path.
 An MCP tool error, and a tool error `ask` sends a model, is built from fixed text only, as [MCP rule 5](mcp-server.md#rules) sets out:
 
 ```text
-E164: a path the tool needs was not given, does not exist, or is a directory where a file is needed; argument buildDir 'no-such-build'; give an existing directory for buildDir, ...
+E164: a path the tool needs was not given, does not exist, or is a directory where a file is needed; argument "buildDir" is "no-such-build"; give buildDir as an existing Mids dump directory ...
 ```
 
-The code's summary and fix come from `ErrorCodeTable`, the argument and its value are the client's own, and an expected file is one of a fixed list.
+The code's summary and fix come from `ErrorCodeTable`, the argument's name and value are the client's own written as JSON string literals, and an expected file or value is one of a fixed list.
+The form of each part is set out in [the MCP server reference](../engine/mcp-server.md#errors).
 The engine's message, which the command line prints, is never sent.
 A tool argument that is missing, is not one the tool takes, or is not of the type its schema gives is `E231`.
 A file a command cannot write is worded as a write failure, never as "cannot read": `E192` for the `extract-canonical` target, `E214` for `source-manifest`, `E224` for `patch-notes`.

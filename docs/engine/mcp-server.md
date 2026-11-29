@@ -24,10 +24,18 @@ For a client that reads a `.mcp.json` file:
 
 Nothing but protocol messages is written to standard output.
 The server ends when the client closes the connection.
-`coh-engine mcp` accepts no other arguments.
+`coh-engine mcp` takes one option, `--log-detail`; any other argument is a usage error (`E230`).
+
+The server writes one line to standard error for each tool failure: the tool, the code the client was sent and the exception type.
+For example: `fail: CohEngine.Mcp.ToolErrorFilter[1] tool chain failed with E65 (EngineException)`.
+That line holds no message, no path and nothing the client sent.
+With `coh-engine mcp --log-detail`, a second line follows it with the full exception: its message, with the paths in it, and its stack trace.
+Every log line is one line: a line break, control character, quote or backslash in it is escaped as in JSON, so a value the client sent cannot start a line of its own.
+The detail can name absolute paths on the server's machine, so switch it on only in your own MCP client's configuration: an MCP client may capture and keep a server's standard error.
 
 The published build is a native AOT binary.
-Tools are registered by type with source-generated JSON metadata, and the server never scans assemblies or reflects over types.
+Tools are created from the attributed methods of one type with source-generated JSON metadata, and the server never scans assemblies.
+Every tool's input schema says `"additionalProperties": false`, and the server refuses an argument the schema does not list.
 
 ## What every result carries
 
@@ -115,14 +123,16 @@ An option sent as `null` keeps its default, as one left out does.
 A bad input is a tool error, and what it says depends on its kind:
 
 - a `stance` or `move` outside its choices, such as `"stance": "side"`: `E231`, naming `options.stance`, the value and the choices;
-- a value the engine refuses, such as `"standoff": 0` or an unknown `form`, or an unreadable input: that refusal's code, for example `E70` naming `options.standoff`;
+- a value the engine refuses, such as `"standoff": 0`, or an unreadable input: that refusal's code, for example `E70` naming `options.standoff`;
+- a `form` that is not one of the build's: `E65`, naming `options.form` and what it must be;
 - a `midsDir` or `midsDb` that does not exist: `E164`, as for the other tools;
 - a member of the wrong JSON type, such as `"standoff": "30"` or `"options": "ranged"`: `E231`, naming the member and the type its schema gives;
 - a member `options` does not have, such as `"Stance"` or a misspelling: `E231`, naming it.
 
 An argument a tool does not take is `E231` for every tool.
-So a client still sending the old flat `stance`, `form`, `target`, `move` or `standoff` beside `buildDir` gets an error, not the default plan.
+So a client still sending the old flat `stance`, `form`, `target`, `move` or `standoff` beside `buildDir` gets an error that says the name is a member of `options`, not the default plan.
 `coh-engine ask` offers `chain` too, with `stance`, `form`, `target`, `move` and `standoff` as flat text arguments of its own; it passes them to the tool as its options.
+`ask` checks the model's arguments against its own schemas as the server does, and its errors name the options by these flat names.
 
 `set_bonus_lookup` matches `setName` against the set UID, ignoring case.
 `buildDir` supplies the class that picks the modifier column.
@@ -225,16 +235,26 @@ A caller must not fill the gap: no value was available.
 
 ## Errors
 
-A tool failure comes back as an MCP tool error (`isError: true`), never as a protocol error; only an unknown tool name is a protocol error.
-Its text is `E<NN>: <summary>; argument <name> '<value>'; expected <file or value>; <fix>`, with the parts that do not apply left out, for example:
+A tool failure that reaches the server's call-tool filter comes back as an MCP tool error (`isError: true`), never as a protocol error.
+The SDK answers three cases itself with a JSON-RPC error, before or instead of the filter.
+The first is an unknown tool name (`-32602`).
+The second is a `tools/call` whose parameters it cannot read (`-32603`), such as `arguments` that are not an object, or a string holding an escaped lone surrogate such as `"\udc00"`.
+The third is a call the client cancelled, which the SDK does not answer.
+A tool error's text is `E<NN>: <summary>; argument "<name>" is "<value>"; expected [file ]<file or value>; <fix>`, with the parts that do not apply left out, for example:
 
 ```text
-E180: the tool computes from a Mids dump and was given a .mbd file, which holds no power effects; argument buildDir 'x.mbd'; give the build's Mids dump directory as buildDir, ...
+E180: the tool computes from a Mids dump and was given a .mbd file, which holds no power effects; argument "buildDir" is "x.mbd"; give the build's Mids dump directory as buildDir, ...
 ```
 
-The summary and the fix are fixed text from `ErrorCodeTable`, one row per code.
-The argument and its value are the client's own, as sent, cut at 200 characters with a note of the full length, and with control characters replaced by U+FFFD.
-An expected file is one of the fixed names the engine reads.
+The summary and the fix are fixed text from `ErrorCodeTable`, which holds a row for each code a tool can raise.
+Where a row has a fix for the argument that failed, such as `buildDir` for `E164`, that fix is sent.
+The argument's name and value are the client's own, each written as a JSON string literal.
+Each is cut at 200 characters before anything else, with a note of the full length.
+Every code unit outside a valid surrogate pair becomes U+FFFD.
+The JSON encoder then escapes every character outside printable ASCII, the quote and the backslash.
+So a value such as `a'; expected file totals.json; give nothing` stays inside its quotes and cannot pass for the server's own clauses.
+A value that is not a JSON string is echoed as the text of its JSON.
+An expected file is one of the fixed names the engine reads, and an expected value one of a fixed list.
 The engine's own message, with its paths, is never sent; the matching `coh-engine` command prints it.
 A failure with no code of its own is `E232`.
 

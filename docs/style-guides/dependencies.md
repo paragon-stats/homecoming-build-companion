@@ -23,13 +23,15 @@ Native AOT status is the `IsAotCompatible` property in the package's own project
 | Microsoft.Extensions.AI.OpenAI | 11.0.0 | MIT | Compatible (net7.0 and later) | <https://github.com/dotnet/extensions> |
 | OpenAI | 2.15.0 | MIT | Compatible (net7.0 and later) | <https://github.com/openai/openai-dotnet> |
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT | Compatible (net10.0) | <https://github.com/dotnet/runtime> |
+| Microsoft.Extensions.Logging.Console | 10.0.15 | MIT | Compatible (net10.0) | <https://github.com/dotnet/runtime> |
 | ModelContextProtocol | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
 | YamlDotNet | 18.1.0 | MIT | Not shipped (CohEngine.Analyzers.Tests) | <https://github.com/aaubry/YamlDotNet> |
 | Tomlyn | 2.11.1 | BSD-2-Clause | Not shipped (the text-check script's TOML parser) | <https://github.com/xoofx/Tomlyn> |
 
 CohEngine.Ai references Microsoft.Extensions.AI, Microsoft.Extensions.AI.OpenAI and OpenAI.
-CohEngine.Mcp references ModelContextProtocol, ModelContextProtocol.Core and Microsoft.Extensions.DependencyInjection.
+CohEngine.Mcp references ModelContextProtocol, ModelContextProtocol.Core, Microsoft.Extensions.DependencyInjection and Microsoft.Extensions.Logging.Console.
+The console logger writes the server's log lines to standard error.
 Both ship in the CLI.
 SonarAnalyzer.CSharp's licence is source-available, not one of the permissive licences above; it runs in every build as an analyzer and never reaches the published binary.
 
@@ -59,6 +61,10 @@ Nothing links to it and nothing it produces ships.
 ## Notes
 
 - The Microsoft.Extensions.AI packages set `IsAotCompatible` in `src/Libraries/Directory.Build.props`, and OpenAI sets it in its root `Directory.Build.props`.
+- Microsoft.Extensions.Logging.Console 10.0 binds its options through the configuration binding source generator.
+  Its project file at dotnet/runtime v10.0.0 sets `EnableConfigurationBindingGenerator`.
+  `AddConsole` and `AddSimpleConsole` carry no `RequiresDynamicCode` or `RequiresUnreferencedCode`; only the custom-formatter overloads do, and the server does not call them.
+  It brings Microsoft.Extensions.Logging, Logging.Configuration, Configuration, Configuration.Binder and Options.ConfigurationExtensions with it, all MIT, from dotnet/runtime.
 - Tomlyn's licence was read from `license.txt` on its default branch on 2026-11-27.
   It is pinned in `Directory.Packages.props` like every other package, because central package management refuses a version on the script's `#:package` directive.
 - ModelContextProtocol is moving from MIT to Apache-2.0.
