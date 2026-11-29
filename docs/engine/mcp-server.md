@@ -37,17 +37,21 @@ It identifies the data files the answer was computed from, so two answers with t
 The hash covers these files, in this order, and nothing else:
 
 - A directory counts as its own files (not its subdirectories), in ordinal name order, each as its name and the SHA-256 of its bytes.
-- The shared dump directory (`midsDir`, or the build directory's grandparent), then the build directory.
+- For every tool but `chain`: the shared dump directory (`midsDir`, or the build directory's grandparent), then the build directory.
   For a `.mbd` the file stands where the build directory would.
 - For `score`, `totals` and `set_bonus_lookup`: also `AttribMod.json` (and for `score` and `totals`, `Maths.mhd`), at the path given or the default.
-- For `chain`: after the build directory, its `<build>_clicksoff` dump when one sits beside it.
-  Then the repository's `strategy/breakpoints.json` and `data/canonical/manifest.json`, and `AttribMod.json` in `midsDb` when given.
-  These are the files the planner reads.
-  `chain` is the only tool that reads `data/canonical`, and it reads many files there, so it is identified through that folder's manifest, not by hashing the tree.
-  `data/canonical/manifest.json` records the SHA-256 of the source archive and the file count and size of each directory.
-  It is not checked against the files; it says what the snapshot was when it was written.
+- For `chain`: the files the planner reads for that call, as `ChainRun.ReadFiles` lists them, and no others.
+  First `totals.json`, `enhanced_powers.json` and `powers_effects.json` from the directory the totals come from: the `<build>_clicksoff` dump when one sits beside the build, else the build directory.
+  With a clicks-off dump the build directory's own files are not read, so they are not hashed.
+  Then `archetypes.json` in the shared dump directory, the repository's `strategy/breakpoints.json`, and `AttribMod.json` in `midsDb` when given.
+  Last, `data/canonical/manifest.json`, which stands for the canonical files.
+- What the `chain` version does not cover: the planner reads one canonical power file per attack, the archetype file under `data/canonical/archetypes`, and others, out of more than 40,000.
+  Hashing each one a call reads would mean tracking every read, and hashing the tree would read some 400 MB, so the folder is identified by its manifest instead.
+  `data/canonical/manifest.json` records the SHA-256 of the source archive and the file count and size of each directory, and changes on every extraction.
+  It is not checked against the files: a hand edit of a canonical file that leaves the manifest as it is does not change `data_version`.
   The root `manifest.json` is not read by the planner, so it is not part of the hash.
   The repository is found from the binary's directory and then the working directory.
+  The order is fixed and each file counts by its name and content hash, not its path, so the value does not depend on the machine.
 - `power_lookup` reads only the build directory.
 - `rules` reads no data file, so its `data_version` is `unknown`.
 
@@ -266,11 +270,12 @@ The regression test for a ranged-defense claim runs against the committed refere
 | `E161` | An `--expect` names neither a registered metric nor a `defense.<type>` or `resistance.<type>` total. Input error, exit 1. |
 | `E162` | An `--expect` value does not fit the number it names (not a number, or not `true` or `false` for a flag). Input error, exit 1. |
 | `E163` | `--expect` was given a `.mbd` file. Input error, exit 1. |
-| `E164` | A path given to an MCP tool or to the CLI `score` command does not exist. |
+| `E164` | A build, shared dump directory or other path given to an MCP tool or to a command (`validate`, `score`, `chain`, `ask`) does not exist; the message names the argument and the path. |
 | `E166` | `set_bonus_lookup` found no set with that name; the result's `unknown` field carries it. |
 | `E167` | `power_lookup` found no power with that full name in the dump; the result's `unknown` field carries it. |
 | `E168` | The shared `enums.json` does not cover an index in the build's totals. |
-| `E180` | A tool, or the CLI `score` command, that computes from power effects was given a `.mbd` file. Tool error. |
+| `E180` | A tool, or the CLI `score` or `chain` command, that computes from power effects was given a `.mbd` file, in any letter case. Tool error, or exit 1. |
+| `E230` | A command line the command does not take; the line says what is wrong and how to correct it. Usage error, exit 2. |
 | `E231` | A tool argument is missing, or is not a value the tool takes, such as a `chain` stance outside `melee`, `ranged`, `hybrid` and `all`. Tool error. |
 
 `E165` (the `chain` tool was not available) is retired: the tool works.

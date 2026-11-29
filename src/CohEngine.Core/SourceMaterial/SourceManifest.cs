@@ -68,6 +68,12 @@ internal static class SourceManifest
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, Func<string, string?> variable, Func<string?> gitUserName)
     {
         CommandOutput.UseLf(output, error);
+        if (UsageError.IsHelp(args))
+        {
+            output.WriteLine(Usage);
+            return 0;
+        }
+
         if (!CommandOptions.TryParse(args, [SourceRootOption, OutOption], [], out Dictionary<string, List<string>>? options, out string problem))
         {
             error.Write(UsageError.Text(Usage, "coh-engine source-manifest", problem));
@@ -107,14 +113,8 @@ internal static class SourceManifest
             return 1;
         }
 
-        try
+        if (!TryWrite(outPath, rows, error))
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-            TextFile.Write(outPath, Render(rows));
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            error.WriteLine($"error: {ErrorCodes.E214}: cannot write {outPath}: {exception.Message}; check that the path names a file in a folder you can write to");
             return 1;
         }
 
@@ -309,6 +309,22 @@ internal static class SourceManifest
         catch (DecoderFallbackException invalid)
         {
             throw new EngineException($"{code}: {shown} is not valid UTF-8; re-save it as UTF-8 in the source checkout", invalid);
+        }
+    }
+
+    /// <summary>Writes the manifest; a failure is one E214 line naming the file.</summary>
+    private static bool TryWrite(string outPath, IReadOnlyList<PyObject> rows, TextWriter error)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
+            TextFile.Write(outPath, Render(rows));
+            return true;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            error.WriteLine($"error: {ErrorCodes.E214}: cannot write {outPath}: {exception.Message}; check that the path names a file in a folder you can write to");
+            return false;
         }
     }
 }

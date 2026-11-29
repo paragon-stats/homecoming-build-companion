@@ -34,8 +34,40 @@ public sealed class CliRunnerTests
 
         Assert.Equal(0, code);
         Assert.StartsWith("usage: coh-engine", output.ToString(), StringComparison.Ordinal);
-        Assert.Contains("ask --build BUILD --model NAME [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>", output.ToString(), StringComparison.Ordinal);
+        Assert.Contains("ask --build BUILD --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>", output.ToString(), StringComparison.Ordinal);
         Assert.Equal(string.Empty, error.ToString());
+    }
+
+    [Theory]
+    [InlineData("rules", "usage: coh-engine rules")]
+    [InlineData("validate", "usage: coh-engine validate <build> [--mids-dir DIR] [--format text|json] [--slotting] [--expect NAME=VALUE]... (a claim holds when the number, rounded half away from zero to the claim's own decimal places, equals it)")]
+    [InlineData("score", "usage: coh-engine score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH]")]
+    [InlineData("chain", "usage: coh-engine chain build_dir [--mids-dir DIR] [--clicksoff-dir DIR] [--canonical DIR] [--mids-db DIR] [--stance {melee,ranged,hybrid,all}] [--form FORM] [--target TARGET] [--move {run,jump,fly}] [--standoff FT] [--assume KEY=VALUE] [--format {text,json}]")]
+    [InlineData("extract-canonical", "usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]")]
+    [InlineData("patch-notes", "usage: coh-engine patch-notes [--out OUT] [--source {release-notes,forum-beta,paragonwiki}] [--delay DELAY] [--user-agent USER_AGENT] [--canonical CANONICAL] [--cache CACHE] [--reparse]")]
+    [InlineData("source-manifest", "usage: coh-engine source-manifest [--source-root PATH] [--out OUT]")]
+    public void Help_after_a_command_prints_that_commands_usage_and_exits_0(string command, string usage)
+    {
+        foreach (string flag in new[] { "--help", "-h" })
+        {
+            using StringWriter output = new() { NewLine = "\r\n" };
+            using StringWriter error = new();
+
+            int code = CliRunner.Run([command, flag], output, error);
+
+            Assert.Equal((0, usage + "\n", string.Empty), (code, output.ToString(), error.ToString()));
+        }
+    }
+
+    [Fact]
+    public void Help_after_a_command_line_that_has_more_is_still_a_usage_error()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = CliRunner.Run(["rules", "--help", "extra"], output, error);
+
+        Assert.Equal((2, string.Empty), (code, output.ToString()));
     }
 
     [Fact]
@@ -97,6 +129,11 @@ public sealed class CliRunnerTests
     [InlineData("patch-notes", "--bogus")]
     [InlineData("source-manifest", "--bogus")]
     [InlineData("source-manifest", "--source-root", "no-such-root")]
+    [InlineData("chain", "--help")]
+    [InlineData("validate", "-h")]
+    [InlineData("chain", "no-such-build")]
+    [InlineData("score", "x.mbd")]
+    [InlineData("extract-canonical", "--zip", "no-such.zip", "--out-dir", "{repo}/README.md")]
     public void Every_command_ends_its_lines_with_lf_whatever_the_writer_uses(params string[] args)
     {
         using StringWriter output = new() { NewLine = "\r\n" };
@@ -105,6 +142,22 @@ public sealed class CliRunnerTests
         CliRunner.Run([.. args.Select(arg => arg.Replace("{repo}", Store.RepositoryRoot, StringComparison.Ordinal))], output, error);
 
         Assert.Equal((false, false, true), (output.ToString().Contains('\r', StringComparison.Ordinal), error.ToString().Contains('\r', StringComparison.Ordinal), (output.ToString() + error.ToString()).EndsWith('\n')));
+    }
+
+    [Theory]
+    [InlineData("score")]
+    [InlineData("validate")]
+    public void An_unported_incarnate_path_in_a_real_dump_is_one_coded_line_and_exit_1(string command)
+    {
+        using TempTree tree = new();
+        string build = UnportedDumps.IncarnateGrantPower(tree, Store.MidsDirectory);
+        using StringWriter output = new();
+        using StringWriter error = new();
+        string[] args = command is "score" ? ["score", build, "--mids-dir", Store.MidsDirectory] : ["validate", build, "--mids-dir", Store.MidsDirectory, "--expect", "perma_dom=false"];
+
+        int code = CliRunner.Run(args, output, error);
+
+        Assert.Equal((1, string.Empty, 1, true), (code, output.ToString(), error.ToString().Count(character => character == '\n'), error.ToString().StartsWith("error: E20: incarnate sub-power '", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -118,6 +171,6 @@ public sealed class CliRunnerTests
         Assert.Equal(2, code);
         Assert.Equal(string.Empty, output.ToString());
         Assert.StartsWith("usage: coh-engine", error.ToString(), StringComparison.Ordinal);
-        Assert.EndsWith("\ncoh-engine: error: E230: unrecognized arguments: --bogus; correct the command line against the usage line above\n", error.ToString(), StringComparison.Ordinal);
+        Assert.EndsWith("\ncoh-engine: error: E230: unrecognized arguments: --bogus; run one of the commands rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask, or coh-engine --help\n", error.ToString(), StringComparison.Ordinal);
     }
 }

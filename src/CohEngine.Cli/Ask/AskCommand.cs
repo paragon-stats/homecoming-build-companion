@@ -20,7 +20,7 @@ public static class AskCommand
     /// <summary>The output limit per reply; the Anthropic client's default of 1024 cuts a long answer short.</summary>
     public const int MaxOutputTokens = 4096;
 
-    private const string Usage = "usage: coh-engine ask --build <dump-dir|file.mbd> --model NAME [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>";
+    private const string Usage = "usage: coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>";
 
     /// <summary>Runs the command.</summary>
     /// <param name="args">The arguments after <c>ask</c>.</param>
@@ -37,6 +37,12 @@ public static class AskCommand
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
         CommandOutput.UseLf(output, error);
+        if (UsageError.IsHelp(args))
+        {
+            await output.WriteLineAsync(Usage).ConfigureAwait(false);
+            return 0;
+        }
+
         if (!AskArguments.TryParse(args, out AskArguments? parsed, out string problem))
         {
             await error.WriteAsync(UsageError.Text(Usage, "coh-engine ask", problem)).ConfigureAwait(false);
@@ -46,7 +52,7 @@ public static class AskCommand
         string message;
         try
         {
-            IReadOnlyList<AIFunction> tools = LoadTools(parsed.BuildPath, mbdSource);
+            IReadOnlyList<AIFunction> tools = LoadTools(parsed.BuildPath, parsed.MidsDirectory, mbdSource);
             using IChatClient client = ChatClientFactory.Create(new ChatProviderOptions(parsed.Provider, parsed.Preset, parsed.Model, parsed.BaseUrl, parsed.ApiKeyEnvironmentVariable, handler, baseUrlEnvironmentVariable));
             AskReply reply = await AskLoop.RunAsync(client, tools, parsed.Question, MaxRounds, cancellationToken).ConfigureAwait(false);
             await output.WriteLineAsync(reply.Text).ConfigureAwait(false);
@@ -84,21 +90,27 @@ public static class AskCommand
         return 1;
     }
 
-    private static List<AIFunction> LoadTools(string buildPath, IMbdBuildSource? mbdSource)
+    /// <summary>The tools on offer for the build; the build and its shared dump directory are checked as <c>validate</c> checks them, before any model call.</summary>
+    private static List<AIFunction> LoadTools(string buildPath, string? midsDirectory, IMbdBuildSource? mbdSource)
     {
+        BuildPaths.RequireBuild(buildPath, "--build");
         EngineToolSpec rules = EngineToolCatalog.DumpTools.First(tool => string.Equals(tool.Name, "rules", StringComparison.Ordinal));
-        if (string.Equals(Path.GetExtension(buildPath), ".mbd", StringComparison.OrdinalIgnoreCase))
+        if (BuildPaths.IsMbd(buildPath))
         {
             // A .mbd holds no dump, so only the rules and the validation of the file itself are on offer.
-            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: .mbd validation is not available in this build; ask about a Mids dump directory instead"), buildPath, DumpScoring.DefaultMidsDirectory(buildPath))));
-            return [Wrap(rules, buildPath), new EngineAiFunction("validate", ToolDescriptions.ValidateFile, """{"type":"object","properties":{}}""", _ => validation)];
+            IMbdBuildSource source = mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: cannot read {buildPath}: .mbd validation is not available in this build; ask about a Mids dump directory instead");
+            string mbdMids = BuildPaths.MidsDirectory(midsDirectory, buildPath, "--mids-dir");
+            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(source, buildPath, mbdMids)));
+            return [Wrap(rules, buildPath, mbdMids), new EngineAiFunction("validate", ToolDescriptions.ValidateFile, """{"type":"object","properties":{}}""", _ => validation)];
         }
 
         // The loader validate uses: a directory that is not a dump fails here, before any model call.
-        Load(buildPath, () => ValidateCommand.RunDump(buildPath, DumpScoring.DefaultMidsDirectory(buildPath)));
-        return [.. EngineToolCatalog.DumpTools.Select(tool => Wrap(tool, buildPath))];
+        string mids = BuildPaths.MidsDirectory(midsDirectory, buildPath, "--mids-dir");
+        Load(buildPath, () => ValidateCommand.RunDump(buildPath, mids));
+        return [.. EngineToolCatalog.DumpTools.Select(tool => Wrap(tool, buildPath, mids))];
     }
 
+    /// <summary>Reads the build; a failure that carries its own code keeps it, any other is E170 with the reader's reason.</summary>
     private static T Load<T>(string path, Func<T> read)
     {
         try
@@ -107,12 +119,15 @@ public static class AskCommand
         }
         catch (Exception exception) when (InputErrors.Handles(exception))
         {
-            throw new EngineException($"{AskErrorCodes.BuildUnreadable}: cannot read the build '{path}' ({exception.Message}); give a Mids dump directory or a readable .mbd", exception);
+            string message = InputErrors.IsCoded(exception.Message)
+                ? InputErrors.Message(exception)
+                : $"{AskErrorCodes.BuildUnreadable}: cannot read the build '{path}' ({exception.Message}); give a Mids dump directory or a readable .mbd";
+            throw new EngineException(message, exception);
         }
     }
 
-    private static EngineAiFunction Wrap(EngineToolSpec spec, string buildPath)
+    private static EngineAiFunction Wrap(EngineToolSpec spec, string buildPath, string midsDirectory)
     {
-        return new EngineAiFunction(spec.Name, spec.Description, spec.SchemaJson, arguments => EngineToolCatalog.Call(spec, buildPath, arguments));
+        return new EngineAiFunction(spec.Name, spec.Description, spec.SchemaJson, arguments => EngineToolCatalog.Call(spec, buildPath, arguments, midsDirectory));
     }
 }

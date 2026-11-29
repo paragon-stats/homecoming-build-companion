@@ -12,6 +12,8 @@ public static class ChainCommand
         + "[--stance {melee,ranged,hybrid,all}] [--form FORM] [--target TARGET] [--move {run,jump,fly}] [--standoff FT] "
         + "[--assume KEY=VALUE] [--format {text,json}]";
 
+    private static readonly string[] OptionNames = ["--mids-dir", "--clicksoff-dir", "--canonical", "--mids-db", "--stance", "--form", "--target", "--move", "--standoff", "--assume", "--format"];
+
     /// <summary>Runs the subcommand.</summary>
     /// <param name="args">The arguments after <c>chain</c>.</param>
     /// <param name="output">Where the report goes.</param>
@@ -23,6 +25,12 @@ public static class ChainCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (UsageError.IsHelp(args))
+        {
+            output.Write(Usage + "\n");
+            return 0;
+        }
+
         Options? options = Parse(args, error);
         if (options is null)
         {
@@ -50,13 +58,20 @@ public static class ChainCommand
         }
 
         string buildDir = Resolve(display);
+        BuildPaths.RequireDump(buildDir, "build_dir");
+        string? midsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null;
+        if (midsDb is not null)
+        {
+            BuildPaths.RequireDirectory(midsDb, "--mids-db");
+        }
+
         ChainRequest request = new()
         {
             BuildDir = buildDir,
-            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : DumpScoring.DefaultMidsDirectory(buildDir),
+            MidsDir = BuildPaths.MidsDirectory(options.MidsDir is not null ? Resolve(options.MidsDir) : null, buildDir, "--mids-dir"),
             ClicksOffDir = options.ClicksOffDir is not null ? Resolve(options.ClicksOffDir) : null,
             Canonical = options.Canonical is not null ? Resolve(options.Canonical) : null,
-            MidsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null,
+            MidsDb = midsDb,
             Scenario = ChainReport.ParseTarget(options.Target),
             Move = options.Move,
             StandoffFt = options.Standoff,
@@ -80,7 +95,7 @@ public static class ChainCommand
             {
                 if (build is not null)
                 {
-                    return Refuse(error, $"unrecognized arguments: {token}");
+                    return Refuse(error, UsageError.Unrecognized(token, OptionNames));
                 }
 
                 build = token;
@@ -90,7 +105,7 @@ public static class ChainCommand
             string? value = inline ?? NextArgument(args, i);
             if (value is null)
             {
-                return Refuse(error, $"argument {token}: expected one argument");
+                return Refuse(error, UsageError.MissingValue(token));
             }
 
             if (inline is null)
@@ -107,7 +122,7 @@ public static class ChainCommand
 
         if (build is null)
         {
-            return Refuse(error, "the following arguments are required: build_dir");
+            return Refuse(error, UsageError.Required("build_dir"));
         }
 
         return options with { BuildDir = build, Assume = assume };
@@ -157,23 +172,23 @@ public static class ChainCommand
                 return null;
             case "--stance":
                 options.Stance = value;
-                return ChainRun.StanceChoices.Contains(value, StringComparer.Ordinal) ? null : $"argument --stance: invalid choice: '{value}'";
+                return ChainRun.StanceChoices.Contains(value, StringComparer.Ordinal) ? null : UsageError.InvalidChoice(name, value, ChainRun.StanceChoices);
             case "--move":
                 options.Move = value;
-                return ChainReport.Moves.Contains(value, StringComparer.Ordinal) ? null : $"argument --move: invalid choice: '{value}'";
+                return ChainReport.Moves.Contains(value, StringComparer.Ordinal) ? null : UsageError.InvalidChoice(name, value, ChainReport.Moves);
             case "--format":
                 options.Format = value;
-                return value is "text" or "json" ? null : $"argument --format: invalid choice: '{value}'";
+                return value is "text" or "json" ? null : UsageError.InvalidChoice(name, value, ["text", "json"]);
             case "--standoff":
                 if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double feet))
                 {
-                    return $"argument --standoff: invalid float value: '{value}'";
+                    return UsageError.NotANumber(name, value, "standoff in feet");
                 }
 
                 options.Standoff = feet;
                 return null;
             default:
-                return $"unrecognized arguments: {name}";
+                return UsageError.Unrecognized(name, OptionNames);
         }
     }
 

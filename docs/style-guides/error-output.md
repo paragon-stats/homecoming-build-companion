@@ -48,24 +48,32 @@ build.json:91:1: warning: P-IO-002: Steadfast Protection: Resistance/+Defense un
 
 ## Command lines and inputs
 
-A command line a command does not take prints the command's usage line, then one coded line, and exits 2:
+A command line a command does not take prints the command's usage line, then one coded line, and exits 2.
+The line says what is wrong and the fix the parser knows: an unknown argument lists the options, a missing value names the option, a bad choice lists the choices:
 
 ```text
-coh-engine chain: error: E230: argument --stance: invalid choice: 'side'; correct the command line against the usage line above
+coh-engine chain: error: E230: argument --stance: invalid choice: 'side'; choose one of melee, ranged, hybrid, all
 ```
+
+`coh-engine <command> --help` (or `-h`) prints that command's usage line on standard output and exits 0, for every command.
+
+A path the user names that does not exist is `E164: <argument> '<path>' does not exist; ...`, and a `.mbd` given where a dump directory is needed is `E180`.
+Every command and tool checks the build and shared dump paths through `BuildPaths` before it reads a file, and a `.mbd` is known by its extension in any letter case.
 
 An input a command or an MCP tool cannot read is worded once, by `InputErrors`, for every command and tool.
 A file that is missing or cannot be opened is `E72: cannot read ...`; a file that is not UTF-8, not JSON or of the wrong shape is `E72: an input is missing a key or holds the wrong shape ...`.
-A message that already starts with its own code is kept as it is.
+A message that already starts with its own code is kept as it is, whatever the exception that carries it.
 On the command line the file is named by its path; an MCP tool names only the file name and the client's own arguments.
 A tool argument that is missing or not a value the tool takes is `E231`.
+A file a command cannot write is worded as a write failure, never as "cannot read": `E192` for the `extract-canonical` target, `E214` for `source-manifest`, `E224` for `patch-notes`.
 
 ## Line endings
 
-Every line a command writes, to standard output or standard error, ends with `\n` on every platform, Windows included.
-No command writes `\r\n`, whatever the writer it is given would otherwise use.
+Every line a command writes ends with `\n` on every platform, Windows included: standard output, standard error, and every file it writes.
+No command writes `\r\n`, whatever the writer it is given would otherwise use; a JSON writer is given `NewLine = "\n"`, and text files go through `TextFile`, which writes the text as given.
 The tests compare a command's output with its captures byte for byte, through writers whose own line ending is `\r\n`.
 A line that ends any other way fails them (`CliCapture`, `ChainCaptures`, `CliRunnerTests`).
+The files `extract-canonical`, `patch-notes` and `source-manifest` write are checked for `\r` (`CanonicalExtractCommandTests`, `PatchNotesCommandTests`, `SourceManifestTests`).
 
 ## Severity levels
 

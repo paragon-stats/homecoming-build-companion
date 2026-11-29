@@ -18,6 +18,8 @@ public sealed class AskCommandTests : IDisposable
 
     private const string TestKey = "sk-test-secret-value";
 
+    private const string Usage = "usage: coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
     private static readonly string Dump = Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
     private static readonly string Bane = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
@@ -186,32 +188,80 @@ public sealed class AskCommandTests : IDisposable
         MbdBuildSource source = new();
 
         (int missingExit, _, string missingError) = await RunAsync(handler, source, Args("anthropic", "COH_ASK_TEST_KEY_G", Path.Join(scratch, "no-such-build")));
-        (int brokenExit, _, string brokenError) = await RunAsync(handler, source, Args("anthropic", "COH_ASK_TEST_KEY_G", garbled));
+        (int brokenExit, _, string brokenError) = await RunAsync(handler, source, [.. Args("anthropic", "COH_ASK_TEST_KEY_G", garbled), "--mids-dir", Store.MidsDirectory]);
         (int noSourceExit, _, string noSourceError) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_G", Bane));
 
         Assert.Equal((1, 1, 1), (missingExit, brokenExit, noSourceExit));
-        Assert.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '", missingError, StringComparison.Ordinal);
-        Assert.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '", brokenError, StringComparison.Ordinal);
-        Assert.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '", noSourceError, StringComparison.Ordinal);
+        Assert.Equal($"error: E164: --build '{Path.Join(scratch, "no-such-build")}' does not exist; give an existing directory\n", missingError);
+        Assert.StartsWith($"error: E118: {garbled}", brokenError, StringComparison.Ordinal);
+        Assert.Equal($"error: E72: cannot read {Bane}: .mbd validation is not available in this build; ask about a Mids dump directory instead\n", noSourceError);
         Assert.Empty(handler.Sent);
     }
 
     [Theory]
-    [InlineData("the following arguments are required: question", "--build", "x", "--model", "m")]
-    [InlineData("the following arguments are required: --build", "q", "--model", "m")]
-    [InlineData("the following arguments are required: --model", "q", "--build", "x")]
-    [InlineData("argument --provider: invalid choice: 'gemini'", "q", "--build", "x", "--model", "m", "--provider", "gemini")]
-    [InlineData("unrecognized arguments: --stream", "q", "--build", "x", "--model", "m", "--stream")]
-    [InlineData("unrecognized arguments: second", "q", "second", "--build", "x", "--model", "m")]
-    [InlineData("argument --api-key-env: expected one argument", "q", "--build", "x", "--model", "m", "--api-key-env")]
+    [InlineData("the following arguments are required: question; give question", "--build", "x", "--model", "m")]
+    [InlineData("the following arguments are required: --build; give --build", "q", "--model", "m")]
+    [InlineData("the following arguments are required: --model; give --model", "q", "--build", "x")]
+    [InlineData("argument --provider: invalid choice: 'gemini'; choose one of anthropic, openai, mistral, local", "q", "--build", "x", "--model", "m", "--provider", "gemini")]
+    [InlineData("unrecognized arguments: --stream; remove it, or use one of --build, --mids-dir, --provider, --model, --base-url, --api-key-env", "q", "--build", "x", "--model", "m", "--stream")]
+    [InlineData("unrecognized arguments: second; remove it, or use one of --build, --mids-dir, --provider, --model, --base-url, --api-key-env", "q", "second", "--build", "x", "--model", "m")]
+    [InlineData("argument --api-key-env: expected one argument; give a value after --api-key-env", "q", "--build", "x", "--model", "m", "--api-key-env")]
+    [InlineData("argument --mids-dir: expected one argument; give a value after --mids-dir", "q", "--build", "x", "--model", "m", "--mids-dir")]
     public async Task A_bad_command_line_is_a_usage_error(string problem, params string[] args)
     {
         (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), source: null, args);
 
-        Assert.Equal((2, string.Empty), (exit, output));
-        Assert.StartsWith("usage: coh-engine ask", error, StringComparison.Ordinal);
-        Assert.Contains("coh-engine ask: error: E230: " + problem, error, StringComparison.Ordinal);
-        Assert.EndsWith("; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
+        Assert.Equal((2, string.Empty, $"{Usage}\ncoh-engine ask: error: E230: {problem}\n"), (exit, output, error));
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task Help_prints_the_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, Usage + "\n", string.Empty), await RunAsync(new ThrowingHandler(), source: null, flag));
+    }
+
+    [Fact]
+    public async Task A_mbd_outside_a_dump_tree_is_refused_naming_the_default_and_the_flag_before_any_model_call()
+    {
+        SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
+        string build = Path.Join(Directory.CreateDirectory(Path.Join(scratch, "a", "b")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (int exit, _, string error) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_DEFAULT", build));
+
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps\n"), (exit, error));
+        Assert.Empty(handler.Sent);
+    }
+
+    [Fact]
+    public async Task A_mbd_outside_a_dump_tree_is_validated_against_the_given_mids_directory()
+    {
+        WithKey("COH_ASK_TEST_KEY_MIDS", TestKey);
+        SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-tool-use-validate.json"), Fixture("anthropic-answer.json"));
+        string build = Path.Join(Directory.CreateDirectory(Path.Join(scratch, "c", "d")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(), [.. Args("anthropic", "COH_ASK_TEST_KEY_MIDS", build), "--mids-dir", Store.MidsDirectory]);
+
+        Assert.Equal((0, Answer + "\n"), (exit, output));
+        Assert.Contains("tool_result", handler.Sent[1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_mids_directory_flag_beats_the_derived_default_for_a_dump_directory()
+    {
+        WithKey("COH_ASK_TEST_KEY_BEATS", TestKey);
+        SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
+        using TempTree tree = new();
+        string build = tree.CopyFiles(Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses"), "empty/builds/b");
+
+        (int defaultExit, _, string defaultError) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_BEATS", build));
+        (int flagExit, string flagOutput, _) = await RunAsync(handler, source: null, [.. Args("anthropic", "COH_ASK_TEST_KEY_BEATS", build), "--mids-dir", Store.MidsDirectory]);
+
+        Assert.Equal((1, true), (defaultExit, defaultError.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '{build}' (", StringComparison.Ordinal)));
+        Assert.Equal((0, Answer + "\n"), (flagExit, flagOutput));
     }
 
     private static string Fixture(string name)

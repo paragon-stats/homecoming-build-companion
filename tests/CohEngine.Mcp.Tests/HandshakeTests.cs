@@ -26,7 +26,30 @@ public sealed class HandshakeTests
         int code = await McpCommand.RunAsync(["--port", "1"], input: null, output: null, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
         Assert.Equal(2, code);
-        Assert.Equal("usage: coh-engine mcp" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; correct the command line against the usage line above" + "\n", error.ToString());
+        Assert.Equal("usage: coh-engine mcp" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; run coh-engine mcp with no arguments, from an MCP client" + "\n", error.ToString());
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public async Task Help_prints_the_usage_and_exits_0(string flag)
+    {
+        using MemoryStream output = new();
+        using StringWriter error = new();
+
+        int code = await McpCommand.RunAsync([flag], input: null, output, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+        Assert.Equal((0, "usage: coh-engine mcp\n", string.Empty), (code, System.Text.Encoding.UTF8.GetString(output.ToArray()), error.ToString()));
+    }
+
+    [Fact]
+    public async Task Help_with_no_output_stream_goes_to_standard_output()
+    {
+        using StringWriter error = new();
+
+        int code = await McpCommand.RunAsync(["--help"], input: null, output: null, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+        Assert.Equal((0, string.Empty), (code, error.ToString()));
     }
 
     [Fact]

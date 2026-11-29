@@ -10,8 +10,10 @@ namespace CohEngine.Core.Damage;
 /// <summary>Reads the damage inputs Mids computed, standing in for the unported damage port.</summary>
 public static class DamageReference
 {
+    /// <summary>The dump files the damage references are read from, in the order they are read.</summary>
+    internal static readonly IReadOnlyList<string> Files = ["enhanced_powers.json", "powers_effects.json"];
+
     private static readonly string[] CoreTypes = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
-    private static readonly string[] Files = ["enhanced_powers.json", "powers_effects.json"];
 
     /// <summary>Loads a Mids dump build directory into per-power damage references.</summary>
     /// <param name="buildDir">The directory holding <c>enhanced_powers.json</c> and <c>powers_effects.json</c>.</param>

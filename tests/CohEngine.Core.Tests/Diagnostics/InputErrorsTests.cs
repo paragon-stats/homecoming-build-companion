@@ -21,7 +21,7 @@ public sealed class InputErrorsTests
         },
         {
             "missing folder",
-            "E72: cannot read an input file: No such file or directory; check that the path exists and is readable",
+            "E72: cannot read an input file: Could not find a part of the path 'C:\\x'; check that the path exists and is readable",
             "E72: cannot read an input file (from buildDir 'b'): No such file or directory; check that the path exists and is readable"
         },
         {
@@ -72,6 +72,16 @@ public sealed class InputErrorsTests
     };
 
     [Theory]
+    [InlineData("coded end of stream", "E110: read past end of buffer at 4 (+8); the file is truncated or not a Mids export, re-export it from Mids")]
+    [InlineData("coded io", "E224: cannot read or write under out: full; check the disk")]
+    public void A_read_failure_whose_message_carries_a_code_keeps_it_on_the_command_line_and_in_a_tool(string kind, string message)
+    {
+        Exception exception = Of(kind);
+
+        Assert.Equal((true, message, message), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Message(exception, Given)));
+    }
+
+    [Theory]
     [MemberData(nameof(Failures))]
     public void An_input_failure_has_one_coded_message_on_the_command_line_and_one_for_a_tool(string kind, string commandLine, string tool)
     {
@@ -87,6 +97,23 @@ public sealed class InputErrorsTests
     }
 
     [Fact]
+    public void An_unsupported_operation_is_an_input_failure_only_when_its_message_carries_a_code()
+    {
+        Assert.Equal((false, true), (InputErrors.Handles(new NotSupportedException("A .mbd file is written by Mbd.Serialize, not by this converter.")), InputErrors.Handles(new NotSupportedException("E20: an unported incarnate path"))));
+    }
+
+    [Theory]
+    [InlineData("E72: x", true)]
+    [InlineData("H-SLOT-001: x", true)]
+    [InlineData("P-IO-002: x", true)]
+    [InlineData("E72 x", false)]
+    [InlineData("not coded", false)]
+    public void A_message_is_coded_when_it_starts_with_a_code_and_a_colon(string message, bool coded)
+    {
+        Assert.Equal(coded, InputErrors.IsCoded(message));
+    }
+
+    [Fact]
     public void The_message_needs_a_failure()
     {
         Assert.Throws<ArgumentNullException>(() => InputErrors.Message(null!));
@@ -97,7 +124,9 @@ public sealed class InputErrorsTests
         return kind switch
         {
             "missing file" => new FileNotFoundException("gone", Missing),
-            "missing folder" => new DirectoryNotFoundException("no folder"),
+            "missing folder" => new DirectoryNotFoundException("Could not find a part of the path 'C:\\x'."),
+            "coded end of stream" => new EndOfStreamException("E110: read past end of buffer at 4 (+8); the file is truncated or not a Mids export, re-export it from Mids"),
+            "coded io" => new IOException("E224: cannot read or write under out: full; check the disk"),
             "unreadable file" => new UnauthorizedAccessException("denied"),
             "not JSON" => new JsonException("'x' is an invalid start of a value."),
             "not UTF-8" => new DecoderFallbackException("bad byte"),

@@ -104,7 +104,35 @@ public sealed class ToolTests
 
         string version = await VersionAsync("chain", ("buildDir", buildDir), ("midsDb", pets), ("options", new JsonObject { ["stance"] = "melee" })).ConfigureAwait(true);
 
-        Assert.Equal(DataVersion.Of(McpHarness.Store.MidsDirectory, buildDir, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json"), Path.Join(pets, "AttribMod.json")), version, StringComparer.Ordinal);
+        string[] read =
+        [
+            Path.Join(buildDir, "totals.json"),
+            Path.Join(buildDir, "enhanced_powers.json"),
+            Path.Join(buildDir, "powers_effects.json"),
+            Path.Join(McpHarness.Store.MidsDirectory, "archetypes.json"),
+            Path.Join(root, "strategy", "breakpoints.json"),
+            Path.Join(pets, "AttribMod.json"),
+            Path.Join(root, "data", "canonical", "manifest.json"),
+        ];
+        Assert.Equal(DataVersion.Of(read), version, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_chain_data_version_ignores_a_shared_or_build_file_the_planner_does_not_read()
+    {
+        using TempTree tree = new();
+        string mids = tree.CopyFiles(McpHarness.Store.MidsDirectory, "mids");
+        string buildDir = tree.CopyFiles(McpHarness.BuildDir(Slotted), "b");
+        (string, object)[] arguments = [("buildDir", buildDir), ("midsDir", mids), ("options", new JsonObject { ["stance"] = "melee" })];
+        string before = await VersionAsync("chain", arguments).ConfigureAwait(true);
+
+        await File.WriteAllTextAsync(Path.Join(mids, "powers.json"), "[]", TestContext.Current.CancellationToken).ConfigureAwait(true);
+        await File.WriteAllTextAsync(Path.Join(buildDir, "unread.json"), "{}", TestContext.Current.CancellationToken).ConfigureAwait(true);
+        string unread = await VersionAsync("chain", arguments).ConfigureAwait(true);
+        await File.AppendAllTextAsync(Path.Join(mids, "archetypes.json"), " ", TestContext.Current.CancellationToken).ConfigureAwait(true);
+        string read = await VersionAsync("chain", arguments).ConfigureAwait(true);
+
+        Assert.Equal((true, false), (string.Equals(before, unread, StringComparison.Ordinal), string.Equals(unread, read, StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -118,7 +146,17 @@ public sealed class ToolTests
 
         string version = await VersionAsync("chain", ("buildDir", buildDir), ("midsDir", mids), ("options", new JsonObject { ["stance"] = "melee" })).ConfigureAwait(true);
 
-        Assert.Equal(DataVersion.Of(mids, buildDir, clicksOff, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json")), version, StringComparer.Ordinal);
+        // The totals and damage references come from the clicks-off dump alone, so the build's own files are not hashed.
+        string[] read =
+        [
+            Path.Join(clicksOff, "totals.json"),
+            Path.Join(clicksOff, "enhanced_powers.json"),
+            Path.Join(clicksOff, "powers_effects.json"),
+            Path.Join(mids, "archetypes.json"),
+            Path.Join(root, "strategy", "breakpoints.json"),
+            Path.Join(root, "data", "canonical", "manifest.json"),
+        ];
+        Assert.Equal(DataVersion.Of(read), version, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -588,7 +626,7 @@ public sealed class ToolTests
         string error = await harness.CallErrorAsync(tool, arguments).ConfigureAwait(true);
 
         Assert.StartsWith("E180: buildDir '", error, StringComparison.Ordinal);
-        Assert.EndsWith("is a .mbd file, which holds no power effects; give the build's Mids dump directory for this tool", error, StringComparison.Ordinal);
+        Assert.EndsWith("is a .mbd file, which holds no power effects; give the build's Mids dump directory", error, StringComparison.Ordinal);
     }
 
     [Theory]

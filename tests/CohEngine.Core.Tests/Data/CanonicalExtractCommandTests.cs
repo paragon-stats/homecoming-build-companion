@@ -229,26 +229,33 @@ public sealed class CanonicalExtractCommandTests : IDisposable
     }
 
     [Fact]
-    public void An_unreadable_target_is_E72()
+    public void A_target_that_cannot_be_written_is_E192_a_write_failure_not_a_read_failure()
     {
         string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
         File.WriteAllText(OutDir, "a file where the folder goes");
 
         (int code, _, string error) = Run("--zip", zip, "--out-dir", OutDir);
 
-        Assert.Equal(1, code);
-        Assert.StartsWith("error: E72: cannot read an input file: ", error, StringComparison.Ordinal);
+        Assert.Equal((1, true, true, false), (code, error.StartsWith($"error: E192: cannot write {OutDir}: ", StringComparison.Ordinal), error.EndsWith("; check that the target (--out-dir) is a folder you can write to, not a file, on a disk with room\n", StringComparison.Ordinal), error.Contains("cannot read", StringComparison.Ordinal)));
     }
 
     [Theory]
-    [InlineData("--bogus", "unrecognized arguments: --bogus")]
-    [InlineData("--zip", "argument --zip: expected one argument")]
+    [InlineData("--bogus", "unrecognized arguments: --bogus; remove it, or use one of --zip, --out-dir, --force")]
+    [InlineData("--zip", "argument --zip: expected one argument; give a value after --zip")]
     public void A_bad_command_line_prints_usage_and_exits_2(string token, string problem)
     {
         (int code, string output, string error) = Run(token);
 
         Assert.Equal((2, string.Empty), (code, output));
-        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: E230: {problem}; correct the command line against the usage line above\n", error);
+        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: E230: {problem}\n", error);
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public void Help_prints_the_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, "usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\n", string.Empty), Run(flag));
     }
 
     [Fact]
@@ -283,6 +290,17 @@ public sealed class CanonicalExtractCommandTests : IDisposable
 
         Assert.Equal(["manifest.json"], Directory.GetFiles(OutDir).Select(Path.GetFileName), StringComparer.Ordinal);
         Assert.EndsWith("}\n", File.ReadAllText(Path.Join(OutDir, "manifest.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_manifest_ends_every_line_with_lf_on_every_platform()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        Run("--zip", zip, "--out-dir", OutDir);
+
+        byte[] manifest = File.ReadAllBytes(Path.Join(OutDir, "manifest.json"));
+        Assert.Equal((false, true), (manifest.Contains((byte)'\r'), manifest.Contains((byte)'\n')));
     }
 
     private static (int Code, string Output, string Error) CanonicalRun(string[] args, string? downloads, string? repoRoot)

@@ -11,6 +11,8 @@ public sealed class ValidateExpectTests
 
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
 
+    private static readonly string Mbd = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
+
     private static string RangedBuildDirectory => Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
 
     private static string BuildDirectory => Path.Join(Store.MidsDirectory, "builds", Clean);
@@ -143,7 +145,7 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect", claim);
 
         Assert.Equal(2, code);
-        Assert.EndsWith($"coh-engine validate: error: E230: argument --expect: expected metric=value, got '{claim}'; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
+        Assert.EndsWith($"coh-engine validate: error: E230: argument --expect: expected metric=value, got '{claim}'; write the claim as NAME=VALUE, such as --expect perma_hasten=true\n", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +154,7 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect");
 
         Assert.Equal(2, code);
-        Assert.EndsWith("coh-engine validate: error: E230: argument --expect: expected one argument; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
+        Assert.EndsWith("coh-engine validate: error: E230: argument --expect: expected one argument; give a value after --expect\n", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -163,10 +165,10 @@ public sealed class ValidateExpectTests
         using StringWriter output = new() { NewLine = "\r\n" };
         using StringWriter error = new() { NewLine = "\r\n" };
 
-        int code = CliRunner.Run(["validate", "x.mbd", "--expect", "resist_min=1", "--mids-dir", Store.MidsDirectory], output, error, source);
+        int code = CliRunner.Run(["validate", Mbd, "--expect", "resist_min=1", "--mids-dir", Store.MidsDirectory], output, error, source);
 
         Assert.Equal(1, code);
-        Assert.Equal("error: E163: cannot compute metrics for x.mbd: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead\n", error.ToString());
+        Assert.Equal($"error: E163: cannot compute metrics for {Mbd}: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead\n", error.ToString());
     }
 
     [Fact]

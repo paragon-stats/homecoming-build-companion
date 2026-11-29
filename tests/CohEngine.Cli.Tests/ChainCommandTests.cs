@@ -9,19 +9,23 @@ namespace CohEngine.Cli.Tests;
 
 public sealed class ChainCommandTests
 {
+    private const string Usage = "usage: coh-engine chain build_dir [--mids-dir DIR] [--clicksoff-dir DIR] [--canonical DIR] [--mids-db DIR] [--stance {melee,ranged,hybrid,all}] [--form FORM] [--target TARGET] [--move {run,jump,fly}] [--standoff FT] [--assume KEY=VALUE] [--format {text,json}]";
+
+    private const string Options = "--mids-dir, --clicksoff-dir, --canonical, --mids-db, --stance, --form, --target, --move, --standoff, --assume, --format";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
     private static readonly string Build = "tests/fixtures/mids/builds/shield_scrapper_set_bonuses";
 
     public static TheoryData<string[], string> UsageErrors => new()
     {
-        { [], "the following arguments are required: build_dir" },
-        { [Build, "extra"], "unrecognized arguments: extra" },
-        { [Build, "--bogus", "1"], "unrecognized arguments: --bogus" },
-        { [Build, "--format"], "argument --format: expected one argument" },
-        { [Build, "--format", "xml"], "argument --format: invalid choice: 'xml'" },
-        { [Build, "--stance", "side"], "argument --stance: invalid choice: 'side'" },
-        { [Build, "--move", "swim"], "argument --move: invalid choice: 'swim'" },
-        { [Build, "--standoff", "far"], "argument --standoff: invalid float value: 'far'" },
+        { [], "the following arguments are required: build_dir; give build_dir" },
+        { [Build, "extra"], $"unrecognized arguments: extra; remove it, or use one of {Options}" },
+        { [Build, "--bogus", "1"], $"unrecognized arguments: --bogus; remove it, or use one of {Options}" },
+        { [Build, "--format"], "argument --format: expected one argument; give a value after --format" },
+        { [Build, "--format", "xml"], "argument --format: invalid choice: 'xml'; choose one of text, json" },
+        { [Build, "--stance", "side"], "argument --stance: invalid choice: 'side'; choose one of melee, ranged, hybrid, all" },
+        { [Build, "--move", "swim"], "argument --move: invalid choice: 'swim'; choose one of run, jump, fly" },
+        { [Build, "--standoff", "far"], "argument --standoff: invalid float value: 'far'; give the standoff in feet as a number, such as 2.5" },
     };
 
     public static TheoryData<string[], int, string> Runs => new()
@@ -37,9 +41,41 @@ public sealed class ChainCommandTests
     [MemberData(nameof(UsageErrors))]
     public void A_bad_command_line_prints_usage_and_exits_2(string[] args, string problem)
     {
-        (int code, _, string error) = Run(args);
+        (int code, string output, string error) = Run(args);
 
-        Assert.Equal($"2 coh-engine chain: error: E230: {problem}; correct the command line against the usage line above", string.Create(CultureInfo.InvariantCulture, $"{code} {error.Split('\n')[1]}"));
+        Assert.Equal((2, string.Empty, $"{Usage}\ncoh-engine chain: error: E230: {problem}\n"), (code, output, error));
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public void Help_prints_the_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, Usage + "\n", string.Empty), Run(flag));
+    }
+
+    [Fact]
+    public void A_build_directory_that_does_not_exist_is_e164_naming_it()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run(["no-such-build"], output, error);
+
+        Assert.Equal((1, string.Empty, "error: E164: build_dir 'no-such-build' does not exist; give an existing directory\n"), (code, output.ToString(), error.ToString()));
+    }
+
+    [Theory]
+    [InlineData("x.mbd")]
+    [InlineData("X.MBD")]
+    public void A_mbd_file_is_e180_as_for_score_and_the_tools(string build)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run([build], output, error);
+
+        Assert.Equal((1, $"error: E180: build_dir '{build}' is a .mbd file, which holds no power effects; give the build's Mids dump directory\n"), (code, error.ToString()));
     }
 
     [Theory]
@@ -152,11 +188,11 @@ public sealed class ChainCommandTests
     }
 
     [Fact]
-    public void A_missing_directory_is_reported_as_e72()
+    public void A_mids_db_that_does_not_exist_is_e164_naming_it_as_the_tool_does()
     {
         using TempTree tree = new();
 
-        Assert.Equal("error: E72: cannot read an input file: No such file or directory; check that the path exists and is readable\n", Run(Build, "--mids-db", tree.FullPath("none")).Error);
+        Assert.Equal($"error: E164: --mids-db '{tree.FullPath("none")}' does not exist; give an existing directory\n", Run(Build, "--mids-db", tree.FullPath("none")).Error);
     }
 
     [Fact]

@@ -203,6 +203,21 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
+    public void The_mids_directory_flag_beats_the_derived_default_when_both_exist_and_differ()
+    {
+        using TempTree tree = new();
+        tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        tree.Write("shared/powers.json", "[]");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (string defaultOutput, int defaultCode) = CliCapture.Run(Source, "validate", build);
+
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build, "--mids-dir", Capture.Store.MidsDirectory));
+        Assert.NotEqual(Validate(Bane), (defaultOutput, defaultCode));
+    }
+
+    [Fact]
     public void Without_the_flag_a_sample_build_outside_a_dump_tree_is_refused()
     {
         (_, int code) = CliCapture.Run(Source, "validate", Bane);

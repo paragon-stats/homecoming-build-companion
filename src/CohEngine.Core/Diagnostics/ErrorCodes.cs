@@ -233,7 +233,7 @@ public static class ErrorCodes
     /// <summary>A <c>validate --expect</c> was given a <c>.mbd</c> file, which this build cannot compute.</summary>
     public const string E163 = "E163";
 
-    /// <summary>A path an MCP tool or the CLI <c>score</c> command was given does not exist.</summary>
+    /// <summary>A build, shared dump directory or other path a command or an MCP tool was given does not exist.</summary>
     public const string E164 = "E164";
 
     /// <summary>An MCP set lookup names a set the loaded data does not hold; the tool answers with an unknown result.</summary>
@@ -247,7 +247,7 @@ public static class ErrorCodes
 
     // E180-E189: the MCP surface second pass.
 
-    /// <summary>An MCP tool or the CLI <c>score</c> command, which compute from a Mids dump, was given a <c>.mbd</c> file, which carries no effect data.</summary>
+    /// <summary>An MCP tool or the CLI <c>score</c> or <c>chain</c> command, which compute from a Mids dump, was given a <c>.mbd</c> file, which carries no effect data.</summary>
     public const string E180 = "E180";
 
     // E190-E199: extract-canonical.
@@ -257,6 +257,9 @@ public static class ErrorCodes
 
     /// <summary>An entry of the City of Data raw-data zip resolves outside the target folder.</summary>
     public const string E191 = "E191";
+
+    /// <summary>The target folder of <c>extract-canonical</c> cannot be created or written: it names a file, is read-only, or the disk is full.</summary>
+    public const string E192 = "E192";
 
     // E200-E209: patch-notes.
 

@@ -8,8 +8,8 @@ namespace CohEngine.Core.Diagnostics;
 
 /// <summary>
 /// The one mapping from a failure to read an input to its coded message, used by every command and every MCP tool. A
-/// message that already starts with its code is kept. A file that is missing or cannot be opened is <c>E72</c> "cannot
-/// read"; a file that is not UTF-8, not JSON or of the wrong shape is <c>E72</c> "wrong shape".
+/// message that already starts with its code is kept, whatever the exception type. A file that is missing or cannot be
+/// opened is <c>E72</c> "cannot read"; a file that is not UTF-8, not JSON or of the wrong shape is <c>E72</c> "wrong shape".
 /// </summary>
 public static partial class InputErrors
 {
@@ -18,11 +18,25 @@ public static partial class InputErrors
 
     /// <summary>Whether the failure is one an input causes, which a command reports as one line and a tool as a tool error.</summary>
     /// <param name="exception">The failure.</param>
-    /// <returns>True for the input failures <see cref="Message"/> describes.</returns>
+    /// <returns>
+    /// True for the input failures <see cref="Message"/> describes. A <see cref="NotSupportedException"/> counts only when
+    /// its message carries a code, as the engine's unported features do; any other is a programming error and propagates.
+    /// </returns>
     public static bool Handles(Exception exception)
     {
-        return exception is EngineException or ArgumentException or InvalidDataException or NotSupportedException
-            or IOException or UnauthorizedAccessException or KeyNotFoundException or JsonException or MissingKeyException;
+        ArgumentNullException.ThrowIfNull(exception);
+        return exception is NotSupportedException
+            ? IsCoded(exception.Message)
+            : exception is EngineException or ArgumentException or InvalidDataException or IOException or UnauthorizedAccessException or KeyNotFoundException or JsonException or MissingKeyException;
+    }
+
+    /// <summary>Whether a message starts with its own code, <c>E&lt;NN&gt;</c> or a rule identifier, and a colon.</summary>
+    /// <param name="message">The message.</param>
+    /// <returns>True when the message is already coded.</returns>
+    public static bool IsCoded(string message)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return Coded.IsMatch(message);
     }
 
     /// <summary>The coded message for an input failure.</summary>
@@ -41,18 +55,17 @@ public static partial class InputErrors
             : exception.Message;
         return exception switch
         {
+            _ when IsCoded(text) => text,
             EngineException => text,
             IOException or UnauthorizedAccessException => Unreadable(exception, given),
             DecoderFallbackException => WrongShape("not valid UTF-8", given),
             MissingKeyException => WrongShape("no key " + text, given),
-            _ when Coded.IsMatch(text) => text,
             _ => WrongShape(text, given),
         };
     }
 
     private static string Unreadable(Exception exception, string? given)
     {
-        bool missing = exception is FileNotFoundException or DirectoryNotFoundException;
         string? file = (exception as FileNotFoundException)?.FileName;
         string where = (file, given) switch
         {
@@ -61,10 +74,13 @@ public static partial class InputErrors
             (null, _) => $"an input file (from {given})",
             _ => $"'{Path.GetFileName(file)}' (from {given})",
         };
-        string reason = (missing, given) switch
+
+        // On the command line the system's own text names the path, as for a missing folder; a tool never passes it on.
+        string reason = (exception, given) switch
         {
-            (true, _) => "No such file or directory",
-            (false, null) => exception.Message,
+            (FileNotFoundException, _) => "No such file or directory",
+            (_, null) => exception.Message.TrimEnd('.'),
+            (DirectoryNotFoundException, _) => "No such file or directory",
             _ => "the file could not be opened",
         };
         return $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable";

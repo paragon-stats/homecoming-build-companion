@@ -50,6 +50,7 @@ public sealed class SourceManifestTests
         Assert.Equal((0, string.Empty), (code, error));
         Assert.Contains("0 row(s) withheld by the name filter", output, StringComparison.Ordinal);
         Assert.Equal(File.ReadAllBytes(Path.Join(Captures, $"expected-{root}-manifest.json")), File.ReadAllBytes(written));
+        Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(written));
     }
 
     [Fact]

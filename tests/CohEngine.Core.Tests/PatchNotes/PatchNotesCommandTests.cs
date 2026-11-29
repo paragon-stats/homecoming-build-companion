@@ -85,6 +85,7 @@ public sealed class PatchNotesCommandTests
         Assert.Contains($"info: E206: no change lines parsed from {blank}; the entry is recorded with no changes", output, StringComparison.Ordinal);
         Assert.DoesNotContain("E206", error, StringComparison.Ordinal);
         Assert.Equal(["2026-10-20-issue-28-page-4-r47.json", "2026-10-20-october-20-update-r48.json", "undated-placeholder-r1.json"], Json(tree.Root));
+        Assert.All(Directory.GetFiles(tree.Root, "*", SearchOption.AllDirectories), file => Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(file)));
         int fetched = site.Count(PatchParserTests.EntryUrl);
         Assert.Contains("0 entries written", Run(site, args).Output, StringComparison.Ordinal);
         Assert.Equal(fetched, site.Count(PatchParserTests.EntryUrl));
@@ -693,15 +694,15 @@ public sealed class PatchNotesCommandTests
     }
 
     [Theory]
-    [InlineData("--source", "nowhere", "argument --source: invalid choice: 'nowhere' (choose from release-notes, forum-beta, paragonwiki)")]
-    [InlineData("--delay", "soon", "argument --delay: invalid float value: 'soon'")]
-    [InlineData("--delay", "Infinity", "argument --delay: not a number of seconds from 0 to 60: 'Infinity'")]
-    [InlineData("--delay", "NaN", "argument --delay: not a number of seconds from 0 to 60: 'NaN'")]
-    [InlineData("--delay", "1e300", "argument --delay: not a number of seconds from 0 to 60: '1e300'")]
-    [InlineData("--delay", "3e6", "argument --delay: not a number of seconds from 0 to 60: '3e6'")]
-    [InlineData("--delay", "-1", "argument --delay: not a number of seconds from 0 to 60: '-1'")]
-    [InlineData("--delay", "60.0001", "argument --delay: not a number of seconds from 0 to 60: '60.0001'")]
-    [InlineData("--reparse=yes", "", "unrecognized arguments: --reparse=yes")]
+    [InlineData("--source", "nowhere", "argument --source: invalid choice: 'nowhere'; choose one of release-notes, forum-beta, paragonwiki")]
+    [InlineData("--delay", "soon", "argument --delay: invalid float value: 'soon'; give the delay in seconds as a number, such as 2.5")]
+    [InlineData("--delay", "Infinity", "argument --delay: not a number of seconds from 0 to 60: 'Infinity'; give a delay from 0 to 60 seconds")]
+    [InlineData("--delay", "NaN", "argument --delay: not a number of seconds from 0 to 60: 'NaN'; give a delay from 0 to 60 seconds")]
+    [InlineData("--delay", "1e300", "argument --delay: not a number of seconds from 0 to 60: '1e300'; give a delay from 0 to 60 seconds")]
+    [InlineData("--delay", "3e6", "argument --delay: not a number of seconds from 0 to 60: '3e6'; give a delay from 0 to 60 seconds")]
+    [InlineData("--delay", "-1", "argument --delay: not a number of seconds from 0 to 60: '-1'; give a delay from 0 to 60 seconds")]
+    [InlineData("--delay", "60.0001", "argument --delay: not a number of seconds from 0 to 60: '60.0001'; give a delay from 0 to 60 seconds")]
+    [InlineData("--reparse=yes", "", "unrecognized arguments: --reparse=yes; remove it, or use one of --out, --source, --delay, --user-agent, --canonical, --cache, --reparse")]
     public void Bad_arguments_print_the_usage_and_exit_2(string name, string value, string problem)
     {
         using FakeSite site = new();
@@ -709,7 +710,7 @@ public sealed class PatchNotesCommandTests
         (int code, _, string error) = Run(site, value.Length > 0 ? [name, value] : [name]);
 
         Assert.Equal(2, code);
-        Assert.Equal(UsageError.Text(PatchNotesCommand.Usage, "coh-engine patch-notes", problem), error);
+        Assert.Equal("usage: coh-engine patch-notes [--out OUT] [--source {release-notes,forum-beta,paragonwiki}] [--delay DELAY] [--user-agent USER_AGENT] [--canonical CANONICAL] [--cache CACHE] [--reparse]\ncoh-engine patch-notes: error: E230: " + problem + "\n", error);
         Assert.Empty(site.Calls);
     }
 

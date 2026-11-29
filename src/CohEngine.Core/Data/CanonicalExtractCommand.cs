@@ -29,6 +29,12 @@ public static class CanonicalExtractCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (UsageError.IsHelp(args))
+        {
+            output.Write(Usage + "\n");
+            return 0;
+        }
+
         if (!CommandOptions.TryParse(args, [ZipOption, OutDirOption], [ForceOption], out Dictionary<string, List<string>>? options, out string problem))
         {
             error.Write(UsageError.Text(Usage, "coh-engine extract-canonical", problem));

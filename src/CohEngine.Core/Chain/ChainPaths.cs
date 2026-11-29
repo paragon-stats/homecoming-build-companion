@@ -26,6 +26,13 @@ public static class ChainPaths
         return joined.Length == 0 ? "." : joined;
     }
 
+    /// <summary>Finds the repository root as <see cref="RepoRoot()"/> does, without failing when there is none.</summary>
+    /// <returns>The root, or null.</returns>
+    public static string? FindRepoRoot()
+    {
+        return Climb([AppContext.BaseDirectory, Directory.GetCurrentDirectory()]);
+    }
+
     /// <summary>Finds the repository root, the directory holding <c>strategy/breakpoints.json</c>, from the binary and then the working directory.</summary>
     /// <returns>The root.</returns>
     /// <exception cref="FileNotFoundException">No such directory above either start.</exception>
@@ -40,6 +47,11 @@ public static class ChainPaths
     /// <exception cref="FileNotFoundException">No directory above any start holds <c>strategy/breakpoints.json</c>.</exception>
     internal static string RepoRoot(IEnumerable<string> starts)
     {
+        return Climb(starts) ?? throw new FileNotFoundException("strategy/breakpoints.json not found above the binary or the working directory", "strategy/breakpoints.json");
+    }
+
+    private static string? Climb(IEnumerable<string> starts)
+    {
         foreach (string start in starts)
         {
             for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
@@ -51,6 +63,6 @@ public static class ChainPaths
             }
         }
 
-        throw new FileNotFoundException("strategy/breakpoints.json not found above the binary or the working directory", "strategy/breakpoints.json");
+        return null;
     }
 }

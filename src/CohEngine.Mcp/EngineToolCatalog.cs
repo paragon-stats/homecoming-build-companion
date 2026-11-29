@@ -21,28 +21,29 @@ public static class EngineToolCatalog
     /// <summary>Gets the tools that work on a Mids dump directory.</summary>
     public static IReadOnlyList<EngineToolSpec> DumpTools { get; } =
     [
-        new("rules", ToolDescriptions.Rules, NoArguments, (_, _) => JsonSerializer.Serialize(EngineTools.Rules(), McpJsonContext.Default.RulesResult)),
-        new("check_legality", ToolDescriptions.CheckLegality, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckLegality(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("check_hard_limits", ToolDescriptions.CheckHardLimits, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckHardLimits(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("check_slotting", ToolDescriptions.CheckSlotting, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckSlotting(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("score", ToolDescriptions.Score, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Score(build), McpJsonContext.Default.ScoreResult)),
-        new("totals", ToolDescriptions.Totals, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Totals(build), McpJsonContext.Default.TotalsResult)),
-        new("set_bonus_lookup", ToolDescriptions.SetBonusLookup, SetNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.SetBonusLookup(Required(arguments, "setName"), build), McpJsonContext.Default.SetBonusResult)),
-        new("power_lookup", ToolDescriptions.PowerLookup, FullNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.PowerLookup(Required(arguments, "fullName"), build), McpJsonContext.Default.PowerResult)),
-        new("chain", ToolDescriptions.Chain, ChainSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.Chain(build, options: ChainOptionsOf(arguments)), McpJsonContext.Default.ChainResult)),
+        new("rules", ToolDescriptions.Rules, NoArguments, (_, _, _) => JsonSerializer.Serialize(EngineTools.Rules(), McpJsonContext.Default.RulesResult)),
+        new("check_legality", ToolDescriptions.CheckLegality, NoArguments, (build, mids, _) => JsonSerializer.Serialize(EngineTools.CheckLegality(build, mids), McpJsonContext.Default.DiagnosticsResult)),
+        new("check_hard_limits", ToolDescriptions.CheckHardLimits, NoArguments, (build, mids, _) => JsonSerializer.Serialize(EngineTools.CheckHardLimits(build, mids), McpJsonContext.Default.DiagnosticsResult)),
+        new("check_slotting", ToolDescriptions.CheckSlotting, NoArguments, (build, mids, _) => JsonSerializer.Serialize(EngineTools.CheckSlotting(build, mids), McpJsonContext.Default.DiagnosticsResult)),
+        new("score", ToolDescriptions.Score, NoArguments, (build, mids, _) => JsonSerializer.Serialize(EngineTools.Score(build, mids), McpJsonContext.Default.ScoreResult)),
+        new("totals", ToolDescriptions.Totals, NoArguments, (build, mids, _) => JsonSerializer.Serialize(EngineTools.Totals(build, mids), McpJsonContext.Default.TotalsResult)),
+        new("set_bonus_lookup", ToolDescriptions.SetBonusLookup, SetNameSchema, (build, mids, arguments) => JsonSerializer.Serialize(EngineTools.SetBonusLookup(Required(arguments, "setName"), build, mids), McpJsonContext.Default.SetBonusResult)),
+        new("power_lookup", ToolDescriptions.PowerLookup, FullNameSchema, (build, _, arguments) => JsonSerializer.Serialize(EngineTools.PowerLookup(Required(arguments, "fullName"), build), McpJsonContext.Default.PowerResult)),
+        new("chain", ToolDescriptions.Chain, ChainSchema, (build, mids, arguments) => JsonSerializer.Serialize(EngineTools.Chain(build, mids, options: ChainOptionsOf(arguments)), McpJsonContext.Default.ChainResult)),
     ];
 
     /// <summary>Runs a tool; an engine failure comes back as text for the model instead of an exception.</summary>
     /// <param name="spec">The tool.</param>
     /// <param name="buildDirectory">The build's Mids dump directory.</param>
     /// <param name="arguments">The model's arguments by name.</param>
+    /// <param name="midsDirectory">The shared dump directory, or null for the build directory's grandparent.</param>
     /// <returns>The tool's JSON result, or <c>error: </c> and the engine's message.</returns>
-    public static string Call(EngineToolSpec spec, string buildDirectory, IReadOnlyDictionary<string, string> arguments)
+    public static string Call(EngineToolSpec spec, string buildDirectory, IReadOnlyDictionary<string, string> arguments, string? midsDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(spec);
         try
         {
-            return spec.Run(buildDirectory, arguments);
+            return spec.Run(buildDirectory, midsDirectory, arguments);
         }
         catch (Exception exception) when (exception is McpException or ArgumentException)
         {

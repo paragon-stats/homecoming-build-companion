@@ -22,6 +22,10 @@ To report a vulnerability, see [SECURITY.md](../../SECURITY.md).
 - Rule 2: the eleven untyped JSON reads, and the closed-type rule outside the `chain` tool's options.
 - Rule 3: two committed manifests hold absolute user-profile paths: `manifest.json` line 4, and `data/canonical/manifest.json` lines 5 and 11.
   `extract-canonical` writes the zip's path and the output folder as absolute paths, so the next extract writes them again.
+- Rule 7: `data/canonical/manifest.json` and `NOTICE.md` still record the source archive's SHA-256 in upper-case hex, as the earlier extractor wrote it.
+  `extract-canonical` compares the recorded hash without regard to case, so the committed data counts as current.
+  The next data refresh writes the manifest's hash in lower case, and `NOTICE.md` is to be copied from it then.
+  Rewriting it by hand now would leave the rest of that manifest as the earlier extractor wrote it, so it waits for the refresh.
 
 ## Checklists
 

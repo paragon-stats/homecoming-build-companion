@@ -1,10 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 
+using CohEngine.Core.Diagnostics;
+
 namespace CohEngine.Core.SourceMaterial;
 
 /// <summary>
 /// The <c>--name value</c>, <c>--name=value</c> and <c>--flag</c> options of a command that takes no positional
-/// arguments, with argparse's error texts.
+/// arguments, each problem with its fix (see <see cref="UsageError"/>).
 /// </summary>
 internal static class CommandOptions
 {
@@ -32,14 +34,14 @@ internal static class CommandOptions
 
             if (!valued.Contains(name, StringComparer.Ordinal))
             {
-                problem = "unrecognized arguments: " + arg;
+                problem = UsageError.Unrecognized(arg, [.. valued, .. flags]);
                 values = null;
                 return false;
             }
 
             if (inline is null && !pending.TryDequeue(out inline))
             {
-                problem = $"argument {name}: expected one argument";
+                problem = UsageError.MissingValue(name);
                 values = null;
                 return false;
             }

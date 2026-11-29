@@ -27,6 +27,29 @@ public sealed record ChainRun(ChainSetup Setup, IReadOnlyList<StanceReport> Repo
         return new ChainRun(setup, ChainReport.RunChain(setup, stances, display, form is null ? null : [form]));
     }
 
+    /// <summary>
+    /// The files the plan was read from, in a fixed order: <c>totals.json</c> and the damage-reference files of the
+    /// directory the totals came from (the clicks-off dump when there is one, else the build's), the shared
+    /// <c>archetypes.json</c>, <c>strategy/breakpoints.json</c>, <c>AttribMod.json</c> when pets are priced, and last the
+    /// canonical data's <c>manifest.json</c>, which stands for the many canonical files the planner reads.
+    /// </summary>
+    /// <param name="request">The request the run was planned from.</param>
+    /// <returns>The paths.</returns>
+    public IReadOnlyList<string> ReadFiles(ChainRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        string root = request.RepoRoot ?? ChainPaths.RepoRoot();
+        return
+        [
+            Path.Join(Setup.Source, "totals.json"),
+            .. DamageReference.Files.Select(file => Path.Join(Setup.Source, file)),
+            Path.Join(request.MidsDir, "archetypes.json"),
+            Path.Join(root, "strategy", "breakpoints.json"),
+            .. request.MidsDb is null ? Array.Empty<string>() : [Path.Join(request.MidsDb, "AttribMod.json")],
+            Path.Join(request.Canonical ?? Path.Join(root, "data", "canonical"), "manifest.json"),
+        ];
+    }
+
     /// <summary>The reports as the JSON array <c>chain --format json</c> prints, without a trailing newline.</summary>
     /// <returns>The JSON text.</returns>
     public string Json()

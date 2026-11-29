@@ -13,7 +13,15 @@ namespace CohEngine.Core;
 /// </summary>
 public static class CliRunner
 {
-    private const string Usage = "usage: coh-engine [--version | --help | rules | mcp | chain BUILD_DIR [options] | score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH] | ask --build BUILD --model NAME [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question> | extract-canonical [--zip ZIP] [--out-dir DIR] [--force] | patch-notes [--out DIR] [--source NAME]... [--delay S] [--user-agent UA] [--canonical DIR] [--cache DIR] [--reparse] | source-manifest [--source-root PATH] [--out FILE] | validate <build> [--mids-dir DIR] [--format text|json] [--slotting] [--expect NAME=VALUE]...] (a claim holds when the number, rounded half away from zero to the claim's own decimal places, equals it)";
+    private const string Usage = "usage: coh-engine [--version | --help | rules | mcp | chain BUILD_DIR [options] | score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH] | ask --build BUILD --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question> | extract-canonical [--zip ZIP] [--out-dir DIR] [--force] | patch-notes [--out DIR] [--source NAME]... [--delay S] [--user-agent UA] [--canonical DIR] [--cache DIR] [--reparse] | source-manifest [--source-root PATH] [--out FILE] | validate <build> [--mids-dir DIR] [--format text|json] [--slotting] [--expect NAME=VALUE]...] (a claim holds when the number, rounded half away from zero to the claim's own decimal places, equals it); coh-engine <command> --help prints one command's usage";
+
+    private const string RulesUsage = "usage: coh-engine rules";
+
+    private const string ValidateUsage = "usage: coh-engine validate <build> [--mids-dir DIR] [--format text|json] [--slotting] [--expect NAME=VALUE]... (a claim holds when the number, rounded half away from zero to the claim's own decimal places, equals it)";
+
+    private const string ScoreUsage = "usage: coh-engine score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH]";
+
+    private static readonly string[] Commands = ["rules", "validate", "chain", "score", "extract-canonical", "patch-notes", "source-manifest", "mcp", "ask"];
 
     /// <summary>Runs the CLI and returns the process exit code.</summary>
     /// <param name="args">The command-line arguments.</param>
@@ -43,6 +51,9 @@ public static class CliRunner
             case ["rules"]:
                 PrintRules(output);
                 return 0;
+            case [{ } command, _] when UsageError.IsHelp(args[1..]) && OwnUsage(command) is { } usage:
+                output.WriteLine(usage);
+                return 0;
             case ["chain", ..]:
                 return ChainCommand.Run(args[1..], output, error);
             case ["extract-canonical", ..]:
@@ -56,9 +67,21 @@ public static class CliRunner
             case ["source-manifest", ..]:
                 return Guarded(() => SourceManifest.Run(args[1..], output, error, Environment.GetEnvironmentVariable, () => SourceRoot.GitUserName(Directory.GetCurrentDirectory())), error);
             default:
-                error.Write(UsageError.Text(Usage, "coh-engine", "unrecognized arguments: " + string.Join(' ', args)));
+                error.Write(UsageError.Text(Usage, "coh-engine", $"unrecognized arguments: {string.Join(' ', args)}; run one of the commands {string.Join(", ", Commands)}, or coh-engine --help"));
                 return UsageError.ExitCode;
         }
+    }
+
+    /// <summary>The usage line of a command whose command line <see cref="CliRunner"/> parses itself; the other commands print their own.</summary>
+    private static string? OwnUsage(string command)
+    {
+        return command switch
+        {
+            "rules" => RulesUsage,
+            "validate" => ValidateUsage,
+            "score" => ScoreUsage,
+            _ => null,
+        };
     }
 
     /// <summary>Lists the registries under their headings, in registry order.</summary>
@@ -85,13 +108,14 @@ public static class CliRunner
     {
         if (!ValidateArguments.TryParse(args[1..], out ValidateArguments? parsed, out string problem))
         {
-            error.Write(UsageError.Text(Usage, "coh-engine validate", problem));
+            error.Write(UsageError.Text(ValidateUsage, "coh-engine validate", problem));
             return UsageError.ExitCode;
         }
 
         return Guarded(
             () =>
             {
+                BuildPaths.RequireBuild(parsed.BuildPath, "build_dir");
                 IReadOnlyList<Diagnostic> diagnostics = [.. Validate(parsed, mbdSource), .. Verify(parsed)];
                 output.WriteLine(ValidationText(parsed.Json, diagnostics));
                 return DiagnosticFormatter.ExitCode(diagnostics);
@@ -103,7 +127,7 @@ public static class CliRunner
     {
         if (!ScoreCommand.TryParse(args[1..], out ScoreCommand? parsed, out string problem))
         {
-            error.Write(UsageError.Text(Usage, "coh-engine score", problem));
+            error.Write(UsageError.Text(ScoreUsage, "coh-engine score", problem));
             return UsageError.ExitCode;
         }
 
@@ -128,24 +152,20 @@ public static class CliRunner
 
     private static IReadOnlyList<Diagnostic> Validate(ValidateArguments parsed, IMbdBuildSource? mbdSource)
     {
-        if (!IsMbd(parsed))
+        if (!BuildPaths.IsMbd(parsed.BuildPath))
         {
-            return ValidateCommand.RunDump(parsed.BuildPath, parsed.MidsDirectory ?? DumpScoring.DefaultMidsDirectory(parsed.BuildPath), ChecksOf(parsed));
+            return ValidateCommand.RunDump(parsed.BuildPath, MidsOf(parsed), ChecksOf(parsed));
         }
 
         return mbdSource is null
             ? throw new EngineException($"{ErrorCodes.E72}: cannot read {parsed.BuildPath}: .mbd validation is not available in this build; validate a Mids dump directory instead")
-            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, parsed.MidsDirectory ?? DefaultMbdMidsDirectory(parsed.BuildPath), ChecksOf(parsed));
+            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, MidsOf(parsed), ChecksOf(parsed));
     }
 
-    /// <summary>The shared dump directory of a <c>.mbd</c> without <c>--mids-dir</c>: two levels above it, as for a dump directory.</summary>
-    /// <exception cref="EngineException">E72: that directory holds no <c>powers.json</c>.</exception>
-    private static string DefaultMbdMidsDirectory(string buildPath)
+    /// <summary>The shared dump directory: <c>--mids-dir</c>, or two levels above the build, checked by <see cref="BuildPaths.MidsDirectory"/>.</summary>
+    private static string MidsOf(ValidateArguments parsed)
     {
-        string mids = DumpScoring.DefaultMidsDirectory(buildPath);
-        return File.Exists(Path.Join(mids, "powers.json"))
-            ? mids
-            : throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {mids}, two levels above {buildPath}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps");
+        return BuildPaths.MidsDirectory(parsed.MidsDirectory, parsed.BuildPath, "--mids-dir");
     }
 
     private static ValidateChecks ChecksOf(ValidateArguments parsed)
@@ -161,18 +181,13 @@ public static class CliRunner
             return [];
         }
 
-        if (IsMbd(parsed))
+        if (BuildPaths.IsMbd(parsed.BuildPath))
         {
             throw new EngineException($"{ErrorCodes.E163}: cannot compute metrics for {parsed.BuildPath}: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead");
         }
 
-        string mids = parsed.MidsDirectory ?? DumpScoring.DefaultMidsDirectory(parsed.BuildPath);
+        string mids = MidsOf(parsed);
         return Expectations.Verify(parsed.Expectations, DumpScoring.Compute(parsed.BuildPath, mids), TotalsData.LoadEnumMaps(Path.Join(mids, "enums.json")), parsed.BuildPath);
-    }
-
-    private static bool IsMbd(ValidateArguments parsed)
-    {
-        return string.Equals(Path.GetExtension(parsed.BuildPath), ".mbd", StringComparison.Ordinal);
     }
 
     /// <summary>Runs a subcommand; an input error prints one <c>error:</c> line on stderr, worded by <see cref="InputErrors"/>, and exits 1, with no stack trace.</summary>
