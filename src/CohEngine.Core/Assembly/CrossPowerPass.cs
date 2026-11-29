@@ -164,7 +164,7 @@ internal static class CrossPowerPass
         }
     }
 
-    private static bool Skipped(Effect effect, AssemblyPower source)
+    internal static bool Skipped(Effect effect, AssemblyPower source)
     {
         return string.Equals(effect.EffectClass, "Ignored", StringComparison.Ordinal)
             || effect.EffectType is "Enhancement" or "DamageBuff"

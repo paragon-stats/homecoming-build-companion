@@ -85,6 +85,47 @@ public sealed class SlotValueTests
     }
 
     [Fact]
+    public void Sign_gate_keeps_its_result_at_the_edge_values()
+    {
+        // NaN passes neither gate, and both zeros pass both.
+        (string BuffMode, double Mag, bool Applies)[] cases =
+        [
+            ("Any", double.NaN, true), ("Any", 0.0, true), ("Any", double.NegativeZero, true),
+            ("Any", double.PositiveInfinity, true), ("Any", double.NegativeInfinity, true),
+            ("Any", double.Epsilon, true), ("Any", -double.Epsilon, true), ("Any", 1.0, true), ("Any", -1.0, true),
+            ("DeBuffOnly", double.NaN, false), ("DeBuffOnly", 0.0, true), ("DeBuffOnly", double.NegativeZero, true),
+            ("DeBuffOnly", double.PositiveInfinity, false), ("DeBuffOnly", double.NegativeInfinity, true),
+            ("DeBuffOnly", double.Epsilon, false), ("DeBuffOnly", -double.Epsilon, true), ("DeBuffOnly", 1.0, false), ("DeBuffOnly", -1.0, true),
+            ("BuffOnly", double.NaN, false), ("BuffOnly", 0.0, true), ("BuffOnly", double.NegativeZero, true),
+            ("BuffOnly", double.PositiveInfinity, true), ("BuffOnly", double.NegativeInfinity, false),
+            ("BuffOnly", double.Epsilon, true), ("BuffOnly", -double.Epsilon, false), ("BuffOnly", 1.0, true), ("BuffOnly", -1.0, false),
+            ("buffonly", -1.0, true), ("DebuffOnly", 1.0, true),
+        ];
+        double plain = SlotValue.EnhancementEffect(Synth(), Slot(9999), "RechargeTime", -1, 1.0, Tables);
+
+        Assert.True(plain > 0.0);
+        Assert.True(double.IsNegative(double.NegativeZero));
+        Assert.All(cases, row => Assert.Equal(row.Applies ? plain : 0.0, SlotValue.EnhancementEffect(Synth(buffMode: row.BuffMode), Slot(9999), "RechargeTime", -1, row.Mag, Tables)));
+    }
+
+    [Fact]
+    public void Aspect_match_keeps_its_result_at_the_edge_values()
+    {
+        (string Enhance, int SubId, int Schedule, string Aspect, int SubEnh, bool Applies)[] cases =
+        [
+            ("Mez", 2, SchA, "Mez", -1, true), ("Mez", 2, SchA, "Mez", -2, true), ("Mez", 2, SchA, "Mez", 2, true),
+            ("Mez", 2, SchA, "Mez", 3, false), ("Mez", 2, SchA, "Mez", 0, false), ("Mez", -1, SchA, "Mez", 0, false),
+            ("Mez", -1, SchA, "Mez", -1, true), ("Mez", 2, (int)Schedule.None, "Mez", 2, false),
+            ("Mez", 2, SchA, "Defense", 2, false), ("Mez", 2, SchA, "mez", -1, false),
+        ];
+        double plain = SlotValue.EnhancementEffect(Synth(), Slot(9999), "RechargeTime", -1, 1.0, Tables);
+
+        Assert.All(cases, row => Assert.Equal(
+            row.Applies ? plain : 0.0,
+            SlotValue.EnhancementEffect(Synth(enhance: row.Enhance, subId: row.SubId, schedule: row.Schedule), Slot(9999), row.Aspect, row.SubEnh, 1.0, Tables)));
+    }
+
+    [Fact]
     public void Schedule_none_effect_skipped()
     {
         Assert.Equal(0.0, SlotValue.EnhancementEffect(Synth(schedule: (int)Schedule.None), Slot(9999), "RechargeTime", -1, 1.0, Tables));
