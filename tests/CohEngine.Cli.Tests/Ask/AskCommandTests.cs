@@ -199,7 +199,7 @@ public sealed class AskCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("the following arguments are required: question; give the question to ask as the last argument", "--build", "x", "--model", "m")]
+    [InlineData("the following arguments are required: question; give the question to ask as one argument, quoted, before or after the options", "--build", "x", "--model", "m")]
     [InlineData("the following arguments are required: --build; give --build with the build's Mids dump directory or .mbd file", "q", "--model", "m")]
     [InlineData("the following arguments are required: --model; give --model with the name of the model to ask", "q", "--build", "x")]
     [InlineData("argument --provider: invalid choice: 'gemini'; choose one of anthropic, openai, mistral, local", "q", "--build", "x", "--model", "m", "--provider", "gemini")]
