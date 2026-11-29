@@ -199,8 +199,10 @@ These entries switch rules off and are not yet removed; each is later work, and 
 | `SA1633`, `SA0001`, `SA1600` | All C# | File headers and XML documentation are off before v1.0, to be re-evaluated then |
 | `SA1309`, `SA1101`, `IDE0290`, `IDE0046` | All C# | House conventions: no `this.`, explicit constructors, and no ternary that would nest |
 | `CA1707` | `tests/` | `Snake_case` test names; removing it means renaming the test methods |
-| The 19 `dotnet_naming_rule.*.severity = suggestion` lines (`IDE1006`) | All C# | Not recorded. At `suggestion` the build does not report them. Two contradict the house rule (`_camelCase` and `s_camelCase` private fields, against `SA1306` and `SA1308`), so removing them means deleting those two and raising the rest to `warning` |
+| The 19 `dotnet_naming_rule.*.severity = suggestion` lines (`IDE1006`) | All C# | Not recorded. At `suggestion` the build does not report them. Two contradict the house rule of camelCase private fields with no prefix: `s_camelCase`, which `SA1308` refuses, and `_camelCase`, which `SA1309` reports but which is off at the root. So removing them means deleting those two and raising the rest to `warning` |
 | Sonar rules outside the profile | All C# | Set to `none`, so the local build runs exactly the server's profile |
 
 The `S9999-*` entries in the Sonar block are not on this list.
-They are SonarAnalyzer's utility analyzers, which write metrics, tokens and symbol data for the SonarQube scanner and raise no finding, so switching them off hides nothing.
+They are SonarAnalyzer's utility analyzers, which write data files for the SonarQube scanner: log, file metadata, metrics, symbol references, telemetry, test-method declarations and token types.
+`S9999-warning` writes the scanner's analysis-warnings file when the Roslyn version is older than Sonar supports.
+None of them reports a diagnostic, so switching them off hides no finding.
