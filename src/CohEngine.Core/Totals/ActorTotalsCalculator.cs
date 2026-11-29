@@ -81,6 +81,21 @@ internal static class ActorTotalsCalculator
     }
 
     /// <summary>
+    /// The BuffDam pick: the minimum when the maximum is further from the average and the minimum is positive, else the
+    /// maximum. Mids tests <c>hiGap &lt; loGap</c> first and picks the maximum; that case already fails
+    /// <c>hiGap &gt; loGap</c>, so the one test gives the same result.
+    /// </summary>
+    /// <param name="hiGap">The maximum's distance above the average.</param>
+    /// <param name="loGap">The minimum's distance below the average.</param>
+    /// <param name="minDmg">The smallest damage buff.</param>
+    /// <param name="maxDmg">The largest damage buff.</param>
+    /// <returns>The damage buff the totals report.</returns>
+    internal static double PickBuffDam(double hiGap, double loGap, double minDmg, double maxDmg)
+    {
+        return hiGap > loGap && minDmg > 0 ? minDmg : maxDmg;
+    }
+
+    /// <summary>
     /// Sums the buffed toggle costs into EndUse and reports whether the build can fly. Each toggle's cost is its EndCost
     /// over the EnduranceDiscount fold, the same fold the per-power layer uses, then over its activate period.
     /// </summary>
@@ -184,9 +199,7 @@ internal static class ActorTotalsCalculator
         // Damage is float[], so each difference is itself narrowed before the comparison.
         double hiGap = F32.Round(maxDmg - avgDmg);
         double loGap = F32.Round(avgDmg - minDmg);
-
-        // Mids tests hiGap < loGap first and picks the max; that case already fails hiGap > loGap, so one test is the same.
-        totals.BuffDam = hiGap > loGap && minDmg > 0 ? minDmg : maxDmg;
+        totals.BuffDam = PickBuffDam(hiGap, loGap, minDmg, maxDmg);
     }
 
     /// <summary>The value copy of the totals clamped to the AT and server caps: TotalsCapped.</summary>

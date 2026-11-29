@@ -84,6 +84,7 @@ internal static class Pipeline
         return addends is null ? result : result with { IncarnateAddends = addends };
     }
 
+    /// <summary>The magnitude context every phase starts from: the database's tables and the build's expression inputs.</summary>
     private static MagContext BaseContext(Database data, int archetypeIndex, BuildOptions build)
     {
         return new MagContext
