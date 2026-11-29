@@ -8,16 +8,6 @@ namespace CohEngine.Core.Tests.Totals;
 /// <summary>Port of the magnitude tests of <c>test_effect.py</c> and the GetModifier tests of <c>test_attribmod.py</c>.</summary>
 public sealed class EffectMagnitudeTests
 {
-    /// <summary>Gets two 50x2 tables: Ones (all 1) and Twos (2 in column 0, 3 in column 1).</summary>
-    internal static AttribMods TinyMods { get; } = new(
-    [
-        new ModifierTable { Id = "Ones", BaseIndex = 0, Table = [.. Enumerable.Repeat<IReadOnlyList<double>>([1.0, 1.0], 50)] },
-        new ModifierTable { Id = "Twos", BaseIndex = 100, Table = [.. Enumerable.Repeat<IReadOnlyList<double>>([2.0, 3.0], 50)] },
-    ]);
-
-    /// <summary>Gets two class records with distinct AttribMod columns and small caps.</summary>
-    internal static ArchetypeDb TinyClasses { get; } = new([Class(0, "Class_Test", 0), Class(1, "Class_Pet", 1)]);
-
     public static TheoryData<string, double> Expressions => new()
     {
         // Fury: the effect's Scale times the power's own variable value.
@@ -32,6 +22,16 @@ public sealed class EffectMagnitudeTests
         { "eq(1, 1) + ne(1, 2) + and(1, 0) + or(0, 1) + 4 / 2 - +1", 4.0 },
         { "minmax(500, 100, 0)", 100.0 },
     };
+
+    /// <summary>Gets two 50x2 tables: Ones (all 1) and Twos (2 in column 0, 3 in column 1).</summary>
+    internal static AttribMods TinyMods { get; } = new(
+    [
+        new ModifierTable { Id = "Ones", BaseIndex = 0, Table = [.. Enumerable.Repeat<IReadOnlyList<double>>([1.0, 1.0], 50)] },
+        new ModifierTable { Id = "Twos", BaseIndex = 100, Table = [.. Enumerable.Repeat<IReadOnlyList<double>>([2.0, 3.0], 50)] },
+    ]);
+
+    /// <summary>Gets two class records with distinct AttribMod columns and small caps.</summary>
+    internal static ArchetypeDb TinyClasses { get; } = new([Class(0, "Class_Test", 0), Class(1, "Class_Pet", 1)]);
 
     [Fact]
     public void Magnitude_is_scale_times_nmag_times_modifier()
@@ -112,6 +112,24 @@ public sealed class EffectMagnitudeTests
         Effect effect = Make.Effect with { ModifierTable = "Twos", NModifierTable = 1 };
         Power power = Make.Power(effect) with { ForcedClass = "Class_Pet" };
         Assert.Equal(F32.Round(3.0), EffectMagnitude.ModifierForEffect(effect, power, TinyMods, TinyClasses, 0));
+    }
+
+    [Fact]
+    public void Class_pick_keeps_its_result_for_each_source()
+    {
+        // Class 0 reads 2.0 from the Twos table and class 1 reads 3.0; an unknown forced class reads nothing.
+        (string Forced, int Absorbed, int ArchetypeIndex, double Want)[] cases =
+        [
+            (string.Empty, -1, 0, 2.0), (string.Empty, -1, 1, 3.0), (string.Empty, -2, 1, 3.0), (string.Empty, 0, 1, 2.0), (string.Empty, 1, 0, 3.0),
+            ("Class_Pet", 0, 0, 3.0), ("Class_Test", 1, 1, 2.0), ("Class_Nope", 1, 1, 0.0),
+        ];
+
+        Assert.All(cases, row =>
+        {
+            Effect effect = Make.Effect with { ModifierTable = "Twos", NModifierTable = 1, AbsorbedClassNId = row.Absorbed };
+            Power power = Make.Power(effect) with { ForcedClass = row.Forced };
+            Assert.Equal(F32.Round(row.Want), EffectMagnitude.ModifierForEffect(effect, power, TinyMods, TinyClasses, row.ArchetypeIndex));
+        });
     }
 
     [Fact]

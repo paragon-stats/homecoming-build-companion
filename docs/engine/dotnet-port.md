@@ -97,7 +97,8 @@ Its arithmetic is the Python's, which is Mids 3.x, because the 3.x reference dum
 
 The quantization rule: every place the Python calls `f32(...)`, the C# calls `F32.Round(...)`, and nowhere else.
 Accumulations keep the Python's order, so a sum is a loop, never a LINQ `Sum`, which may vectorize and reorder.
-`src/CohEngine.Core/.editorconfig` turns off the simplification suggestions and the method-length rule for `Totals/` and `Enhancement/AspectRouting*`, and leaves the correctness analyzers on.
+Every analyzer rule applies here as to the rest of the code.
+Where a rule's rewrite would move an operation or a narrowing point, the code is restructured instead, and the parity tests hold the results.
 
 One divergence is ported as it stands.
 An effect carrying `ActiveConditionals` counts only when its conditions hold, and an effect with a `SpecialCase` never counts, because the `CanInclude` character-state switch is unported.

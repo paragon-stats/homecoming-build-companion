@@ -204,24 +204,7 @@ public static class ChainReport
         SourceResult[] chainSources = [.. report.Sources.Where(source => string.Equals(source.Source, DamageModel.SourceChain, StringComparison.Ordinal))];
         object chainDrain = chainSources.Length == 0 ? 0L : (object)PyFloat.Sum(chainSources.Select(source => source.EndPerSec));
         double chainDrainValue = chainSources.Length == 0 ? 0.0 : (double)chainDrain;
-
-        PyObject unscaled = [];
-        PyObject detail = [];
-        PyObject labels = [];
-        foreach (SourceResult source in report.Sources)
-        {
-            unscaled.Add(source.Source, source.Dps);
-            if (source.Detail.Count > 0)
-            {
-                detail.Add(source.Source, source.Detail.Select(item => (object?)new PyObject { { "name", item.Name }, { "dps", item.Dps } }).ToList());
-            }
-
-            if (source.Label.Length > 0)
-            {
-                labels.Add(source.Source, source.Label);
-            }
-        }
-
+        (PyObject unscaled, PyObject detail, PyObject labels) = SourceObjects(report.Sources);
         PyObject layers = [];
         foreach (KeyValuePair<string, double> layer in report.ScaledDps)
         {
@@ -232,19 +215,7 @@ public static class ChainReport
         {
             { "stance", result.Stance.Value() },
             { "form", result.Form },
-            {
-                "rotation",
-                chain is null
-                    ? null
-                    : new PyObject
-                    {
-                        { AttacksKey, chain.Rotation.Cast<object?>().ToList() },
-                        { "cycle_time_s", chain.CycleTime },
-                        { "gap_s", chain.Gap },
-                        { "move_time_s", chain.MoveTime },
-                        { SustainableKey, chain.Sustainable },
-                    }
-            },
+            { "rotation", RotationJson(chain) },
             {
                 "alternatives",
                 new PyObject
@@ -264,18 +235,7 @@ public static class ChainReport
                     { "labels", labels },
                 }
             },
-            {
-                "modifiers",
-                report.Modifiers.Select(modifier => (object?)new PyObject
-                {
-                    { "name", modifier.Modifier },
-                    { "multiplier", modifier.Multiplier },
-                    { "uptime", modifier.Uptime },
-                    { "factor", modifier.Scale(setup.Context.DamageBuffBaseline) },
-                    { "assumption", modifier.Assumption },
-                    { "applies_to", modifier.AppliesTo?.Order(StringComparer.Ordinal).Cast<object?>().ToList() },
-                }).ToList()
-            },
+            { "modifiers", ModifiersJson(report.Modifiers, setup.Context.DamageBuffBaseline) },
             {
                 "endurance",
                 new PyObject
@@ -356,13 +316,7 @@ public static class ChainReport
         string buildDir = request.BuildDir;
         Breakpoints breakpoints = LoadBreakpoints(Path.Join(repoRoot, "strategy", "breakpoints.json"));
         string canonical = request.Canonical ?? Path.Join(repoRoot, "data", "canonical");
-        string defaultOff = Path.Join(Path.GetDirectoryName(buildDir) ?? string.Empty, Path.GetFileName(buildDir) + "_clicksoff");
-        if (request.ClicksOffDir is not null && !Directory.Exists(request.ClicksOffDir))
-        {
-            throw new EngineException($"{ErrorCodes.E65}: clicks-off directory {request.ClicksOffDir} not found; fix --clicksoff-dir or omit it");
-        }
-
-        string source = request.ClicksOffDir ?? (Directory.Exists(defaultOff) ? defaultOff : buildDir);
+        string source = TotalsSource(request.ClicksOffDir, buildDir);
         double standoff = request.StandoffFt ?? breakpoints.RangedStandoffFt;
         if (standoff <= 0.0)
         {
@@ -391,21 +345,8 @@ public static class ChainReport
         AttribMods? mods = request.MidsDb is not null ? ArchetypeData.LoadAttribMod(Path.Join(request.MidsDb, "AttribMod.json")) : null;
         (IReadOnlyList<ChainAttack> attacks, IReadOnlyList<(string Name, string Reason)> debuffSkips) = FillLinkedDebuffs(attackList, canonical, mods, classes, index);
         List<(string Name, string Reason)> skipped = [.. skippedList, .. debuffSkips];
-        List<ChainAttack> summons = [.. attacks.Where(attack => attack.Profile.Role == Role.PetSummon)];
-        IReadOnlyList<PetSummon> pets = [];
-        if (summons.Count > 0)
-        {
-            if (mods is null)
-            {
-                throw new EngineException(
-                    $"{ErrorCodes.E66}: {PyText.List(summons.Select(summon => summon.FullName))} summon pets but --mids-db is not set; "
-                    + "pass --mids-db with the directory holding AttribMod.json");
-            }
-
-            (pets, IReadOnlyList<(string, string)> petSkips) = BuildPets(summons, canonical, mods, classes, hooks?.BuildPets);
-            skipped.AddRange(petSkips);
-        }
-
+        (IReadOnlyList<PetSummon> pets, IReadOnlyList<(string Name, string Reason)> petSkips) = SummonedPets(attacks, canonical, mods, classes, hooks?.BuildPets);
+        skipped.AddRange(petSkips);
         double maxEndCap = EnduranceBudgets.LoadCanonicalCaps(Path.Join(canonical, "archetypes"), className).MaxEnd;
         Dictionary<string, double> merged = new(StringComparer.Ordinal) { ["chain.min_cycles"] = breakpoints.ChainMinCycles };
         foreach (KeyValuePair<string, double> pair in request.Assumptions ?? new Dictionary<string, double>(StringComparer.Ordinal))
@@ -523,6 +464,95 @@ public static class ChainReport
                 { "chain_dps", option.Dps },
                 { SustainableKey, option.Sustainable },
             };
+    }
+
+    /// <summary>The directory the totals come from: the clicks-off directory when given, else the build's sibling one when it exists, else the build's.</summary>
+    private static string TotalsSource(string? clicksOffDir, string buildDir)
+    {
+        string defaultOff = Path.Join(Path.GetDirectoryName(buildDir) ?? string.Empty, Path.GetFileName(buildDir) + "_clicksoff");
+        if (clicksOffDir is not null && !Directory.Exists(clicksOffDir))
+        {
+            throw new EngineException($"{ErrorCodes.E65}: clicks-off directory {clicksOffDir} not found; fix --clicksoff-dir or omit it");
+        }
+
+        return clicksOffDir ?? (Directory.Exists(defaultOff) ? defaultOff : buildDir);
+    }
+
+    /// <summary>The pets the build's summon powers create, which need the AttribMod tables; none without a summon.</summary>
+    private static (IReadOnlyList<PetSummon> Pets, IReadOnlyList<(string Name, string Reason)> Skipped) SummonedPets(
+        IReadOnlyList<ChainAttack> attacks,
+        string canonical,
+        AttribMods? mods,
+        ArchetypeDb classes,
+        Func<IReadOnlyList<ChainAttack>, string, AttribMods, ArchetypeDb, IReadOnlyList<PetSummon>>? hook)
+    {
+        List<ChainAttack> summons = [.. attacks.Where(attack => attack.Profile.Role == Role.PetSummon)];
+        if (summons.Count == 0)
+        {
+            return ([], []);
+        }
+
+        if (mods is null)
+        {
+            throw new EngineException(
+                $"{ErrorCodes.E66}: {PyText.List(summons.Select(summon => summon.FullName))} summon pets but --mids-db is not set; "
+                + "pass --mids-db with the directory holding AttribMod.json");
+        }
+
+        return BuildPets(summons, canonical, mods, classes, hook);
+    }
+
+    private static PyObject? RotationJson(ChainOption? chain)
+    {
+        return chain is null
+            ? null
+            : new PyObject
+            {
+                { AttacksKey, chain.Rotation.Cast<object?>().ToList() },
+                { "cycle_time_s", chain.CycleTime },
+                { "gap_s", chain.Gap },
+                { "move_time_s", chain.MoveTime },
+                { SustainableKey, chain.Sustainable },
+            };
+    }
+
+    /// <summary>Each source's unscaled DPS, its per-item detail where it has any, and its label where it has one.</summary>
+    private static (PyObject Unscaled, PyObject Detail, PyObject Labels) SourceObjects(IReadOnlyList<SourceResult> sources)
+    {
+        PyObject unscaled = [];
+        PyObject detail = [];
+        PyObject labels = [];
+        foreach (SourceResult source in sources)
+        {
+            unscaled.Add(source.Source, source.Dps);
+            if (source.Detail.Count > 0)
+            {
+                detail.Add(source.Source, source.Detail.Select(item => (object?)new PyObject { { "name", item.Name }, { "dps", item.Dps } }).ToList());
+            }
+
+            if (source.Label.Length > 0)
+            {
+                labels.Add(source.Source, source.Label);
+            }
+        }
+
+        return (unscaled, detail, labels);
+    }
+
+    private static List<object?> ModifiersJson(IReadOnlyList<ModifierResult> modifiers, double damageBuffBaseline)
+    {
+        return
+        [
+            .. modifiers.Select(modifier => (object?)new PyObject
+            {
+                { "name", modifier.Modifier },
+                { "multiplier", modifier.Multiplier },
+                { "uptime", modifier.Uptime },
+                { "factor", modifier.Scale(damageBuffBaseline) },
+                { "assumption", modifier.Assumption },
+                { "applies_to", modifier.AppliesTo?.Order(StringComparer.Ordinal).Cast<object?>().ToList() },
+            }),
+        ];
     }
 
     private static double Seconds(string? text)

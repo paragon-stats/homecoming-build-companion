@@ -51,6 +51,43 @@ public sealed class ActorTotalsCalculatorTests
     }
 
     [Fact]
+    public void Fly_check_evaluates_every_fly_effect_after_a_positive_one()
+    {
+        // The second Fly effect's magnitude is still evaluated, so its unported expression throws.
+        Effect unported = Base with { Index = 1, EffectType = "Fly", AttribType = "Expression", ExprMagnitude = "@StdResult *" };
+        Power power = Make.Power(Base with { EffectType = "Fly", Scale = 1.0 }, unported) with { PowerType = "Auto_" };
+        Assert.StartsWith("E08", Assert.Throws<NotSupportedException>(() => Fold(new BuffsX(Enums), included: [power])).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Fly_check_reads_only_fly_effects_and_any_positive_one_counts()
+    {
+        Effect unportedOther = Base with { Index = 2, EffectType = "SpeedFlying", AttribType = "Expression", ExprMagnitude = "@StdResult *" };
+        Power laterPositive = Make.Power(Base with { EffectType = "Fly", Scale = 0.0 }, Base with { Index = 1, EffectType = "Fly", Scale = 1.0 }, unportedOther) with { PowerType = "Auto_" };
+        Power noPositive = Make.Power(Base with { EffectType = "Fly", Scale = 0.0 }, Base with { Index = 1, EffectType = "Fly", Scale = -1.0 }) with { PowerType = "Auto_" };
+
+        Assert.True(Fold(new BuffsX(Enums), included: [laterPositive]).Totals.FlySpd > 0.0);
+        Assert.Equal(0.0, Fold(new BuffsX(Enums), included: [noPositive]).Totals.FlySpd);
+    }
+
+    [Fact]
+    public void Buff_dam_pick_keeps_its_result_at_the_edge_values()
+    {
+        // Expected values follow the three-way chain Mids writes: hiGap < loGap gives the maximum;
+        // else hiGap > loGap with a positive minimum gives the minimum; else the maximum.
+        (double HiGap, double LoGap, double MinDmg, double Want)[] cases =
+        [
+            (double.NaN, 1.0, 1.0, 5.0), (1.0, double.NaN, 1.0, 5.0), (double.NaN, double.NaN, 1.0, 5.0),
+            (1.0, 1.0, 1.0, 5.0), (0.0, double.NegativeZero, 1.0, 5.0), (double.NegativeZero, 0.0, 1.0, 5.0),
+            (2.0, 1.0, 1.0, 1.0), (2.0, 1.0, double.Epsilon, double.Epsilon), (2.0, 1.0, 0.0, 5.0),
+            (2.0, 1.0, double.NegativeZero, 5.0), (2.0, 1.0, -1.0, 5.0), (2.0, 1.0, double.NaN, 5.0),
+            (1.0, 2.0, 1.0, 5.0), (1.0, 2.0, -1.0, 5.0), (double.PositiveInfinity, 1.0, 1.0, 1.0), (1.0, double.PositiveInfinity, 1.0, 5.0),
+        ];
+
+        Assert.All(cases, row => Assert.Equal(row.Want, ActorTotalsCalculator.PickBuffDam(row.HiGap, row.LoGap, row.MinDmg, 5.0)));
+    }
+
+    [Fact]
     public void Speed_buff_floor_and_maxmax_clamp()
     {
         BaseTotals result = Compute([Make.Power(Base with { EffectType = "SpeedRunning", Scale = -5.0 }, Base with { Index = 1, EffectType = "SpeedJumping", Scale = 50.0 })]);
@@ -191,11 +228,11 @@ public sealed class ActorTotalsCalculatorTests
         };
     }
 
-    private static BaseTotals Fold(BuffsX selfBuffs, BuffsX? selfEnhance = null, Archetype? archetype = null)
+    private static BaseTotals Fold(BuffsX selfBuffs, BuffsX? selfEnhance = null, Archetype? archetype = null, IReadOnlyList<Power>? included = null)
     {
         return ActorTotalsCalculator.Calculate(new TotalsRequest
         {
-            Included = [],
+            Included = included ?? [],
             SelfBuffs = selfBuffs,
             SelfEnhance = selfEnhance ?? new BuffsX(Enums),
             Archetype = archetype ?? EffectMagnitudeTests.TinyClasses.Classes[0],

@@ -18,11 +18,6 @@ public sealed class DamageReferenceBuildsTests
 
     public static TheoryData<string> BuildNames => [.. Fixtures.Store.BuildNames()];
 
-    private static JsonElement Canonical(string name)
-    {
-        return CanonicalJson.LoadCanonicalPowers(Path.Join(Fixtures.Store.RepositoryRoot, "data", "canonical", "powers"), [name])[name];
-    }
-
     [Fact]
     public void A_target_damage_debuff_is_not_a_self_buff()
     {
@@ -104,5 +99,10 @@ public sealed class DamageReferenceBuildsTests
         string expected = Path.Join("root", "training_gadgets", "training_and_gadgets", "tactical_training__assault.json");
 
         Assert.Equal(expected, CanonicalJson.CanonicalPowerPath("root", "Training_Gadgets.Training_and_Gadgets.Tactical_Training:_Assault"));
+    }
+
+    private static JsonElement Canonical(string name)
+    {
+        return CanonicalJson.LoadCanonicalPowers(Path.Join(Fixtures.Store.RepositoryRoot, "data", "canonical", "powers"), [name])[name];
     }
 }

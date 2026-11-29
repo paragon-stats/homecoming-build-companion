@@ -7,28 +7,6 @@ namespace CohEngine.Core.Tests.Names;
 
 public sealed class PowerNameResolverTests
 {
-    private static TempTree Canonical(string melee = "\"Scrapper_Melee.Set_A.Hit\",\"Scrapper_Melee.Set_A.Block\"", string displays = "\"Hit\",\"Block\"")
-    {
-        TempTree tree = new();
-        tree.Write("powers_by_at.json", "{\"scrapper\":[[0,\"melee.set_a.hit\"],[1,\"epic.fire_mastery.blast\"]],\"tanker\":[[0,\"melee.set_a.hit\"]]}");
-        tree.Write("archetypes/scrapper.json", "{\"primary_category\":\"Melee\",\"secondary_category\":\"Defense\",\"power_pool_category\":\"Pool\"}");
-        tree.Write("archetypes/tanker.json", "{\"primary_category\":\"Melee\",\"secondary_category\":\"Defense\",\"power_pool_category\":\"Pool\"}");
-        tree.Write("powers/melee/index.json", "{\"name\":\"Scrapper_Melee\"}");
-        tree.Write("powers/melee/set_a/index.json", $"{{\"name\":\"Set_A\",\"display_name\":\"Set A\",\"power_names\":[{melee}],\"power_display_names\":[{displays}]}}");
-        tree.Write("powers/defense/index.json", "{\"name\":\"Scrapper_Defense\"}");
-        tree.Write("powers/defense/shield/index.json", "{\"name\":\"Shield\",\"display_name\":\"Shield\",\"power_names\":[\"Scrapper_Defense.Shield.Hit\"],\"power_display_names\":[\"Hit\"]}");
-        tree.Write("powers/pool/index.json", "{\"name\":\"Pool\"}");
-        tree.Write("powers/pool/fighting/index.json", "{\"name\":\"Fighting\",\"display_name\":\"Fighting\",\"power_names\":[\"Pool.Fighting.Boxing\"],\"power_display_names\":[\"Boxing\"]}");
-        tree.Write("powers/epic/index.json", "{\"name\":\"Epic\"}");
-        tree.Write("powers/epic/fire_mastery/index.json", "{\"name\":\"Fire_Mastery\",\"display_name\":\"Fire Mastery\",\"power_names\":[\"Epic.Fire_Mastery.Blast\"],\"power_display_names\":[\"Blast\"]}");
-        return tree;
-    }
-
-    private static PowerNameResolver Resolver(TempTree tree)
-    {
-        return PowerNameResolver.FromCanonical(tree.Root);
-    }
-
     [Fact]
     public void Powersets_are_sorted_by_internal_name_with_the_archetypes_that_take_them()
     {
@@ -130,5 +108,27 @@ public sealed class PowerNameResolverTests
         using TempTree tree = new();
 
         Assert.Equal(Fixtures.Store.RepositoryRoot, ChainPaths.RepoRoot([tree.Root, AppContext.BaseDirectory]));
+    }
+
+    private static TempTree Canonical(string melee = "\"Scrapper_Melee.Set_A.Hit\",\"Scrapper_Melee.Set_A.Block\"", string displays = "\"Hit\",\"Block\"")
+    {
+        TempTree tree = new();
+        tree.Write("powers_by_at.json", "{\"scrapper\":[[0,\"melee.set_a.hit\"],[1,\"epic.fire_mastery.blast\"]],\"tanker\":[[0,\"melee.set_a.hit\"]]}");
+        tree.Write("archetypes/scrapper.json", "{\"primary_category\":\"Melee\",\"secondary_category\":\"Defense\",\"power_pool_category\":\"Pool\"}");
+        tree.Write("archetypes/tanker.json", "{\"primary_category\":\"Melee\",\"secondary_category\":\"Defense\",\"power_pool_category\":\"Pool\"}");
+        tree.Write("powers/melee/index.json", "{\"name\":\"Scrapper_Melee\"}");
+        tree.Write("powers/melee/set_a/index.json", $"{{\"name\":\"Set_A\",\"display_name\":\"Set A\",\"power_names\":[{melee}],\"power_display_names\":[{displays}]}}");
+        tree.Write("powers/defense/index.json", "{\"name\":\"Scrapper_Defense\"}");
+        tree.Write("powers/defense/shield/index.json", "{\"name\":\"Shield\",\"display_name\":\"Shield\",\"power_names\":[\"Scrapper_Defense.Shield.Hit\"],\"power_display_names\":[\"Hit\"]}");
+        tree.Write("powers/pool/index.json", "{\"name\":\"Pool\"}");
+        tree.Write("powers/pool/fighting/index.json", "{\"name\":\"Fighting\",\"display_name\":\"Fighting\",\"power_names\":[\"Pool.Fighting.Boxing\"],\"power_display_names\":[\"Boxing\"]}");
+        tree.Write("powers/epic/index.json", "{\"name\":\"Epic\"}");
+        tree.Write("powers/epic/fire_mastery/index.json", "{\"name\":\"Fire_Mastery\",\"display_name\":\"Fire Mastery\",\"power_names\":[\"Epic.Fire_Mastery.Blast\"],\"power_display_names\":[\"Blast\"]}");
+        return tree;
+    }
+
+    private static PowerNameResolver Resolver(TempTree tree)
+    {
+        return PowerNameResolver.FromCanonical(tree.Root);
     }
 }

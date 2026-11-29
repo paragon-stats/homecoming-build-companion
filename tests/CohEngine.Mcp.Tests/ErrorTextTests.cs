@@ -7,13 +7,6 @@ public sealed class ErrorTextTests
 {
     private const string Slotted = "shield_scrapper_set_bonuses";
 
-    private static string NewDirectory()
-    {
-        string directory = Path.Join(Path.GetTempPath(), "coh-engine-mcp-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(directory);
-        return directory;
-    }
-
     [Fact]
     public async Task A_missing_dump_file_is_reported_by_file_name_and_the_clients_own_argument()
     {
@@ -136,5 +129,12 @@ public sealed class ErrorTextTests
         Dictionary<string, double> named = EngineTools.Named([0.0, 0.125], enums, "eDamage", percent: true);
 
         Assert.Equal(12.5, named["Fire"], 6);
+    }
+
+    private static string NewDirectory()
+    {
+        string directory = Path.Join(Path.GetTempPath(), "coh-engine-mcp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        return directory;
     }
 }

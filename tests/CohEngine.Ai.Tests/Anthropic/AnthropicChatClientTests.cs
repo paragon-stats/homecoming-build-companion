@@ -11,8 +11,9 @@ namespace CohEngine.Ai.Tests.Anthropic;
 
 public sealed class AnthropicChatClientTests
 {
-    private const string Model = "claude-test-model";
     internal const string FakeKey = "fake-key-for-tests-only";
+
+    private const string Model = "claude-test-model";
 
     [Fact]
     public void A_missing_key_variable_fails_with_E140_and_names_the_variable()

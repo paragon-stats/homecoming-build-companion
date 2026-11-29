@@ -28,6 +28,50 @@ public sealed class MxdParityTests
         return [.. BuildFileFixtures.Files(BuildFileFixtures.Root + "/mxd/legacy", "*.mxd")];
     }
 
+    [Theory]
+    [MemberData(nameof(MxdFixtures))]
+    public void The_mxd_matches_its_mbd(string path)
+    {
+        MxdBuild mxd = ReadMxd(path);
+        string stem = Path.GetFileNameWithoutExtension(path);
+        string mbdPath = Assert.Single(BuildFileFixtures.SampleMbd(), mbd => string.Equals(BuildFileFixtures.FixtureName(mbd), stem, StringComparison.Ordinal));
+        MbdBuild mbd = Mbd.LoadMbd(mbdPath);
+
+        Same(mbd.ClassName, mxd.ClassName, $"{stem}: class");
+        Same(mbd.Name, mxd.Name, $"{stem}: name");
+        ParityAssert.Equal(mbd.LastPower, mxd.LastPower, $"{stem}: last_power");
+        List<BuildPowerEntry> expected = Named(mbd.PowerEntries);
+        List<BuildPowerEntry> actual = Named(mxd.PowerEntries);
+        ParityAssert.Count(expected.Count, actual.Count, $"{stem}: named power entries");
+        for (int index = 0; index < expected.Count; index++)
+        {
+            SameEntry(expected[index], actual[index]);
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(LegacyFixtures))]
+    public void Every_legacy_mxd_reads(string path)
+    {
+        Assert.NotEmpty(ReadMxd(path).PowerEntries);
+    }
+
+    [Fact]
+    public void There_are_five_current_and_131_legacy_fixtures()
+    {
+        Assert.Equal((5, 131), (MxdFixtures().Count, LegacyFixtures().Count));
+    }
+
+    [Fact]
+    public void The_scrapper_reads_in_the_current_format()
+    {
+        MxdBuild mxd = ReadMxd(BuildFileFixtures.Root + "/mxd/characters__account1__laser-accretion__incarnate.mxd");
+
+        BuildPowerEntry smite = Named(mxd.PowerEntries)[0];
+        Assert.Equal(("current", "Class_Scrapper", "Scrapper_Melee.Dark_Melee.Smite", 0), (mxd.Format, mxd.ClassName, smite.PowerName, smite.Level));
+        Assert.Equal(new SlottedEnhancement("Crafted_Hecatomb_A", "None", 49, "PlusFive"), smite.SlotEntries[0].Enhancement);
+    }
+
     private static MxdBuild ReadMxd(string path)
     {
         return Mxd.ReadMxd(File.ReadAllText(path), BuildFileFixtures.PowerIndex, BuildFileFixtures.EnhIndex, BuildFileFixtures.Archetypes);
@@ -72,49 +116,5 @@ public sealed class MxdParityTests
             ParityAssert.Equal(expected.SlotEntries[slot].Level, actual.SlotEntries[slot].Level, string.Create(CultureInfo.InvariantCulture, $"{power} slot {slot}: level"));
             SameEnhancement(expected.SlotEntries[slot].Enhancement, actual.SlotEntries[slot].Enhancement, string.Create(CultureInfo.InvariantCulture, $"{power} slot {slot}"));
         }
-    }
-
-    [Theory]
-    [MemberData(nameof(MxdFixtures))]
-    public void The_mxd_matches_its_mbd(string path)
-    {
-        MxdBuild mxd = ReadMxd(path);
-        string stem = Path.GetFileNameWithoutExtension(path);
-        string mbdPath = Assert.Single(BuildFileFixtures.SampleMbd(), mbd => string.Equals(BuildFileFixtures.FixtureName(mbd), stem, StringComparison.Ordinal));
-        MbdBuild mbd = Mbd.LoadMbd(mbdPath);
-
-        Same(mbd.ClassName, mxd.ClassName, $"{stem}: class");
-        Same(mbd.Name, mxd.Name, $"{stem}: name");
-        ParityAssert.Equal(mbd.LastPower, mxd.LastPower, $"{stem}: last_power");
-        List<BuildPowerEntry> expected = Named(mbd.PowerEntries);
-        List<BuildPowerEntry> actual = Named(mxd.PowerEntries);
-        ParityAssert.Count(expected.Count, actual.Count, $"{stem}: named power entries");
-        for (int index = 0; index < expected.Count; index++)
-        {
-            SameEntry(expected[index], actual[index]);
-        }
-    }
-
-    [Theory]
-    [MemberData(nameof(LegacyFixtures))]
-    public void Every_legacy_mxd_reads(string path)
-    {
-        Assert.NotEmpty(ReadMxd(path).PowerEntries);
-    }
-
-    [Fact]
-    public void There_are_five_current_and_131_legacy_fixtures()
-    {
-        Assert.Equal((5, 131), (MxdFixtures().Count, LegacyFixtures().Count));
-    }
-
-    [Fact]
-    public void The_scrapper_reads_in_the_current_format()
-    {
-        MxdBuild mxd = ReadMxd(BuildFileFixtures.Root + "/mxd/characters__account1__laser-accretion__incarnate.mxd");
-
-        BuildPowerEntry smite = Named(mxd.PowerEntries)[0];
-        Assert.Equal(("current", "Class_Scrapper", "Scrapper_Melee.Dark_Melee.Smite", 0), (mxd.Format, mxd.ClassName, smite.PowerName, smite.Level));
-        Assert.Equal(new SlottedEnhancement("Crafted_Hecatomb_A", "None", 49, "PlusFive"), smite.SlotEntries[0].Enhancement);
     }
 }

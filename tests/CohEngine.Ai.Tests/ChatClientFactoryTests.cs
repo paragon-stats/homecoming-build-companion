@@ -20,41 +20,6 @@ public sealed class ChatClientFactoryTests
 
     private const string TestKey = "fake-key-for-tests";
 
-    private static async Task<string> AskAsync(ChatProviderOptions options, FakeHandler handler)
-    {
-        using IChatClient client = ChatClientFactory.Create(options with { Handler = handler });
-        ChatResponse response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "hello")], cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
-        return response.Text;
-    }
-
-    private static async Task<string> StreamTextAsync(IChatClient client)
-    {
-        List<string> parts = [];
-        await foreach (ChatResponseUpdate update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hello")], cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false))
-        {
-            parts.Add(update.Text);
-        }
-
-        return string.Concat(parts);
-    }
-
-    private static ChatProviderOptions Local(string? baseUrl) =>
-        new(ChatProvider.OpenAiCompatible, ChatPreset.Local, "llama3", baseUrl);
-
-    private static T WithKey<T>(string variable, string? value, Func<T> action)
-    {
-        string? previous = Environment.GetEnvironmentVariable(variable);
-        Environment.SetEnvironmentVariable(variable, value);
-        try
-        {
-            return action();
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(variable, previous);
-        }
-    }
-
     [Fact]
     public async Task One_request_posts_once_to_the_chat_endpoint_with_model_and_messages()
     {
@@ -192,5 +157,40 @@ public sealed class ChatClientFactoryTests
         Assert.Throws<ArgumentOutOfRangeException>(() => ChatClientFactory.Create(new((ChatProvider)99, ChatPreset.Local, "m")));
         Assert.Throws<ArgumentOutOfRangeException>(() => ChatClientFactory.Create(new(ChatProvider.OpenAiCompatible, (ChatPreset)99, "m")));
         Assert.Throws<ArgumentNullException>(() => ChatClientFactory.Create(null!));
+    }
+
+    private static async Task<string> AskAsync(ChatProviderOptions options, FakeHandler handler)
+    {
+        using IChatClient client = ChatClientFactory.Create(options with { Handler = handler });
+        ChatResponse response = await client.GetResponseAsync([new ChatMessage(ChatRole.User, "hello")], cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return response.Text;
+    }
+
+    private static async Task<string> StreamTextAsync(IChatClient client)
+    {
+        List<string> parts = [];
+        await foreach (ChatResponseUpdate update in client.GetStreamingResponseAsync([new ChatMessage(ChatRole.User, "hello")], cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false))
+        {
+            parts.Add(update.Text);
+        }
+
+        return string.Concat(parts);
+    }
+
+    private static ChatProviderOptions Local(string? baseUrl) =>
+        new(ChatProvider.OpenAiCompatible, ChatPreset.Local, "llama3", baseUrl);
+
+    private static T WithKey<T>(string variable, string? value, Func<T> action)
+    {
+        string? previous = Environment.GetEnvironmentVariable(variable);
+        Environment.SetEnvironmentVariable(variable, value);
+        try
+        {
+            return action();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, previous);
+        }
     }
 }

@@ -13,19 +13,6 @@ public sealed class ProfileTests
 
     private static readonly JsonElement RawProfiles = ProfileResolver.LoadBuildProfiles(Path.Join(Strategy, "build_profiles.json"));
 
-    private static BuildProfile Resolve(string name, string atKey = "Scrapper")
-    {
-        return ProfileResolver.Resolve(name, RawProfiles, Breakpoints, atKey);
-    }
-
-    private static EngineException BadRef(string refPath, string breakpointsJson = "")
-    {
-        using JsonDocument profiles = JsonDocument.Parse("{\"bad\":{\"display_name\":\"Bad\",\"priority\":[],\"targets\":[{\"metric\":\"x\",\"op\":\">=\",\"ref\":\"" + refPath + "\"}]}}");
-        using JsonDocument custom = JsonDocument.Parse(breakpointsJson.Length == 0 ? "{}" : breakpointsJson);
-        JsonElement points = breakpointsJson.Length == 0 ? Breakpoints : custom.RootElement;
-        return Assert.Throws<EngineException>(() => ProfileResolver.Resolve("bad", profiles.RootElement, points, "Scrapper"));
-    }
-
     [Fact]
     public void The_file_carries_exactly_the_nine_canonical_profiles()
     {
@@ -161,5 +148,18 @@ public sealed class ProfileTests
     {
         Assert.Throws<ArgumentNullException>(() => ProfileResolver.Resolve(null!, RawProfiles, Breakpoints, "Scrapper"));
         Assert.Throws<ArgumentNullException>(() => ProfileResolver.Resolve("theme-rp", RawProfiles, Breakpoints, null!));
+    }
+
+    private static BuildProfile Resolve(string name, string atKey = "Scrapper")
+    {
+        return ProfileResolver.Resolve(name, RawProfiles, Breakpoints, atKey);
+    }
+
+    private static EngineException BadRef(string refPath, string breakpointsJson = "")
+    {
+        using JsonDocument profiles = JsonDocument.Parse("{\"bad\":{\"display_name\":\"Bad\",\"priority\":[],\"targets\":[{\"metric\":\"x\",\"op\":\">=\",\"ref\":\"" + refPath + "\"}]}}");
+        using JsonDocument custom = JsonDocument.Parse(breakpointsJson.Length == 0 ? "{}" : breakpointsJson);
+        JsonElement points = breakpointsJson.Length == 0 ? Breakpoints : custom.RootElement;
+        return Assert.Throws<EngineException>(() => ProfileResolver.Resolve("bad", profiles.RootElement, points, "Scrapper"));
     }
 }

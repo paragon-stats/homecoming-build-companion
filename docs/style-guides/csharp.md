@@ -17,7 +17,7 @@ Each rule below names the rule id or check that enforces it, or says "review onl
 | CodeQL `security-and-quality` | `.github/workflows/codeql.yml`; the ruleset gates on every alert | The patterns in [Patterns code scanning rejects](#patterns-code-scanning-rejects) |
 | SonarQube Cloud | `.github/workflows/sonar.yml`, [the Sonar page](../ci/sonar.md) | The same rules on the server, the quality gate, and the rule gate |
 
-Severities live in `.editorconfig` files: the root file, one in `tests/`, and six under `src/CohEngine.Core/`.
+Severities live in two `.editorconfig` files: the root file and one in `tests/`.
 `AnalyzerProjectTests` holds the Sonar list in the root file to 348 warnings and fails when a nested file changes a Sonar rule.
 
 ## Conventions
@@ -163,39 +163,46 @@ CodeQL ignores `paths-ignore` for a language analysed with a build, so `scripts/
 
 ## Suppressions
 
-A finding is fixed in code.
-The repository holds exactly one suppression of a finding, and no other is added.
+Nothing is suppressed. A finding is fixed in code.
+Every way of hiding a finding counts as a suppression:
 
-- `S1244` on `src/CohEngine.Core/Maths/Exact.cs`: the one exact float comparison, `Exact.Same`, whose callers are listed under [Float comparison](#float-comparison).
-  The local build carries it as `dotnet_diagnostic.S1244.severity = none` under `[src/CohEngine.Core/Maths/Exact.cs]` in the root `.editorconfig`.
-  The server carries it as the `sonar.issue.ignore.multicriteria` entry `e1` in `.github/workflows/sonar.yml`; [the Sonar page](../ci/sonar.md) lists it.
-  `AnalyzerProjectTests` fails when any other Sonar entry appears outside the profile list, or when a nested `.editorconfig` changes a Sonar rule.
-- In source: no `#pragma warning disable`, `[SuppressMessage]` or `[UnconditionalSuppressMessage]` in `src/` or `tests/`.
-  No analyzer reports one: review only.
+- `#pragma warning disable`, `[SuppressMessage]` or `[UnconditionalSuppressMessage]` in `src/` or `tests/`; no analyzer reports one: review only.
+- A rule switched off for a folder or a file in an `.editorconfig`, or its severity lowered there.
+- A code-scanning alert dismissed on the Security tab.
+- A Sonar issue ignored or accepted on the server.
 
-### Rule configuration
+Two enforced rules can conflict at one site, such as a conditional-expression rule and the no-nested-ternary rule `S3358`.
+The code is then restructured, by extracting a method or writing a switch expression, until both pass.
+Neither rule is dropped or weakened.
 
-These entries turn a rule off for a reason recorded beside it, for all code or for a folder.
-They are configuration, not suppressions of a finding, and a new one needs its reason written beside it: review only.
+### The one exception
+
+Exact floating-point equality in `src/CohEngine.Core/Maths/Exact.cs`.
+`Exact.Same` compares two doubles with IEEE-754 equality, as the Mids arithmetic does: NaN equals nothing, not even NaN, and 0.0 equals -0.0.
+The engine's results must match the Mids reference dumps, so the callers listed under [Float comparison](#float-comparison) need that exact test, and no tolerance can replace it.
+`ExactTests.Same_matches_pythons_equality` in `tests/CohEngine.Core.Tests/Maths/ExactTests.cs` pins its result for equal values, neighbouring values, both zeros, NaN and the infinities.
+
+The exception is carried in three places, for the same line:
+
+- `S1244`: `dotnet_diagnostic.S1244.severity = none` under `[src/CohEngine.Core/Maths/Exact.cs]` in the root `.editorconfig`.
+- The same rule on the server: the `sonar.issue.ignore.multicriteria` entry `e1` in `.github/workflows/sonar.yml`; [the Sonar page](../ci/sonar.md) lists it.
+- `cs/equality-on-floats`: code-scanning alert 356, dismissed.
+
+`AnalyzerProjectTests` fails when any other Sonar entry appears outside the profile list, or when a nested `.editorconfig` changes a Sonar rule.
+
+### Configuration still to be removed
+
+These entries switch rules off and are not yet removed; each is later work, and no entry is added to them.
 
 | Rule | Scope | Reason recorded in the file |
 | --- | --- | --- |
 | `SA1633`, `SA0001`, `SA1600` | All C# | File headers and XML documentation are off before v1.0, to be re-evaluated then |
 | `SA1309`, `SA1101`, `IDE0290`, `IDE0046` | All C# | House conventions: no `this.`, explicit constructors, and no ternary that would nest |
-| `MA0051` | `src/CohEngine.Core/` `Chain`, `Damage`, `Names`, `Pets`, `Statistics` | Method length, for ported functions kept at their original length |
-| `IDE0010`, `IDE0045`, `IDE0046`, `IDE0066`, `IDE0072`, `IDE0075`, `IDE0078`, `IDE0083`, `MA0051` | `src/CohEngine.Core/Totals/`, `Enhancement/AspectRouting*.cs` | Branch and switch rewrites, for arithmetic kept in its ported order |
-| `CA1707`, `SA1202` | `tests/` | `Snake_case` test names; helper order in test classes |
+| `CA1707` | `tests/` | `Snake_case` test names; removing it means renaming the test methods |
+| The 19 `dotnet_naming_rule.*.severity = suggestion` lines (`IDE1006`) | All C# | Not recorded. At `suggestion` the build does not report them. Two contradict the house rule of camelCase private fields with no prefix: `s_camelCase`, which `SA1308` refuses, and `_camelCase`, which `SA1309` reports but which is off at the root. So removing them means deleting those two and raising the rest to `warning` |
 | Sonar rules outside the profile | All C# | Set to `none`, so the local build runs exactly the server's profile |
 
-### Dismissed CodeQL alerts
-
-CodeQL has no file-level exclusion here; an alert that cannot be fixed without changing ported behaviour is dismissed on the Security tab with a written reason.
-Six are dismissed as "won't fix". A new dismissal needs its reason recorded on the alert: review only.
-
-| Alert | Rule | Location | Reason |
-| --- | --- | --- | --- |
-| 356 | `cs/equality-on-floats` | `src/CohEngine.Core/Maths/Exact.cs:16` | The one exact float comparison, the same line as the `S1244` entry |
-| 188 | `cs/complex-condition` | `src/CohEngine.Core/Assembly/CrossPowerPass.cs:169` | The condition keeps the ported branch order |
-| 216 | `cs/linq/missed-where` | `src/CohEngine.Core/Totals/ActorTotalsCalculator.cs:101` | The loop calls `Mag` for every Fly effect, and `Mag` can throw for an unported expression; `Any` would stop at the first match and change which effects are evaluated |
-| 189 | `cs/complex-condition` | `src/CohEngine.Core/Enhancement/SlotValue.cs:84` | The long condition keeps the ported branch order |
-| 190, 191 | `cs/simplifiable-boolean-expression` | `src/CohEngine.Core/Enhancement/SlotValue.cs:84-85` | `!(mag <= 0.0)` and `!(mag >= 0.0)` are true for NaN, which `mag > 0.0` and `mag < 0.0` are not |
+The `S9999-*` entries in the Sonar block are not on this list.
+They are SonarAnalyzer's utility analyzers, which write data files for the SonarQube scanner: log, file metadata, metrics, symbol references, telemetry, test-method declarations and token types.
+`S9999-warning` writes the scanner's analysis-warnings file when the Roslyn version is older than Sonar supports.
+None of them reports a diagnostic, so switching them off hides no finding.

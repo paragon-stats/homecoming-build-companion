@@ -16,49 +16,6 @@ public sealed class MbdWriterTests
 
     private static readonly LevelSchedule Schedule = Fixtures.Store.Levels;
 
-    private static BuildSpec Spec(IReadOnlyList<PickSpec> picks, IReadOnlyList<PickSpec>? inherents = null)
-    {
-        return new BuildSpec
-        {
-            ClassName = "Class_Tanker",
-            Origin = "Science",
-            Alignment = "Hero",
-            Name = "test",
-            Comment = string.Empty,
-            PowerSets = ["Tanker_Defense.Willpower", "Tanker_Melee.Super_Strength", string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty],
-            Picks = picks,
-            Inherents = inherents ?? [],
-        };
-    }
-
-    // 24 picks on the schedule's own levels, the first from the primary set; `added` maps a pick position to its added slots, `overrides` replaces a pick.
-    private static List<PickSpec> Full(Dictionary<int, int>? added = null, params (int Index, PickSpec Pick)[] overrides)
-    {
-        List<PickSpec> picks =
-        [
-            .. PickLevels.Select((level, index) => TankerSpec.Pick(
-                index == 0 ? "Tanker_Defense.Willpower.P0" : string.Create(CultureInfo.InvariantCulture, $"Tanker_Melee.Super_Strength.P{index}"),
-                level,
-                [.. Enumerable.Repeat("Crafted_Accuracy", 1 + (added?.GetValueOrDefault(index) ?? 0))])),
-        ];
-        foreach ((int index, PickSpec pick) in overrides)
-        {
-            picks[index] = pick;
-        }
-
-        return picks;
-    }
-
-    private static MbdBuild Written(BuildSpec spec)
-    {
-        return Mbd.ParseMbd(Mbd.WriteMbd(spec, Schedule, Database));
-    }
-
-    private static string Message(BuildSpec spec)
-    {
-        return Assert.Throws<InvalidDataException>(() => Mbd.WriteMbd(spec, Schedule, Database)).Message;
-    }
-
     [Fact]
     public void Picks_are_written_in_schedule_order_whatever_order_the_spec_lists_them()
     {
@@ -468,27 +425,6 @@ public sealed class MbdWriterTests
         Assert.Equal(8, Mbd.PowersetsArity([.. document.PowerSets]));
     }
 
-    private static MbdDocument TankerDocument()
-    {
-        return Mbd.WriteMbd(Spec(Full(new Dictionary<int, int> { [0] = 1 })), Schedule, Database);
-    }
-
-    private static string CheckMessage(MbdDocument document)
-    {
-        return Assert.Throws<InvalidDataException>(() => Mbd.CheckMbdInvariants(document, Database)).Message;
-    }
-
-    // Added slots placed by `lastLevel` in each early pick Mids loaded as `kind` with one of `effects`.
-    private static Dictionary<string, int> EarlySlots(string kind, string[] effects, int lastLevel)
-    {
-        BuildFixture dump = Fixtures.Store.Build("wpss_tanker_leadership");
-        Dictionary<int, IReadOnlyList<SlotRef>> slots = dump.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots);
-        return dump.Powers
-            .Take(24)
-            .Where(power => power.PickLevel + 1 <= lastLevel && string.Equals(power.PowerType, kind, StringComparison.Ordinal) && power.Effects.Any(effect => effects.Contains(effect.EffectType, StringComparer.Ordinal)))
-            .ToDictionary(power => power.FullName, power => slots[power.BuildIndex].Skip(1).Count(slot => slot.Level + 1 <= lastLevel), StringComparer.Ordinal);
-    }
-
     [Fact]
     public void Serialize_writes_two_space_indent_lf_and_a_final_newline_without_a_bom()
     {
@@ -545,5 +481,69 @@ public sealed class MbdWriterTests
 
         const string Escaped = "\"Name\": \"\\u00e9\\n\\t\\b\\f\\r\\\"\\\\\\u007f\\u0001\\ud83d\\ude00<>&'+\\\\u00AB\",";
         Assert.Contains(Escaped, text, StringComparison.Ordinal);
+    }
+
+    private static BuildSpec Spec(IReadOnlyList<PickSpec> picks, IReadOnlyList<PickSpec>? inherents = null)
+    {
+        return new BuildSpec
+        {
+            ClassName = "Class_Tanker",
+            Origin = "Science",
+            Alignment = "Hero",
+            Name = "test",
+            Comment = string.Empty,
+            PowerSets = ["Tanker_Defense.Willpower", "Tanker_Melee.Super_Strength", string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty],
+            Picks = picks,
+            Inherents = inherents ?? [],
+        };
+    }
+
+    // 24 picks on the schedule's own levels, the first from the primary set; `added` maps a pick position to its added slots, `overrides` replaces a pick.
+    private static List<PickSpec> Full(Dictionary<int, int>? added = null, params (int Index, PickSpec Pick)[] overrides)
+    {
+        List<PickSpec> picks =
+        [
+            .. PickLevels.Select((level, index) => TankerSpec.Pick(
+                index == 0 ? "Tanker_Defense.Willpower.P0" : string.Create(CultureInfo.InvariantCulture, $"Tanker_Melee.Super_Strength.P{index}"),
+                level,
+                [.. Enumerable.Repeat("Crafted_Accuracy", 1 + (added?.GetValueOrDefault(index) ?? 0))])),
+        ];
+        foreach ((int index, PickSpec pick) in overrides)
+        {
+            picks[index] = pick;
+        }
+
+        return picks;
+    }
+
+    private static MbdBuild Written(BuildSpec spec)
+    {
+        return Mbd.ParseMbd(Mbd.WriteMbd(spec, Schedule, Database));
+    }
+
+    private static string Message(BuildSpec spec)
+    {
+        return Assert.Throws<InvalidDataException>(() => Mbd.WriteMbd(spec, Schedule, Database)).Message;
+    }
+
+    private static MbdDocument TankerDocument()
+    {
+        return Mbd.WriteMbd(Spec(Full(new Dictionary<int, int> { [0] = 1 })), Schedule, Database);
+    }
+
+    private static string CheckMessage(MbdDocument document)
+    {
+        return Assert.Throws<InvalidDataException>(() => Mbd.CheckMbdInvariants(document, Database)).Message;
+    }
+
+    // Added slots placed by `lastLevel` in each early pick Mids loaded as `kind` with one of `effects`.
+    private static Dictionary<string, int> EarlySlots(string kind, string[] effects, int lastLevel)
+    {
+        BuildFixture dump = Fixtures.Store.Build("wpss_tanker_leadership");
+        Dictionary<int, IReadOnlyList<SlotRef>> slots = dump.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots);
+        return dump.Powers
+            .Take(24)
+            .Where(power => power.PickLevel + 1 <= lastLevel && string.Equals(power.PowerType, kind, StringComparison.Ordinal) && power.Effects.Any(effect => effects.Contains(effect.EffectType, StringComparer.Ordinal)))
+            .ToDictionary(power => power.FullName, power => slots[power.BuildIndex].Skip(1).Count(slot => slot.Level + 1 <= lastLevel), StringComparer.Ordinal);
     }
 }

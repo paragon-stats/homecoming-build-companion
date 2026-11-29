@@ -24,26 +24,6 @@ public sealed class SlottingTests
 
     private static SetBonusDb SetDb => Fixtures.Store.SetBonuses;
 
-    private static IReadOnlyList<Diagnostic> Check(Power[] powers, params (int BuildIndex, SlotRef[] Slots)[] slots)
-    {
-        return [.. Raw(powers, slots).Where(diagnostic => !string.Equals(diagnostic.RuleId, "P-POWER-002", StringComparison.Ordinal))];
-    }
-
-    private static IReadOnlyList<Diagnostic> Raw(Power[] powers, params (int BuildIndex, SlotRef[] Slots)[] slots)
-    {
-        return SlottingRunner.Check(powers, RegistryMake.Slots(slots), EnhLeg, SetDb, Fixtures.Store.EnhancementEffects, Fixtures.Store.Maths);
-    }
-
-    private static IReadOnlyList<Diagnostic> CheckOne(Power power, params SlotRef[] slots)
-    {
-        return Check([power], (power.BuildIndex, slots));
-    }
-
-    private static Power Hasten()
-    {
-        return RegistryMake.Power(0, "Pool.Speed.Hasten");
-    }
-
     [Fact]
     public void A_build_without_hasten_is_p_power_002_info()
     {
@@ -85,36 +65,6 @@ public sealed class SlottingTests
     public void A_build_with_siphon_speed_and_no_hasten_is_clean()
     {
         Assert.Empty(Raw([RegistryMake.Power(0, "Defender_Buff.Kinetics.Siphon_Speed")], (0, [])));
-    }
-
-    private static SlotRef[] Copies(int enh, int count, int relativeLevel = 4)
-    {
-        return [.. Enumerable.Repeat(RegistryMake.Slot(enh) with { RelativeLevel = relativeLevel }, count)];
-    }
-
-    private static Diagnostic[] Only(IEnumerable<Diagnostic> found, string ruleId)
-    {
-        return [.. found.Where(diagnostic => string.Equals(diagnostic.RuleId, ruleId, StringComparison.Ordinal))];
-    }
-
-    private static int[] SetNids(int nidSet)
-    {
-        return [.. SetDb.Sets[nidSet].Enhancements];
-    }
-
-    private static int[] SetNidsByUid(string uid)
-    {
-        return SetNids(SetDb.Sets.Values.Single(set => string.Equals(set.Uid, uid, StringComparison.Ordinal)).Nid);
-    }
-
-    private static SlotRef[] Pieces(params int[] nids)
-    {
-        return [.. nids.Select(nid => RegistryMake.Slot(nid))];
-    }
-
-    private static Power ForSetType(int index, string name, int setType)
-    {
-        return RegistryMake.Power(index, name, setTypes: [setType]);
     }
 
     [Fact]
@@ -226,17 +176,6 @@ public sealed class SlottingTests
         Assert.Equal(["P-POWER-002"], found.Select(diagnostic => diagnostic.RuleId), StringComparer.Ordinal);
     }
 
-    private static int GamblerPiece(bool special)
-    {
-        EnhancementSetDef gambler = SetDb.Sets.Values.Single(set => string.Equals(set.Uid, "Luck_of_the_Gambler", StringComparison.Ordinal));
-        return gambler.Enhancements.First(nid => SetSlotting.PieceGrantsSpecial(gambler, nid) == special);
-    }
-
-    private static Power Gambler(int index)
-    {
-        return ForSetType(index, "Defense.Combat_Training_Defensive", RegistryMake.SetType(GamblerPiece(special: true)));
-    }
-
     [Fact]
     public void A_lone_gambler_recharge_piece_is_p_set_002_when_a_slot_is_reclaimable()
     {
@@ -267,11 +206,6 @@ public sealed class SlottingTests
         Assert.Empty(Only(found, "P-SET-002"));
     }
 
-    private static Power Tough(int index = 0)
-    {
-        return RegistryMake.Power(index, "Resistance.Tough", setTypes: [8]) with { PowerType = "Toggle" };
-    }
-
     [Fact]
     public void Tough_with_one_resist_damage_io_and_no_resistance_uniques_is_p_io_002()
     {
@@ -279,13 +213,6 @@ public sealed class SlottingTests
 
         Assert.Equal("P-IO-002", found.RuleId);
         Assert.Contains("no Steadfast Protection: Resistance/+Def 3% or Gladiator's Armor: TP Protection +3% Def (All) or Unbreakable Guard: +Max HP or Aegis: Psionic/Status Resistance or Impervium Armor: Psionic Resistance;", found.Message, StringComparison.Ordinal);
-    }
-
-    private static IReadOnlyList<Diagnostic> ToughWithUniquesElsewhere(params string[] uids)
-    {
-        Power mule = RegistryMake.Power(1, "Armor.Other", setTypes: [8]);
-
-        return Check([Tough(), mule], (0, [RegistryMake.Slot(ResistDamageIo)]), (1, Pieces([.. uids.Select(RegistryMake.Nid)])));
     }
 
     [Fact]
@@ -336,11 +263,6 @@ public sealed class SlottingTests
     public void A_build_without_health_is_not_told_about_the_survivability_uniques()
     {
         Assert.Empty(Check([RegistryMake.Power(0, "Inherent.Fitness.Stamina")], (0, [])));
-    }
-
-    private static Power Auto(int level, int pickLevel, params int[] classes)
-    {
-        return RegistryMake.Power(0, "Pool.Auto", enhancements: classes) with { PowerType = "Auto_", Level = level, PickLevel = pickLevel };
     }
 
     [Fact]
@@ -435,5 +357,83 @@ public sealed class SlottingTests
 
         Assert.All(RuleRegistry.Slotting, rule => Assert.Contains(rule.Id, text, StringComparison.Ordinal));
         Assert.Equal(["P-ED-001", "P-ED-002", "P-SET-002", "P-IO-002", "P-IO-003", "P-POWER-001", "P-POWER-002", "P-SET-003"], RuleRegistry.Slotting.Select(rule => rule.Id), StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyList<Diagnostic> Check(Power[] powers, params (int BuildIndex, SlotRef[] Slots)[] slots)
+    {
+        return [.. Raw(powers, slots).Where(diagnostic => !string.Equals(diagnostic.RuleId, "P-POWER-002", StringComparison.Ordinal))];
+    }
+
+    private static IReadOnlyList<Diagnostic> Raw(Power[] powers, params (int BuildIndex, SlotRef[] Slots)[] slots)
+    {
+        return SlottingRunner.Check(powers, RegistryMake.Slots(slots), EnhLeg, SetDb, Fixtures.Store.EnhancementEffects, Fixtures.Store.Maths);
+    }
+
+    private static IReadOnlyList<Diagnostic> CheckOne(Power power, params SlotRef[] slots)
+    {
+        return Check([power], (power.BuildIndex, slots));
+    }
+
+    private static Power Hasten()
+    {
+        return RegistryMake.Power(0, "Pool.Speed.Hasten");
+    }
+
+    private static SlotRef[] Copies(int enh, int count, int relativeLevel = 4)
+    {
+        return [.. Enumerable.Repeat(RegistryMake.Slot(enh) with { RelativeLevel = relativeLevel }, count)];
+    }
+
+    private static Diagnostic[] Only(IEnumerable<Diagnostic> found, string ruleId)
+    {
+        return [.. found.Where(diagnostic => string.Equals(diagnostic.RuleId, ruleId, StringComparison.Ordinal))];
+    }
+
+    private static int[] SetNids(int nidSet)
+    {
+        return [.. SetDb.Sets[nidSet].Enhancements];
+    }
+
+    private static int[] SetNidsByUid(string uid)
+    {
+        return SetNids(SetDb.Sets.Values.Single(set => string.Equals(set.Uid, uid, StringComparison.Ordinal)).Nid);
+    }
+
+    private static SlotRef[] Pieces(params int[] nids)
+    {
+        return [.. nids.Select(nid => RegistryMake.Slot(nid))];
+    }
+
+    private static Power ForSetType(int index, string name, int setType)
+    {
+        return RegistryMake.Power(index, name, setTypes: [setType]);
+    }
+
+    private static int GamblerPiece(bool special)
+    {
+        EnhancementSetDef gambler = SetDb.Sets.Values.Single(set => string.Equals(set.Uid, "Luck_of_the_Gambler", StringComparison.Ordinal));
+        return gambler.Enhancements.First(nid => SetSlotting.PieceGrantsSpecial(gambler, nid) == special);
+    }
+
+    private static Power Gambler(int index)
+    {
+        return ForSetType(index, "Defense.Combat_Training_Defensive", RegistryMake.SetType(GamblerPiece(special: true)));
+    }
+
+    private static Power Tough(int index = 0)
+    {
+        return RegistryMake.Power(index, "Resistance.Tough", setTypes: [8]) with { PowerType = "Toggle" };
+    }
+
+    private static IReadOnlyList<Diagnostic> ToughWithUniquesElsewhere(params string[] uids)
+    {
+        Power mule = RegistryMake.Power(1, "Armor.Other", setTypes: [8]);
+
+        return Check([Tough(), mule], (0, [RegistryMake.Slot(ResistDamageIo)]), (1, Pieces([.. uids.Select(RegistryMake.Nid)])));
+    }
+
+    private static Power Auto(int level, int pickLevel, params int[] classes)
+    {
+        return RegistryMake.Power(0, "Pool.Auto", enhancements: classes) with { PowerType = "Auto_", Level = level, PickLevel = pickLevel };
     }
 }

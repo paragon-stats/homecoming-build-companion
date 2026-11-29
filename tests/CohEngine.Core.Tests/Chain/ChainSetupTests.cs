@@ -18,44 +18,6 @@ public sealed class ChainSetupTests
     private static readonly string Build = Path.Join(Fixtures.Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
     private static readonly string AttribModDirectory = Path.Join(Fixtures.Store.Root, "attribmod");
 
-    private static ChainRequest Request(string? build = null, string? clicksOff = null, string? midsDb = null, string move = "run", double? standoff = null, string? mids = null)
-    {
-        return new ChainRequest
-        {
-            BuildDir = build ?? Build,
-            MidsDir = mids ?? Fixtures.Store.MidsDirectory,
-            ClicksOffDir = clicksOff,
-            MidsDb = midsDb,
-            Move = move,
-            StandoffFt = standoff,
-            RepoRoot = Fixtures.Store.RepositoryRoot,
-        };
-    }
-
-    private static string Error(ChainRequest request, ChainHooks? hooks = null)
-    {
-        return Assert.Throws<EngineException>(() => ChainReport.BuildChainSetup(request, hooks)).Message;
-    }
-
-    private static (IReadOnlyList<ChainAttack> Attacks, IReadOnlyList<(string Name, string Reason)> Skipped) Mortar(AttackProfile profile)
-    {
-        ChainAttack mortar = new() { FullName = AcidMortar, Damage = 0.0, CastTime = 1.0, RechargeTime = 60.0, EndCost = 5.0, Profile = profile with { Role = Role.Patch } };
-        return ([mortar, ChainFactory.Attack("Other")], []);
-    }
-
-    private static ChainHooks Forced(string name, Role role, Func<IReadOnlyList<ChainAttack>, string, AttribMods, ArchetypeDb, IReadOnlyList<PetSummon>>? pets = null)
-    {
-        return new ChainHooks
-        {
-            Classify = (power, range, resolve) =>
-            {
-                AttackProfile profile = AttackProfiles.Classify(power, range, resolve);
-                return string.Equals(profile.FullName, name, StringComparison.Ordinal) ? profile with { Role = role } : profile;
-            },
-            BuildPets = pets,
-        };
-    }
-
     [Fact]
     public void The_chain_rules_are_registered_in_order()
     {
@@ -277,5 +239,43 @@ public sealed class ChainSetupTests
         ChainSetup setup = ChainReport.BuildChainSetup(Request(midsDb: AttribModDirectory), hooks);
 
         Assert.True(setup.Context.Attacks.Single(attack => string.Equals(attack.FullName, AcidMortar, StringComparison.Ordinal)).TargetResDebuff > 0.0);
+    }
+
+    private static ChainRequest Request(string? build = null, string? clicksOff = null, string? midsDb = null, string move = "run", double? standoff = null, string? mids = null)
+    {
+        return new ChainRequest
+        {
+            BuildDir = build ?? Build,
+            MidsDir = mids ?? Fixtures.Store.MidsDirectory,
+            ClicksOffDir = clicksOff,
+            MidsDb = midsDb,
+            Move = move,
+            StandoffFt = standoff,
+            RepoRoot = Fixtures.Store.RepositoryRoot,
+        };
+    }
+
+    private static string Error(ChainRequest request, ChainHooks? hooks = null)
+    {
+        return Assert.Throws<EngineException>(() => ChainReport.BuildChainSetup(request, hooks)).Message;
+    }
+
+    private static (IReadOnlyList<ChainAttack> Attacks, IReadOnlyList<(string Name, string Reason)> Skipped) Mortar(AttackProfile profile)
+    {
+        ChainAttack mortar = new() { FullName = AcidMortar, Damage = 0.0, CastTime = 1.0, RechargeTime = 60.0, EndCost = 5.0, Profile = profile with { Role = Role.Patch } };
+        return ([mortar, ChainFactory.Attack("Other")], []);
+    }
+
+    private static ChainHooks Forced(string name, Role role, Func<IReadOnlyList<ChainAttack>, string, AttribMods, ArchetypeDb, IReadOnlyList<PetSummon>>? pets = null)
+    {
+        return new ChainHooks
+        {
+            Classify = (power, range, resolve) =>
+            {
+                AttackProfile profile = AttackProfiles.Classify(power, range, resolve);
+                return string.Equals(profile.FullName, name, StringComparison.Ordinal) ? profile with { Role = role } : profile;
+            },
+            BuildPets = pets,
+        };
     }
 }

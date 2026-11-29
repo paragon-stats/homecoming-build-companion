@@ -10,11 +10,11 @@ namespace CohEngine.Cli.Tests.Ask;
 /// <summary><c>ask</c> end to end against canned provider replies; no network and no live model.</summary>
 public sealed class AskCommandTests : IDisposable
 {
-    private const string Answer = "The build is a Scrapper and every metric was computed.";
-    private const string Question = "Which class is this build?";
-
     // No test sets this variable, so the machine's ANTHROPIC_BASE_URL cannot reach these runs.
     internal const string UnsetBaseUrlVariable = "COH_ASK_TEST_BASE_URL_UNSET";
+
+    private const string Answer = "The build is a Scrapper and every metric was computed.";
+    private const string Question = "Which class is this build?";
 
     private const string TestKey = "sk-test-secret-value";
 
@@ -27,34 +27,6 @@ public sealed class AskCommandTests : IDisposable
     public void Dispose()
     {
         Directory.Delete(scratch, recursive: true);
-    }
-
-    private static string Fixture(string name)
-    {
-        return File.ReadAllText(Path.Join(Store.Root, "ai", "ask", name));
-    }
-
-    private static string AiFixture(string name)
-    {
-        return File.ReadAllText(Path.Join(Store.Root, "ai", "anthropic", name));
-    }
-
-    private static async Task<(int Exit, string Output, string Error)> RunAsync(HttpMessageHandler handler, IMbdBuildSource? source, params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int exit = await AskCommand.RunAsync(args, output, error, source, handler, UnsetBaseUrlVariable, TestContext.Current.CancellationToken).ConfigureAwait(false);
-        return (exit, output.ToString(), error.ToString());
-    }
-
-    private static string[] Args(string provider, string keyVariable, string build, string extra = "--model=test-model")
-    {
-        return [Question, "--provider", provider, "--build", build, "--api-key-env", keyVariable, extra];
-    }
-
-    private static void WithKey(string variable, string? value)
-    {
-        Environment.SetEnvironmentVariable(variable, value);
     }
 
     [Fact]
@@ -234,5 +206,33 @@ public sealed class AskCommandTests : IDisposable
         Assert.Equal((2, string.Empty), (exit, output));
         Assert.StartsWith("usage: coh-engine ask", error, StringComparison.Ordinal);
         Assert.Contains("coh-engine ask: error: " + problem, error, StringComparison.Ordinal);
+    }
+
+    private static string Fixture(string name)
+    {
+        return File.ReadAllText(Path.Join(Store.Root, "ai", "ask", name));
+    }
+
+    private static string AiFixture(string name)
+    {
+        return File.ReadAllText(Path.Join(Store.Root, "ai", "anthropic", name));
+    }
+
+    private static async Task<(int Exit, string Output, string Error)> RunAsync(HttpMessageHandler handler, IMbdBuildSource? source, params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exit = await AskCommand.RunAsync(args, output, error, source, handler, UnsetBaseUrlVariable, TestContext.Current.CancellationToken).ConfigureAwait(false);
+        return (exit, output.ToString(), error.ToString());
+    }
+
+    private static string[] Args(string provider, string keyVariable, string build, string extra = "--model=test-model")
+    {
+        return [Question, "--provider", provider, "--build", build, "--api-key-env", keyVariable, extra];
+    }
+
+    private static void WithKey(string variable, string? value)
+    {
+        Environment.SetEnvironmentVariable(variable, value);
     }
 }

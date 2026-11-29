@@ -58,38 +58,6 @@ public sealed class AttackProfilesPortTests
         { Delivery.Ranged, ["Melee Damage", "Ranged Damage"] },
     };
 
-    private static JsonElement Real(string name)
-    {
-        return CanonicalJson.LoadCanonicalPowers(Powers, [name])[name];
-    }
-
-    private static string Effect(string attrib, string aspect, string target, string? table = null, double scale = 1.0, string? extra = null)
-    {
-        string tableText = table is null ? string.Empty : $",\"table\":\"{table}\",\"scale\":{scale.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}";
-        string template = $"{{\"attribs\":[\"{attrib}\"],\"aspect\":\"{aspect}\",\"target\":\"{target}\"{tableText}{extra}}}";
-        return $"{{\"templates\":[{template}],\"child_effects\":[]}}";
-    }
-
-    private static JsonElement Inline(string effects, string type = "Click", string area = "SingleTarget", double range = 40.0, string[]? cats = null)
-    {
-        return CanonicalPowers.Parse(CanonicalPowers.Text("X.Y.Z", type, [effects], area, range, cats));
-    }
-
-    private static Role RoleOf(JsonElement power, PowerResolver? resolve = null)
-    {
-        return AttackProfiles.Classify(power, resolve: resolve).Role;
-    }
-
-    private static string ErrorOf(JsonElement power, PowerResolver? resolve = null)
-    {
-        return Assert.Throws<EngineException>(() => AttackProfiles.Classify(power, resolve: resolve)).Message;
-    }
-
-    private static PowerResolver Lookup(Dictionary<string, JsonElement> entries)
-    {
-        return name => entries.TryGetValue(name, out JsonElement value) ? value : null;
-    }
-
     [Theory]
     [MemberData(nameof(Table))]
     public void A_real_power_classifies_to_its_delivery_shape_and_role(string name, Delivery? delivery, Shape? shape, Role role)
@@ -386,5 +354,37 @@ public sealed class AttackProfilesPortTests
         string spawn = Effect("Create_Entity", "Current", "AnyAffected");
 
         Assert.Equal("TargetedAoe Patch PetSummon", $"{AttackProfiles.Classify(Inline(Effect("Fire_Dmg", "Absolute", "AnyAffected"), area: "Chain")).Shape} {RoleOf(Inline(spawn))} {RoleOf(Inline(spawn, cats: ["Pet Damage"]))}");
+    }
+
+    private static JsonElement Real(string name)
+    {
+        return CanonicalJson.LoadCanonicalPowers(Powers, [name])[name];
+    }
+
+    private static string Effect(string attrib, string aspect, string target, string? table = null, double scale = 1.0, string? extra = null)
+    {
+        string tableText = table is null ? string.Empty : $",\"table\":\"{table}\",\"scale\":{scale.ToString("R", System.Globalization.CultureInfo.InvariantCulture)}";
+        string template = $"{{\"attribs\":[\"{attrib}\"],\"aspect\":\"{aspect}\",\"target\":\"{target}\"{tableText}{extra}}}";
+        return $"{{\"templates\":[{template}],\"child_effects\":[]}}";
+    }
+
+    private static JsonElement Inline(string effects, string type = "Click", string area = "SingleTarget", double range = 40.0, string[]? cats = null)
+    {
+        return CanonicalPowers.Parse(CanonicalPowers.Text("X.Y.Z", type, [effects], area, range, cats));
+    }
+
+    private static Role RoleOf(JsonElement power, PowerResolver? resolve = null)
+    {
+        return AttackProfiles.Classify(power, resolve: resolve).Role;
+    }
+
+    private static string ErrorOf(JsonElement power, PowerResolver? resolve = null)
+    {
+        return Assert.Throws<EngineException>(() => AttackProfiles.Classify(power, resolve: resolve)).Message;
+    }
+
+    private static PowerResolver Lookup(Dictionary<string, JsonElement> entries)
+    {
+        return name => entries.TryGetValue(name, out JsonElement value) ? value : null;
     }
 }

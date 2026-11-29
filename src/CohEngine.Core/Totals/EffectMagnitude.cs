@@ -65,20 +65,7 @@ internal static class EffectMagnitude
     /// <returns>The modifier.</returns>
     public static double ModifierForEffect(Effect effect, Power power, AttribMods mods, ArchetypeDb classes, int archetypeIndex)
     {
-        int classIndex;
-        if (power.ForcedClass.Length != 0)
-        {
-            classIndex = classes.NidFromUidClass(power.ForcedClass);
-        }
-        else if (effect.AbsorbedClassNId > -1)
-        {
-            classIndex = effect.AbsorbedClassNId;
-        }
-        else
-        {
-            classIndex = archetypeIndex;
-        }
-
+        int classIndex = power.ForcedClass.Length != 0 ? classes.NidFromUidClass(power.ForcedClass) : OwnClass(effect, archetypeIndex);
         return Modifier(mods, classes.Classes, classIndex, effect.NModifierTable, MathLevelBase);
     }
 
@@ -113,5 +100,11 @@ internal static class EffectMagnitude
 
         IReadOnlyList<double> row = rows[level];
         return column > row.Count - 1 ? 0.0 : row[column];
+    }
+
+    /// <summary>The class an effect is computed for when its power forces none: the absorbed class, else the build's.</summary>
+    private static int OwnClass(Effect effect, int archetypeIndex)
+    {
+        return effect.AbsorbedClassNId > -1 ? effect.AbsorbedClassNId : archetypeIndex;
     }
 }

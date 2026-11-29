@@ -41,6 +41,50 @@ public sealed partial class SampleLayoutTests
     [GeneratedRegex("^account[0-9]+$", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AccountLabel { get; }
 
+    [Fact]
+    public void The_committed_sample_builds_follow_the_layout()
+    {
+        Assert.Empty(Problems(BuildFileFixtures.SampleFiles()));
+    }
+
+    [Fact]
+    public void Each_layout_with_up_to_three_builds_per_character_and_their_other_files_passes()
+    {
+        Assert.Empty(Problems(
+        [
+            "README.md",
+            "characters/account1/hero/main.mbd",
+            "characters/account1/hero/main.playstyle.json",
+            "characters/account1/hero/main.mids-totals.json",
+            "characters/account1/hero/pve.mbd",
+            "characters/account1/hero/pvp.mxd",
+            "reference/blaster/blapper/energy-energy-4-star.mbd",
+            "community/scrapper/general/someone-dark-shield.mbd",
+            "community/scrapper/hard-mode/someone-shield-tank.mbd",
+            "community/scrapper/exemplar/someone-low-level-task-forces.mbd",
+            "community/scrapper/pylon/someone-single-target.mbd",
+        ]));
+    }
+
+    [Fact]
+    public void A_community_folder_holds_any_number_of_builds()
+    {
+        Assert.Empty(Problems(
+        [
+            "community/scrapper/general/one-dark-shield.mbd",
+            "community/scrapper/general/two-dark-shield.mbd",
+            "community/scrapper/general/three-dark-shield.mbd",
+            "community/scrapper/general/four-dark-shield.mxd",
+        ]));
+    }
+
+    [Theory]
+    [MemberData(nameof(Breaks))]
+    public void A_break_of_the_layout_is_named(string[] paths, string problem)
+    {
+        Assert.Contains(Problems(paths), line => line.Contains(problem, StringComparison.Ordinal));
+    }
+
     /// <summary>Names every way a list of files breaks the layout.</summary>
     /// <param name="paths">The files, relative to <c>samples/builds</c> with forward slashes.</param>
     /// <returns>One line per problem; empty when the layout holds.</returns>
@@ -97,49 +141,5 @@ public sealed partial class SampleLayoutTests
             "community" => parts.Length == 4,
             _ => false,
         };
-    }
-
-    [Fact]
-    public void The_committed_sample_builds_follow_the_layout()
-    {
-        Assert.Empty(Problems(BuildFileFixtures.SampleFiles()));
-    }
-
-    [Fact]
-    public void Each_layout_with_up_to_three_builds_per_character_and_their_other_files_passes()
-    {
-        Assert.Empty(Problems(
-        [
-            "README.md",
-            "characters/account1/hero/main.mbd",
-            "characters/account1/hero/main.playstyle.json",
-            "characters/account1/hero/main.mids-totals.json",
-            "characters/account1/hero/pve.mbd",
-            "characters/account1/hero/pvp.mxd",
-            "reference/blaster/blapper/energy-energy-4-star.mbd",
-            "community/scrapper/general/someone-dark-shield.mbd",
-            "community/scrapper/hard-mode/someone-shield-tank.mbd",
-            "community/scrapper/exemplar/someone-low-level-task-forces.mbd",
-            "community/scrapper/pylon/someone-single-target.mbd",
-        ]));
-    }
-
-    [Fact]
-    public void A_community_folder_holds_any_number_of_builds()
-    {
-        Assert.Empty(Problems(
-        [
-            "community/scrapper/general/one-dark-shield.mbd",
-            "community/scrapper/general/two-dark-shield.mbd",
-            "community/scrapper/general/three-dark-shield.mbd",
-            "community/scrapper/general/four-dark-shield.mxd",
-        ]));
-    }
-
-    [Theory]
-    [MemberData(nameof(Breaks))]
-    public void A_break_of_the_layout_is_named(string[] paths, string problem)
-    {
-        Assert.Contains(Problems(paths), line => line.Contains(problem, StringComparison.Ordinal));
     }
 }

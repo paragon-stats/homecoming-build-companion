@@ -17,14 +17,6 @@ public sealed partial class ScoreCommandTests
     [GeneratedRegex("(?:case \\[|args is \\[)\"(?<name>[a-z][a-z-]*)\"", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex DispatchedCommand { get; }
 
-    private static (int Code, string Output, string Error) Run(params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int code = CliRunner.Run(args, output, error);
-        return (code, output.ToString(), error.ToString());
-    }
-
     [Fact]
     public void Score_prints_the_metrics_the_scoring_pipeline_computes()
     {
@@ -121,5 +113,13 @@ public sealed partial class ScoreCommandTests
 
         // A command is listed when it opens an alternative of the usage line: after "[" or "| ", before a space or "]".
         Assert.All(commands, command => Assert.Matches(new Regex($@"(?:\[|\| ){Regex.Escape(command)}(?=[ \]])", RegexOptions.None, TimeSpan.FromSeconds(1)), help));
+    }
+
+    private static (int Code, string Output, string Error) Run(params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int code = CliRunner.Run(args, output, error);
+        return (code, output.ToString(), error.ToString());
     }
 }

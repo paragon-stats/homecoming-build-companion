@@ -58,6 +58,15 @@ internal static class CrossPowerPass
             entry => new AssembledEffects(PowerAssembler.Reindex(entry.Value.Effects.Select(effect => effect with { Probability = Chance.Probability(effect, mods) })), entry.Value.Power.IgnoreEnh));
     }
 
+    /// <summary>Whether a source effect stays out of the target: an excluded kind, not from a global boost, or an absorbed grant.</summary>
+    /// <param name="effect">The source effect.</param>
+    /// <param name="source">The source power.</param>
+    /// <returns>Whether the effect is skipped.</returns>
+    internal static bool Skipped(Effect effect, AssemblyPower source)
+    {
+        return ExcludedKind(effect) || !FromGlobalBoost(effect, source) || AbsorbedGrant(effect);
+    }
+
     /// <summary>
     /// The database powers, then the build's own, since an effect absorbed from a build power points at it; a
     /// database record wins a shared index, and the order is the one Python's ChainMap iterates.
@@ -164,13 +173,23 @@ internal static class CrossPowerPass
         }
     }
 
-    private static bool Skipped(Effect effect, AssemblyPower source)
+    /// <summary>A GrantPower effect the source itself absorbed.</summary>
+    private static bool AbsorbedGrant(Effect effect)
     {
-        return string.Equals(effect.EffectClass, "Ignored", StringComparison.Ordinal)
-            || effect.EffectType is "Enhancement" or "DamageBuff"
-            || effect.IgnoreEd
-            || (!string.Equals(source.PowerType, "GlobalBoost", StringComparison.Ordinal) && !(effect.AbsorbedEffect && string.Equals(effect.AbsorbedPowerType, "GlobalBoost", StringComparison.Ordinal)))
-            || (string.Equals(effect.EffectType, "GrantPower", StringComparison.Ordinal) && effect.AbsorbedEffect);
+        return string.Equals(effect.EffectType, "GrantPower", StringComparison.Ordinal) && effect.AbsorbedEffect;
+    }
+
+    /// <summary>An ignored-class effect, an enhancement or damage buff, or one that ignores ED, never crosses.</summary>
+    private static bool ExcludedKind(Effect effect)
+    {
+        return string.Equals(effect.EffectClass, "Ignored", StringComparison.Ordinal) || effect.EffectType is "Enhancement" or "DamageBuff" || effect.IgnoreEd;
+    }
+
+    /// <summary>The source is a global boost, or the effect was absorbed from one.</summary>
+    private static bool FromGlobalBoost(Effect effect, AssemblyPower source)
+    {
+        return string.Equals(source.PowerType, "GlobalBoost", StringComparison.Ordinal)
+            || (effect.AbsorbedEffect && string.Equals(effect.AbsorbedPowerType, "GlobalBoost", StringComparison.Ordinal));
     }
 
     /// <summary>Enters the absorbed effects' chance ids in <paramref name="mods"/>, then scales each by the probability of its grant.</summary>

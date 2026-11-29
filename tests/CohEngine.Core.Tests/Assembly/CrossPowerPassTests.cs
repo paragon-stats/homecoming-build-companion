@@ -104,6 +104,41 @@ public sealed class CrossPowerPassTests
         Assert.Equal(0, output[0][1].Ticks);
     }
 
+    [Fact]
+    public void Skip_test_keeps_its_result_for_every_combination_of_its_inputs()
+    {
+        HashSet<(string, string, bool, bool, string, string)> crossing =
+        [
+            ("Primary", "GrantPower", false, false, "GlobalBoost", "GlobalBoost"),
+            ("Primary", "GrantPower", false, false, "Toggle", "GlobalBoost"),
+            ("Primary", "Recovery", false, false, "GlobalBoost", "GlobalBoost"),
+            ("Primary", "Recovery", false, false, "Toggle", "GlobalBoost"),
+            ("Primary", "Recovery", false, true, "GlobalBoost", "GlobalBoost"),
+            ("Primary", "Recovery", false, true, "Toggle", "GlobalBoost"),
+            ("Primary", "Recovery", false, true, "GlobalBoost", "Toggle"),
+        ];
+        string[] classes = ["Ignored", "Primary"];
+        string[] types = ["Enhancement", "DamageBuff", "GrantPower", "Recovery"];
+        bool[] flags = [false, true];
+        string[] powerTypes = ["GlobalBoost", "Toggle"];
+        IEnumerable<(string, string, bool, bool, string, string)> combinations =
+            from effectClass in classes
+            from effectType in types
+            from ignoreEd in flags
+            from absorbed in flags
+            from absorbedPowerType in powerTypes
+            from sourcePowerType in powerTypes
+            select (effectClass, effectType, ignoreEd, absorbed, absorbedPowerType, sourcePowerType);
+        List<(string, string, bool, bool, string, string)> cases = [.. combinations];
+
+        Assert.Equal(128, cases.Count);
+        Assert.All(cases, row =>
+        {
+            Effect effect = Base with { EffectClass = row.Item1, EffectType = row.Item2, IgnoreEd = row.Item3, AbsorbedEffect = row.Item4, AbsorbedPowerType = row.Item5 };
+            Assert.Equal(!crossing.Contains(row), CrossPowerPass.Skipped(effect, Power([], powerType: row.Item6)));
+        });
+    }
+
     [Theory]
     [MemberData(nameof(TargetsThatTakeNothing))]
     public void Targets_that_take_nothing(int[] enhancements, string powerSetType)

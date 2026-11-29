@@ -15,20 +15,6 @@ public sealed class ValidateExpectTests
 
     private static string BuildDirectory => Path.Join(Store.MidsDirectory, "builds", Clean);
 
-    private static (int Code, string Output, string Error) Run(params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int code = CliRunner.Run(args, output, error);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
-    }
-
-    private static string Metric(string name)
-    {
-        ComputedBuild build = DumpScoring.Compute(BuildDirectory, Store.MidsDirectory);
-        return build.Metrics.Single(metric => string.Equals(metric.Name, name, StringComparison.Ordinal)).Value.ToPython();
-    }
-
     [Fact]
     public void A_claim_that_holds_to_its_own_decimal_places_passes()
     {
@@ -191,6 +177,20 @@ public sealed class ValidateExpectTests
         Assert.Equal(0, code);
         Assert.Contains("mcp", output, StringComparison.Ordinal);
         Assert.Contains("--expect NAME=VALUE", output, StringComparison.Ordinal);
+    }
+
+    private static (int Code, string Output, string Error) Run(params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int code = CliRunner.Run(args, output, error);
+        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+    }
+
+    private static string Metric(string name)
+    {
+        ComputedBuild build = DumpScoring.Compute(BuildDirectory, Store.MidsDirectory);
+        return build.Metrics.Single(metric => string.Equals(metric.Name, name, StringComparison.Ordinal)).Value.ToPython();
     }
 
     private sealed class FixedSource(string defaultMids, MbdValidationInput build) : IMbdBuildSource

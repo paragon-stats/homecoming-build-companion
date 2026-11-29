@@ -4,11 +4,6 @@ namespace CohEngine.Ai.Tests;
 
 public sealed class UnreachableServerTests
 {
-    private static IChatClient Create()
-    {
-        return ChatClientFactory.Create(new ChatProviderOptions(ChatProvider.OpenAiCompatible, ChatPreset.Local, "llama3", "http://localhost:11434/v1", Handler: new ThrowingHandler()));
-    }
-
     [Fact]
     public async Task A_failed_connection_is_a_provider_error_with_its_own_code_not_an_http_status()
     {
@@ -34,5 +29,10 @@ public sealed class UnreachableServerTests
         });
 
         Assert.StartsWith("E133: the provider could not be reached", error.Message, StringComparison.Ordinal);
+    }
+
+    private static IChatClient Create()
+    {
+        return ChatClientFactory.Create(new ChatProviderOptions(ChatProvider.OpenAiCompatible, ChatPreset.Local, "llama3", "http://localhost:11434/v1", Handler: new ThrowingHandler()));
     }
 }

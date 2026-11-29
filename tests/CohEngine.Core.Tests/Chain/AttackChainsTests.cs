@@ -19,27 +19,6 @@ public sealed class AttackChainsTests
 
     public static TheoryData<double> SwitchTimes => [0.7, 1.1, 1.3, 1.7, 2.3, 3.1];
 
-    private static PowerStats Stat(string name, double recharge, double cast, double end, bool attack = true)
-    {
-        return new PowerStats(name, recharge, end, 0.0, 0.0, cast, attack);
-    }
-
-    private static ChainAttack Atk(string name, double damage = 100.0, double cast = 1.0, double recharge = 2.0, double end = 5.0, bool melee = true, Shape shape = Shape.SingleTarget)
-    {
-        AttackProfile profile = new(name, melee ? Delivery.Melee : Delivery.Ranged, shape, Role.Chain, melee ? 7.0 : 80.0, 0.0, 0.0, 1, [], []);
-        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = end, Profile = profile };
-    }
-
-    private static ChainPlan Plan(IEnumerable<ChainAttack> attacks, Stance stance = Stance.Melee, Movement? movement = null, EnduranceBudget? budget = null, Scenario? scenario = null, PlanLimits? limits = null)
-    {
-        return AttackChains.Plan(attacks, stance, movement ?? Move, scenario ?? new Scenario(1), budget ?? Rich, limits ?? new PlanLimits());
-    }
-
-    private static string Names(ChainOption option)
-    {
-        return string.Join(',', option.Rotation);
-    }
-
     [Fact]
     public void No_attacks_is_an_empty_chain()
     {
@@ -300,6 +279,27 @@ public sealed class AttackChainsTests
         ChainPlan plan = Plan([Atk("M"), Atk("R", melee: false)], Stance.Hybrid, new Movement(1.0, 60.0));
 
         Assert.Equal("0 1", string.Create(CultureInfo.InvariantCulture, $"{plan.BestOverall!.Switches} {plan.BestOverall.Rotation.Count}"));
+    }
+
+    private static PowerStats Stat(string name, double recharge, double cast, double end, bool attack = true)
+    {
+        return new PowerStats(name, recharge, end, 0.0, 0.0, cast, attack);
+    }
+
+    private static ChainAttack Atk(string name, double damage = 100.0, double cast = 1.0, double recharge = 2.0, double end = 5.0, bool melee = true, Shape shape = Shape.SingleTarget)
+    {
+        AttackProfile profile = new(name, melee ? Delivery.Melee : Delivery.Ranged, shape, Role.Chain, melee ? 7.0 : 80.0, 0.0, 0.0, 1, [], []);
+        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = end, Profile = profile };
+    }
+
+    private static ChainPlan Plan(IEnumerable<ChainAttack> attacks, Stance stance = Stance.Melee, Movement? movement = null, EnduranceBudget? budget = null, Scenario? scenario = null, PlanLimits? limits = null)
+    {
+        return AttackChains.Plan(attacks, stance, movement ?? Move, scenario ?? new Scenario(1), budget ?? Rich, limits ?? new PlanLimits());
+    }
+
+    private static string Names(ChainOption option)
+    {
+        return string.Join(',', option.Rotation);
     }
 
     private static bool Tolerant(double left, double right)

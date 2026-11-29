@@ -47,17 +47,7 @@ internal static class Pipeline
 
         // The dump harness writes Index positionally, so the stored index is also the list position.
         Archetype archetype = data.Classes.Classes[archetypeIndex];
-        MagContext baseContext = new()
-        {
-            Mods = data.Mods,
-            Classes = data.Classes,
-            ArchetypeIndex = archetypeIndex,
-            Config = data.Config,
-            EnhanceNames = PerPowerEnhancementMathPhase.EnhanceNames(data.Enums),
-            Enums = data.Enums,
-            Expr = build.Expr,
-            IncludeAllConditionals = build.IncludeAllConditionals,
-        };
+        MagContext baseContext = BaseContext(data, archetypeIndex, build);
         BuffsX selfBuffs = new(data.Enums);
         BuffsX selfEnhance = new(data.Enums);
 
@@ -74,21 +64,7 @@ internal static class Pipeline
             EnhancementBucketPhase.Apply(power, selfEnhance, baseContext);
         }
 
-        MagContext buffContext = baseContext;
-        IReadOnlyDictionary<int, double> toggleEndAgg = new Dictionary<int, double>();
-        if (build.Slots is not null && build.EnhDb is not null && build.Tables is not null)
-        {
-            buffContext = baseContext with
-            {
-                EnhMult = PerPowerEnhancementMathPhase.ComputeEnhMultipliers(included, build.Slots, new EnhancementTables(build.EnhDb, data.Config.ForceLevel, build.Tables), baseContext, addends?.Effect, selfEnhance),
-            };
-            toggleEndAgg = PerPowerEnhancementMathPhase.ComputeToggleEndAgg(included, build.Slots, build.EnhDb, build.Tables, data.Config.ForceLevel, incarnateScalar);
-            buffContext = buffContext with
-            {
-                BuffedEndCost = PerPowerEnhancementMathPhase.ComputeBuffedEndCosts(included, build.Slots, build.EnhDb, build.Tables, data.Config.ForceLevel, incarnateScalar, new PerPowerEnhancementMathPhase.EndFold(selfEnhance.Effect[data.Enums.Maps["eStatType"]["BuffEndRdx"]], archetype.RechargeCap)),
-            };
-        }
-
+        (MagContext buffContext, IReadOnlyDictionary<int, double> toggleEndAgg) = EnhancedContext(build, included, baseContext, addends, incarnateScalar, selfEnhance, archetype.RechargeCap);
         foreach (Power power in included)
         {
             SelfBuffBucketPhase.Apply(power, selfBuffs, buffContext, build.PrevHpMax, MagContext.IsGlobalAccSource(power));
@@ -106,6 +82,53 @@ internal static class Pipeline
             IncarnateScalar = incarnateScalar,
         });
         return addends is null ? result : result with { IncarnateAddends = addends };
+    }
+
+    /// <summary>The magnitude context every phase starts from: the database's tables and the build's expression inputs.</summary>
+    private static MagContext BaseContext(Database data, int archetypeIndex, BuildOptions build)
+    {
+        return new MagContext
+        {
+            Mods = data.Mods,
+            Classes = data.Classes,
+            ArchetypeIndex = archetypeIndex,
+            Config = data.Config,
+            EnhanceNames = PerPowerEnhancementMathPhase.EnhanceNames(data.Enums),
+            Enums = data.Enums,
+            Expr = build.Expr,
+            IncludeAllConditionals = build.IncludeAllConditionals,
+        };
+    }
+
+    /// <summary>
+    /// With the enhancement inputs, the buff pass's context gains the per-effect multipliers and the buffed end costs,
+    /// and the toggles' end-discount aggregates are computed; without them the base context and no aggregates.
+    /// </summary>
+    private static (MagContext Context, IReadOnlyDictionary<int, double> ToggleEndAgg) EnhancedContext(
+        BuildOptions build,
+        List<Power> included,
+        MagContext baseContext,
+        IncarnateAddends? addends,
+        IReadOnlyDictionary<(int BuildIndex, string Aspect), (double PreEd, double PostEd)> incarnateScalar,
+        BuffsX selfEnhance,
+        double rechargeCap)
+    {
+        if (build.Slots is null || build.EnhDb is null || build.Tables is null)
+        {
+            return (baseContext, new Dictionary<int, double>());
+        }
+
+        int forceLevel = baseContext.Config.ForceLevel;
+        MagContext buffContext = baseContext with
+        {
+            EnhMult = PerPowerEnhancementMathPhase.ComputeEnhMultipliers(included, build.Slots, new EnhancementTables(build.EnhDb, forceLevel, build.Tables), baseContext, addends?.Effect, selfEnhance),
+        };
+        IReadOnlyDictionary<int, double> toggleEndAgg = PerPowerEnhancementMathPhase.ComputeToggleEndAgg(included, build.Slots, build.EnhDb, build.Tables, forceLevel, incarnateScalar);
+        buffContext = buffContext with
+        {
+            BuffedEndCost = PerPowerEnhancementMathPhase.ComputeBuffedEndCosts(included, build.Slots, build.EnhDb, build.Tables, forceLevel, incarnateScalar, new PerPowerEnhancementMathPhase.EndFold(selfEnhance.Effect[baseContext.Enums.Maps["eStatType"]["BuffEndRdx"]], rechargeCap)),
+        };
+        return (buffContext, toggleEndAgg);
     }
 
     /// <summary>The build's incarnate addends, or null when none were supplied; they need the enhancement inputs.</summary>

@@ -8,31 +8,6 @@ public sealed class GitFilesTests
 {
     private const string Folder = "samples/builds";
 
-    private static void Git(string directory, params string[] arguments)
-    {
-        ProcessStartInfo start = new("git") { WorkingDirectory = directory, UseShellExecute = false };
-        foreach (string argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        // Under a git hook these name the real repository, which the scratch commands must not touch.
-        foreach (string variable in new[] { "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE" })
-        {
-            start.Environment.Remove(variable);
-        }
-
-        using Process process = Process.Start(start)!;
-        process.WaitForExit();
-        Assert.Equal(0, process.ExitCode);
-    }
-
-    // git add writes read-only object files, which the scratch directory's recursive delete cannot remove on Windows.
-    private static void Track(string directory, params string[] paths)
-    {
-        Git(directory, ["update-index", "--add", "--info-only", "--", .. paths]);
-    }
-
     [Fact]
     public void Only_the_tracked_files_are_listed_by_full_path_in_ordinal_order()
     {
@@ -79,5 +54,30 @@ public sealed class GitFilesTests
         InvalidOperationException thrown = Assert.Throws<InvalidOperationException>(() => GitFiles.Query(tree.Root, Folder, "no-such-git"));
 
         Assert.Contains("no-such-git is not on PATH", thrown.Message, StringComparison.Ordinal);
+    }
+
+    private static void Git(string directory, params string[] arguments)
+    {
+        ProcessStartInfo start = new("git") { WorkingDirectory = directory, UseShellExecute = false };
+        foreach (string argument in arguments)
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        // Under a git hook these name the real repository, which the scratch commands must not touch.
+        foreach (string variable in new[] { "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE" })
+        {
+            start.Environment.Remove(variable);
+        }
+
+        using Process process = Process.Start(start)!;
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+    }
+
+    // git add writes read-only object files, which the scratch directory's recursive delete cannot remove on Windows.
+    private static void Track(string directory, params string[] paths)
+    {
+        Git(directory, ["update-index", "--add", "--info-only", "--", .. paths]);
     }
 }

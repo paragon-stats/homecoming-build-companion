@@ -9,15 +9,6 @@ public sealed class ExpectationsTests
 
     private static int Ranged => Fixtures.Store.Enums.Maps["eDamage"]["Ranged"];
 
-    private static int Count(double rangedDefense, string claim)
-    {
-        double[] def = [.. Reference.Def];
-        def[Ranged] = rangedDefense;
-        ComputedBuild build = new("Class_Scrapper", Reference with { Def = def }, Reference, []);
-
-        return Expectations.Verify([new Expectation("defense.ranged", claim)], build, Fixtures.Store.Enums, "build").Count;
-    }
-
     [Fact]
     public void A_claim_with_every_decimal_of_the_total_holds()
     {
@@ -41,5 +32,14 @@ public sealed class ExpectationsTests
     public void A_total_just_past_a_half_rounds_up(string claim, int mismatches)
     {
         Assert.Equal(mismatches, Count(0.123451, claim));
+    }
+
+    private static int Count(double rangedDefense, string claim)
+    {
+        double[] def = [.. Reference.Def];
+        def[Ranged] = rangedDefense;
+        ComputedBuild build = new("Class_Scrapper", Reference with { Def = def }, Reference, []);
+
+        return Expectations.Verify([new Expectation("defense.ranged", claim)], build, Fixtures.Store.Enums, "build").Count;
     }
 }

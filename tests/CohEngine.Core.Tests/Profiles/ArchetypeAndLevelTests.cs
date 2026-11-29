@@ -8,11 +8,6 @@ public sealed class ArchetypeAndLevelTests
 
     private static LevelSchedule Levels => Fixtures.Store.Levels;
 
-    private static Archetype Named(string className)
-    {
-        return Archetypes.Classes[Archetypes.NidFromUidClass(className)];
-    }
-
     [Fact]
     public void The_blaster_record_matches_the_dump()
     {
@@ -92,5 +87,10 @@ public sealed class ArchetypeAndLevelTests
     {
         Assert.True(Levels.SlotGrantLevels.SetEquals(Levels.SlotsPerLevel.Keys));
         Assert.DoesNotContain(0, Levels.SlotGrantLevels);
+    }
+
+    private static Archetype Named(string className)
+    {
+        return Archetypes.Classes[Archetypes.NidFromUidClass(className)];
     }
 }
