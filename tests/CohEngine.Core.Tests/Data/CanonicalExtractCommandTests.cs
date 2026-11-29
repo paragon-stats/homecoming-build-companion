@@ -80,7 +80,7 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         Assert.Equal(zip, source.GetProperty("path").GetString());
         Assert.Equal(new FileInfo(zip).Length, source.GetProperty("size").GetInt64());
         Assert.Equal(new FileInfo(zip).LastWriteTime, DateTime.Parse(source.GetProperty("modified").GetString()!, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind));
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))), source.GetProperty("sha256").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(zip))), source.GetProperty("sha256").GetString());
         JsonElement extraction = root.GetProperty("extraction");
         Assert.Equal(OutDir, extraction.GetProperty("out_dir").GetString());
         Assert.Equal(3, extraction.GetProperty("file_count").GetInt32());
@@ -136,7 +136,7 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Join(OutDir, "manifest.json")));
         using JsonDocument expected = JsonDocument.Parse(Supplements);
         Assert.True(JsonElement.DeepEquals(expected.RootElement, manifest.RootElement.GetProperty("supplements")));
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))), manifest.RootElement.GetProperty("source_zip").GetProperty("sha256").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(zip))), manifest.RootElement.GetProperty("source_zip").GetProperty("sha256").GetString());
     }
 
     [Fact]
@@ -249,6 +249,19 @@ public sealed class CanonicalExtractCommandTests : IDisposable
 
         Assert.Equal((2, string.Empty), (code, output));
         Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: E230: {problem}; correct the command line against the usage line above\n", error);
+    }
+
+    [Fact]
+    public void A_manifest_that_records_the_hash_in_upper_case_hex_still_counts_as_current()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+        Directory.CreateDirectory(OutDir);
+        string upper = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip)));
+        File.WriteAllText(Path.Join(OutDir, "manifest.json"), $"{{\"source_zip\": {{\"sha256\": \"{upper}\"}}}}\n");
+
+        (int code, string output, _) = Run("--zip", zip, "--out-dir", OutDir);
+
+        Assert.Equal((0, true), (code, output.Contains($"(SHA256 {upper.ToLowerInvariant()}, per manifest.json)", StringComparison.Ordinal)));
     }
 
     [Fact]

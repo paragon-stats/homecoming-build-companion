@@ -29,7 +29,7 @@ public static class CanonicalZip
     /// <param name="zipPath">The raw-data zip.</param>
     /// <param name="outDir">The target folder.</param>
     /// <param name="force">Extract even when the manifest records the zip's hash.</param>
-    /// <returns>The zip's SHA256 as uppercase hex, and whether it was extracted.</returns>
+    /// <returns>The zip's SHA256 as lower-case hex, and whether it was extracted.</returns>
     /// <exception cref="EngineException">E190 when two entries map to one path; E191 when an entry resolves outside the target.</exception>
     public static (string Sha256, bool Extracted) Extract(string zipPath, string outDir, bool force)
     {
@@ -40,7 +40,7 @@ public static class CanonicalZip
         string sha256;
         using (FileStream stream = File.OpenRead(zip))
         {
-            sha256 = Convert.ToHexString(SHA256.HashData(stream));
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(stream));
         }
 
         string manifestPath = Path.Join(destination, "manifest.json");
