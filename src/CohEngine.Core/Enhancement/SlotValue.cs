@@ -79,17 +79,8 @@ internal static class SlotValue
         }
 
         double total = 0.0;
-        foreach (EnhEffect effect in record.Effects)
+        foreach (EnhEffect effect in record.Effects.Where(effect => Applies(effect, aspect, subEnh, mag)))
         {
-            if ((string.Equals(effect.BuffMode, "DeBuffOnly", StringComparison.Ordinal) && !(mag <= 0.0))
-                || (string.Equals(effect.BuffMode, "BuffOnly", StringComparison.Ordinal) && !(mag >= 0.0))
-                || effect.Schedule == (int)Schedule.None
-                || !string.Equals(effect.Enhance, aspect, StringComparison.Ordinal)
-                || (subEnh >= 0 && subEnh != effect.EnhanceSubId))
-            {
-                continue;
-            }
-
             double value = ScheduleMult(record.TypeName, record.Superior, slot.IoLevel, slot.Grade, slot.RelativeLevel, effect.Schedule, tables);
             if (Math.Abs(effect.Multiplier) > MultiplierEpsilon)
             {
@@ -114,6 +105,29 @@ internal static class SlotValue
 
         int offset = relativeLevel - RelEven;
         return offset >= 0 ? F32.Round((offset * RelStepUp) + 1.0) : F32.Round(1.0 + (offset * RelStepDown));
+    }
+
+    /// <summary>Whether an effect counts toward the aspect: its sign gate passes, it has a schedule, and the aspect and sub-aspect match.</summary>
+    private static bool Applies(EnhEffect effect, string aspect, int subEnh, double mag)
+    {
+        return !GatedOut(effect.BuffMode, mag) && effect.Schedule != (int)Schedule.None && MatchesAspect(effect, aspect, subEnh);
+    }
+
+    /// <summary>The sign gate: a debuff-only effect is dropped for a positive magnitude, a buff-only one for a negative, and both for NaN.</summary>
+    private static bool GatedOut(string buffMode, double mag)
+    {
+        return buffMode switch
+        {
+            "DeBuffOnly" => mag > 0.0 || double.IsNaN(mag),
+            "BuffOnly" => mag < 0.0 || double.IsNaN(mag),
+            _ => false,
+        };
+    }
+
+    /// <summary>The aspect matches, and the sub-aspect too when one is asked for.</summary>
+    private static bool MatchesAspect(EnhEffect effect, string aspect, int subEnh)
+    {
+        return string.Equals(effect.Enhance, aspect, StringComparison.Ordinal) && (subEnh < 0 || subEnh == effect.EnhanceSubId);
     }
 
     /// <summary>The schedule-table cell the enhancement type selects.</summary>
