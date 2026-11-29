@@ -184,18 +184,9 @@ internal static class ActorTotalsCalculator
         // Damage is float[], so each difference is itself narrowed before the comparison.
         double hiGap = F32.Round(maxDmg - avgDmg);
         double loGap = F32.Round(avgDmg - minDmg);
-        if (hiGap < loGap)
-        {
-            totals.BuffDam = maxDmg;
-        }
-        else if (hiGap > loGap && minDmg > 0)
-        {
-            totals.BuffDam = minDmg;
-        }
-        else
-        {
-            totals.BuffDam = maxDmg;
-        }
+
+        // Mids tests hiGap < loGap first and picks the max; that case already fails hiGap > loGap, so one test is the same.
+        totals.BuffDam = hiGap > loGap && minDmg > 0 ? minDmg : maxDmg;
     }
 
     /// <summary>The value copy of the totals clamped to the AT and server caps: TotalsCapped.</summary>

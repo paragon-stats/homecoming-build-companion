@@ -43,35 +43,13 @@ public static class AttackChains
         limits ??= new PlanLimits();
         double timelineAvailable = limits.TimelineAvailable;
         double minCycles = limits.MinCycles;
-        int maxAttacks = limits.MaxAttacks;
         if (timelineAvailable is not (> 0.0 and <= 1.0))
         {
             throw new EngineException(
                 $"{ErrorCodes.E45}: timeline_available is {PyFloat.Repr(timelineAvailable)} but must lie in (0, 1]; pass the timeline share left after non-chain sources");
         }
 
-        List<(ChainAttack Attack, double Cast)> rows =
-        [
-            .. attacks
-                .Where(attack => attack.Profile.Role == Role.Chain && !(stance == Stance.Ranged && attack.Profile.NeedsMeleePosition))
-                .Select(attack => (attack, ArcanaCastTime(attack.CastTime))),
-        ];
-        string[] dropped = [];
-        if (rows.Count > maxAttacks)
-        {
-            rows = [.. rows.OrderBy(row => -F32.Round(row.Attack.Damage / row.Cast)).ThenBy(row => row.Attack.FullName, StringComparer.Ordinal)];
-            dropped = [.. rows.Skip(maxAttacks).Select(row => row.Attack.FullName)];
-            rows = rows[..maxAttacks];
-        }
-
-        rows =
-        [
-            .. rows
-                .OrderBy(row => !row.Attack.Profile.NeedsMeleePosition)
-                .ThenBy(row => -row.Attack.RechargeTime)
-                .ThenBy(row => row.Attack.FullName, StringComparer.Ordinal),
-        ];
-
+        (List<(ChainAttack Attack, double Cast)> rows, string[] dropped) = ChainRows(attacks, stance, limits.MaxAttacks);
         double switchTime = movement.SwitchTime;
         double scaled = F32.Round(timelineAvailable);
         Row[] perAttack =
@@ -129,6 +107,36 @@ public static class AttackChains
         string[] rotation = [.. attacks.OrderBy(stats => -stats.RechargeTime).ThenBy(stats => stats.FullName, StringComparer.Ordinal).Select(stats => stats.FullName)];
         double endPerSec = cycleTime > 0.0 ? F32.Round(endSum / cycleTime) : 0.0;
         return new AttackChain(rotation, castSum, cycleTime, gap, gap <= 0.0, endPerSec);
+    }
+
+    /// <summary>
+    /// The chain attacks the stance allows with their arcana cast times, cut to the <paramref name="maxAttacks"/> with the
+    /// best damage per cast second when there are more, then put in sequencing order: melee first, longest recharge first.
+    /// </summary>
+    private static (List<(ChainAttack Attack, double Cast)> Rows, string[] Dropped) ChainRows(IEnumerable<ChainAttack> attacks, Stance stance, int maxAttacks)
+    {
+        List<(ChainAttack Attack, double Cast)> rows =
+        [
+            .. attacks
+                .Where(attack => attack.Profile.Role == Role.Chain && !(stance == Stance.Ranged && attack.Profile.NeedsMeleePosition))
+                .Select(attack => (attack, ArcanaCastTime(attack.CastTime))),
+        ];
+        string[] dropped = [];
+        if (rows.Count > maxAttacks)
+        {
+            rows = [.. rows.OrderBy(row => -F32.Round(row.Attack.Damage / row.Cast)).ThenBy(row => row.Attack.FullName, StringComparer.Ordinal)];
+            dropped = [.. rows.Skip(maxAttacks).Select(row => row.Attack.FullName)];
+            rows = rows[..maxAttacks];
+        }
+
+        rows =
+        [
+            .. rows
+                .OrderBy(row => !row.Attack.Profile.NeedsMeleePosition)
+                .ThenBy(row => -row.Attack.RechargeTime)
+                .ThenBy(row => row.Attack.FullName, StringComparer.Ordinal),
+        ];
+        return (rows, dropped);
     }
 
     /// <summary>The rows a subset mask selects, in row order.</summary>
