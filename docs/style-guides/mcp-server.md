@@ -20,22 +20,22 @@ The tools, their inputs and their results are described in [the MCP server refer
 
 `ToolErrorPaths` reads the message one character at a time, with no regular expression, so no message or argument can make it time out or throw.
 
-1. The paths the server knows are replaced first, as whole strings, longest first, in either separator and, on Windows, in any letter case.
-   A space in them does not matter.
-   A fully qualified client argument, resolved, and any path under it, keeps the client's spelling.
-   An argument the system cannot resolve, such as one holding a NUL or longer than the system allows, is matched as typed.
-   An argument rooted without a drive, such as `\data\b`, is matched as typed and never resolved, because resolving it would use the server's working directory.
-   A relative argument is not matched at all; the message shows it as the client typed it.
-   The server's repository and any path in it become `the server's <path inside it>`.
-2. Any other absolute path is cut to its last segment.
-   It starts at a drive root (`C:\`), a leading `\\`, or a `\` or `/` followed by a name.
-   The character before it is not a letter, digit, underscore, separator or dot.
-   It counts as a path only with two or more segments after its root; `/usr`, `/Arsenal` and `a:\b` are left as they are.
-3. A path after a quote ends at the closing quote, so spaces inside it are part of it.
-   Any other path ends at the first quote, comma, closing parenthesis or line break, or at a full stop or colon followed by white space or the end.
-   It also ends at white space once its last segment has an extension, or when no separator follows the white space before one of those delimiters.
-   So `C:\Program Files\Coh Engine\x.json is missing` loses the folders and keeps `x.json is missing`.
-4. A semicolon always ends a path, so the fix after the last semicolon is never removed, and the leading code holds no path.
+- The paths the server knows are replaced first, as whole strings, longest first, in either separator and, on Windows, in any letter case.
+  A space in them does not matter.
+  A fully qualified client argument, resolved, and any path under it, keeps the client's spelling.
+  An argument the system cannot resolve, such as one holding a NUL or longer than the system allows, is matched as typed.
+  An argument rooted without a drive, such as `\data\b`, is matched as typed and never resolved, because resolving it would use the server's working directory.
+  A relative argument is not matched at all; the message shows it as the client typed it.
+  The server's repository and any path in it become `the server's <path inside it>`.
+- Any other absolute path is cut to its last segment.
+  It starts at a drive root (`C:\`), a leading `\\`, or a `\` or `/` followed by a name.
+  The character before it is not a letter, digit, underscore, separator or dot.
+  It counts as a path only with two or more segments after its root; `/usr`, `/Arsenal` and `a:\b` are left as they are.
+- A path after a quote ends at the closing quote, so spaces inside it are part of it.
+  Any other path ends at the first quote, comma, closing parenthesis or line break, or at a full stop or colon followed by white space or the end.
+  It also ends at white space once its last segment has an extension, or when no separator follows the white space before one of those delimiters.
+  So `C:\Program Files\Coh Engine\x.json is missing` loses the folders and keeps `x.json is missing`.
+- A semicolon always ends a path, so the fix after the last semicolon is never removed, and the leading code holds no path.
 
 ## Known gaps
 
