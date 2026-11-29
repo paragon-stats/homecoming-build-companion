@@ -1,4 +1,4 @@
-namespace CohEngine.Core.Data;
+namespace CohEngine.TestSupport;
 
 /// <summary>A build's <c>set_bonus_virtual_power.json</c>.</summary>
 public sealed record SetBonusVirtualPower

@@ -1,6 +1,6 @@
 namespace CohEngine.Core.Data;
 
-/// <summary>Loaders for <c>enhancement_sets.json</c>, <c>set_bonus_powers.json</c> and a build's virtual power.</summary>
+/// <summary>Loaders for <c>enhancement_sets.json</c> and <c>set_bonus_powers.json</c>.</summary>
 public static class SetBonusData
 {
     /// <summary>Parses <c>enhancement_sets.json</c>, keyed by set index.</summary>
@@ -33,13 +33,5 @@ public static class SetBonusData
     public static SetBonusDb LoadSetBonusDb(string setsPath, string powersPath)
     {
         return new SetBonusDb(LoadEnhancementSets(setsPath), LoadSetBonusPowers(powersPath));
-    }
-
-    /// <summary>Parses a build's <c>set_bonus_virtual_power.json</c>.</summary>
-    /// <param name="path">The file to read.</param>
-    /// <returns>Mids' virtual power.</returns>
-    public static SetBonusVirtualPower LoadSetBonusVirtualPower(string path)
-    {
-        return Json.Load(path, SetBonusJsonContext.Default.SetBonusVirtualPower);
     }
 }

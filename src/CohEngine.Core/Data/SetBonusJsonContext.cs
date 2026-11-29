@@ -7,6 +7,5 @@ namespace CohEngine.Core.Data;
 [JsonSourceGenerationOptions(PropertyNameCaseInsensitive = true)]
 [JsonSerializable(typeof(IReadOnlyList<EnhancementSetDef>))]
 [JsonSerializable(typeof(IReadOnlyList<SetBonusPower>))]
-[JsonSerializable(typeof(SetBonusVirtualPower))]
 [ExcludeFromCodeCoverage(Justification = "Source-generated serializer metadata; the loaders that use it are covered.")]
 public sealed partial class SetBonusJsonContext : JsonSerializerContext;

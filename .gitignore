@@ -33,9 +33,7 @@ tmp/
 # The patch timeline's local page cache (coh-engine patch-notes)
 data/patches/.cache/
 
-# .NET build artifacts + local Mids reference dumps (tools/mids-dump)
-tools/mids-dump/bin/
-tools/mids-dump/obj/
+# Local Mids reference dumps (tools/mids-dump)
 tools/mids-dump/out/
 tools/mids-dump-4/out/
 

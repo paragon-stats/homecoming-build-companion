@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Maths;
 
 namespace CohEngine.Core.Expressions;
@@ -217,7 +218,7 @@ internal static partial class Evaluator
     private static NotSupportedException Unported(Effect effect, Power power, string what)
     {
         return new NotSupportedException(
-            $"E08: cannot compute Mag for {power.FullName} effect {effect.Index.ToString(CultureInfo.InvariantCulture)}: the magnitude expression "
+            $"{ErrorCodes.E08}: cannot compute Mag for {power.FullName} effect {effect.Index.ToString(CultureInfo.InvariantCulture)}: the magnitude expression "
             + $"'{effect.ExprMagnitude}' uses {what}, which the expression evaluator does not port; "
             + "port that keyword or function against a Mids reference dump that exercises it");
     }

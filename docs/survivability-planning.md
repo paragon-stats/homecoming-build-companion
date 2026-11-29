@@ -177,7 +177,7 @@ Each simplification below trades accuracy for a figure that works across that ra
 ## How the figures were checked
 
 The check was a one-time analysis of combat logs with scripts that are not in the repository.
-The log reader in `src/CohEngine.Core/CombatLog/` parses the same lines, but nothing in the engine adds them up.
+The engine does not read combat logs; paragon-stats does.
 Each enemy attack roll in a log states the chance it had to hit, which makes the formula directly testable.
 
 - **Large-team play:** 14,915 enemy rolls, 10.6% hit. That is the "about 10%" in the table.

@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Maths;
 
 namespace CohEngine.Core.Assembly;
@@ -149,7 +150,7 @@ internal static class PowerAssembler
         if (power.Effects.FirstOrDefault(effect => string.Equals(effect.EffectType, "PowerRedirect", StringComparison.Ordinal) && Math.Abs(effect.Probability - 1) < 0.01 && string.Equals(effect.SpecialCase, "None", StringComparison.Ordinal)) is { } redirect)
         {
             throw new InvalidDataException(
-                $"E88: {power.FullName} effect {redirect.Index.ToString(CultureInfo.InvariantCulture)} redirects the power, but the export carries no "
+                $"{ErrorCodes.E88}: {power.FullName} effect {redirect.Index.ToString(CultureInfo.InvariantCulture)} redirects the power, but the export carries no "
                 + "redirect target; expected the target power in the assembly inputs, found none; export the "
                 + "effect's Override power before assembling this build");
         }
@@ -165,7 +166,7 @@ internal static class PowerAssembler
         string uid = current.First(candidate => string.Equals(candidate.EffectType, "EntCreate", StringComparison.Ordinal)).Summon;
         AssemblyEntity entity = entities.Entities.Values.FirstOrDefault(candidate => string.Equals(candidate.Uid, uid, StringComparison.Ordinal))
             ?? throw new NotSupportedException(
-                $"E89: {where} summons entity '{uid}', which assembly_entities.json does not hold; expected every "
+                $"{ErrorCodes.E89}: {where} summons entity '{uid}', which assembly_entities.json does not hold; expected every "
                 + "entity a pets-only enhancement effect reads; re-run the Mids dump harness so the export carries it");
         bool[] matches = [.. entity.FirstPowersetEffectTypes.Select(types => types.Contains(effect.EffectType))];
         return matches.Count(match => match) + (matches.Length > 0 && matches[^1] ? 1 : 0);
@@ -253,7 +254,7 @@ internal static class PowerAssembler
         if (!string.Equals(effect.SpecialCase, "None", StringComparison.Ordinal))
         {
             throw new NotSupportedException(
-                $"E91: GrantPower effect {effect.Index.ToString(CultureInfo.InvariantCulture)} ({effect.Summon}) is gated on special case {effect.SpecialCase}; "
+                $"{ErrorCodes.E91}: GrantPower effect {effect.Index.ToString(CultureInfo.InvariantCulture)} ({effect.Summon}) is gated on special case {effect.SpecialCase}; "
                 + "expected special case None, found one; the character state it reads is not modelled");
         }
 

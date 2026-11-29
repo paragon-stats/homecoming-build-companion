@@ -15,8 +15,8 @@ This page covers its layout, the single-precision contract, how fixtures are fou
 | `src/CohEngine.Core/CliRunner.cs` | The whole CLI. `src/CohEngine.Cli/Program.cs` is a one-line shim. |
 | `tests/CohEngine.TestSupport/` | `FixtureStore` and `BuildFixture`. They are test-only, so they never ship in the CLI. |
 | `tests/CohEngine.Core.Tests/` | `Maths/`, `Data/` (`[Trait("Category", "Fixtures")]`) and `Parity/` (`[Trait("Category", "Parity")]`). |
-| `tests/CohEngine.Cli.Tests/` | CLI tests, including the `rules` golden comparison. |
-| `tests/fixtures/` | The Mids reference dumps (`mids/`), `attribmod/AttribMod.json`, `Maths.mhd`, and `rules-golden.txt`. The C# suites read them, as the Python suites did. |
+| `tests/CohEngine.Cli.Tests/` | CLI tests, including the capture comparisons in `CliParityTests`. |
+| `tests/fixtures/` | The Mids reference dumps (`mids/`), `attribmod/AttribMod.json`, `Maths.mhd`, and the CLI and MCP captures (`cli/`, `mcp/`). The C# suites read them, as the Python suites did. |
 
 Records keep the Python field names in PascalCase (`n_magnitude` becomes `NMagnitude`) and the Python types.
 They are immutable, because the test fixture store shares them across tests.

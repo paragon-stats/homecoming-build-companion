@@ -21,13 +21,8 @@
       "*.mxd": "binary",
     },
 
-    "files.exclude": {
-      "**/scratch/build-archives": true,
-    },
-
     "search.exclude": {
       "**/.venv": true,
-      "**/scratch": true,
       "**/data/canonical/powers": true,
     },
 
@@ -45,13 +40,6 @@
       ],
     },
 
-    "json.schemas": [
-      {
-        "fileMatch": ["build-format/samples/*.json", "samples/builds/*.json"],
-        "url": "./build-format/schema.json",
-      },
-    ],
-
     "git.confirmSync": false,
     "git.autofetch": true,
 
@@ -61,7 +49,6 @@
       "titleBar.inactiveBackground": "#2a161f",
       "titleBar.inactiveForeground": "#9c8590",
     },
-    "powershell.cwd": "homecoming-build-companion",
   },
   "extensions": {
     "recommendations": [

@@ -26,7 +26,7 @@ public static class AtNames
         }
 
         throw new EngineException(
-            $"E19: archetype {PyText.Repr(name)} matches {matches.Length} of the {keys.Length} known keys {PyText.List(keys.Order(StringComparer.Ordinal))}; "
+            $"{ErrorCodes.E19}: archetype {PyText.Repr(name)} matches {matches.Length} of the {keys.Length} known keys {PyText.List(keys.Order(StringComparer.Ordinal))}; "
             + "pass a recognizable archetype name (canonical key, display name, or Class_ name)");
     }
 

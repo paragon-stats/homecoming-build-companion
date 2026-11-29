@@ -154,7 +154,7 @@ public static class ProfileResolver
             if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty(part, out JsonElement child))
             {
                 throw new EngineException(
-                    $"E16: profile target references breakpoint path {PyText.Repr(reference)}, but segment {PyText.Repr(part)} is not in "
+                    $"{ErrorCodes.E16}: profile target references breakpoint path {PyText.Repr(reference)}, but segment {PyText.Repr(part)} is not in "
                     + "breakpoints.json; fix the ref or add the breakpoint");
             }
 
@@ -164,7 +164,7 @@ public static class ProfileResolver
         if (node.ValueKind != JsonValueKind.Number)
         {
             throw new EngineException(
-                $"E16: breakpoint path {PyText.Repr(reference)} resolved to a non-numeric value {Repr(node)}; point the ref at a "
+                $"{ErrorCodes.E16}: breakpoint path {PyText.Repr(reference)} resolved to a non-numeric value {Repr(node)}; point the ref at a "
                 + "numeric leaf in breakpoints.json (not a sub-object)");
         }
 

@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 
 namespace CohEngine.Core.Assembly;
 
@@ -59,7 +60,7 @@ internal static class Absorption
         if (!inputs.Entities.Powersets.TryGetValue(nid, out AssemblyPowerset? powerset))
         {
             throw new NotSupportedException(
-                $"E89: {where} needs powerset {nid.ToString(CultureInfo.InvariantCulture)}, which assembly_entities.json does not hold; expected every "
+                $"{ErrorCodes.E89}: {where} needs powerset {nid.ToString(CultureInfo.InvariantCulture)}, which assembly_entities.json does not hold; expected every "
                 + "powerset pet absorption reads; re-run the Mids dump harness so the export carries it");
         }
 
@@ -80,7 +81,7 @@ internal static class Absorption
         }
 
         throw new NotSupportedException(
-            $"E89: {where} creates entity {nid.ToString(CultureInfo.InvariantCulture)}, which assembly_entities.json does not hold; expected every "
+            $"{ErrorCodes.E89}: {where} creates entity {nid.ToString(CultureInfo.InvariantCulture)}, which assembly_entities.json does not hold; expected every "
             + "entity pet absorption reads; re-run the Mids dump harness so the export carries it");
     }
 
@@ -120,7 +121,7 @@ internal static class Absorption
 
         AssemblyPowerset owner = inputs.Entities.Powersets.Values.FirstOrDefault(set => set.PowerNids.Contains(source.Nid))
             ?? throw new NotSupportedException(
-                $"E89: {source.FullName} is a Pet power whose powerset assembly_entities.json does not hold; "
+                $"{ErrorCodes.E89}: {source.FullName} is a Pet power whose powerset assembly_entities.json does not hold; "
                 + "expected its powerset for the pet duration rule; re-run the Mids dump harness so the export carries it");
         double duration = 0.0;
         foreach (AssemblyPower power in PetPowers(owner.Nid, source.FullName, inputs))

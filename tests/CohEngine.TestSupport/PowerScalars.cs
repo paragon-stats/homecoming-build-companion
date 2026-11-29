@@ -1,4 +1,4 @@
-namespace CohEngine.Core.Data;
+namespace CohEngine.TestSupport;
 
 /// <summary>The unenhanced per-power scalars of <c>enhanced_powers.json</c>.</summary>
 public sealed record PowerScalars
