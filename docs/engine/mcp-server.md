@@ -99,7 +99,8 @@ Their `exit_code` follows the same rule as the CLI: 1 on any error, 2 on warning
 `totals` and `score` run the same phases the parity tests run: assembly when the dump carries `power_assembly.json`, then slots, set bonuses and incarnates.
 They need `totals.json` in the build directory for the class name.
 
-`chain` runs the same command as the CLI, so a plan is the one the CLI computes, with the same exit code rule (1 on an error finding, 2 on warnings only).
+`chain` plans through the same `ChainRun` the CLI command uses, so a plan is the one the CLI computes, with the same exit code rule (1 on an error finding, 2 on warnings only).
+It calls the planner directly and never runs the command's text output.
 The planning options sit in one object, `options`, which may be left out as a whole or member by member; each member left out keeps the CLI's default.
 In it, `stance` is `melee`, `ranged`, `hybrid` or `all` (the default); `target` is `single` (the default) or `spawn:N`; `move` is `run` (the default), `jump` or `fly`; `standoff` is feet.
 A call reads `{"buildDir": "...", "options": {"stance": "ranged", "target": "spawn:3"}}`.
@@ -108,7 +109,9 @@ The CLI's `--assume` and `--clicksoff-dir` are not offered.
 An option sent as `null` keeps its default, as one left out does.
 A bad input is a tool error, and what it says depends on its kind:
 
-- a value the command refuses, such as `"stance": "side"`, or an unreadable input: the command's own message, for example `argument --stance: invalid choice: 'side'`;
+- a `stance` or `move` outside its choices, such as `"stance": "side"`: `E231`, naming the member, the value and the choices;
+- a value the engine refuses, such as `"standoff": 0` or an unknown `form`, or an unreadable input: the engine's own coded message, for example `E70: standoff is 0 ft but must be positive; ...`;
+- a `midsDir` or `midsDb` that does not exist: `E164`, as for the other tools;
 - a member of the wrong JSON type, such as `"standoff": "30"` or `"options": "ranged"`: the SDK's generic `An error occurred invoking 'chain'.`;
 - a member `options` does not have, such as `"Stance"` or a misspelling: the same generic error.
 
@@ -190,6 +193,7 @@ The regression test for a ranged-defense claim runs against the committed refere
 | `E167` | `power_lookup` found no power with that full name in the dump; the result's `unknown` field carries it. |
 | `E168` | The shared `enums.json` does not cover an index in the build's totals. |
 | `E180` | A tool, or the CLI `score` command, that computes from power effects was given a `.mbd` file. Tool error. |
+| `E231` | A tool argument is missing, or is not a value the tool takes, such as a `chain` stance outside `melee`, `ranged`, `hybrid` and `all`. Tool error. |
 
 `E165` (the `chain` tool was not available) is retired: the tool works.
 

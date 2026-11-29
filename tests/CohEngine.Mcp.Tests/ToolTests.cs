@@ -432,14 +432,37 @@ public sealed class ToolTests
         Assert.Equal("melee", result["stances"]![0]!["stance"]!.GetValue<string>());
     }
 
-    [Fact]
-    public async Task Chain_reports_a_bad_option_as_the_cli_does()
+    [Theory]
+    [InlineData("stance", "side", "E231: options.stance is 'side', not one of melee, ranged, hybrid, all; send one of them or leave it out")]
+    [InlineData("move", "swim", "E231: options.move is 'swim', not one of run, jump, fly; send one of them or leave it out")]
+    public async Task Chain_reports_an_option_outside_its_choices_as_a_tool_argument_error(string member, string value, string expected)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
 
-        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["stance"] = "side" })).ConfigureAwait(true);
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { [member] = value })).ConfigureAwait(true);
 
-        Assert.Equal("E230: argument --stance: invalid choice: 'side'; correct the command line against the usage line above", error);
+        Assert.Equal(expected, error);
+    }
+
+    [Fact]
+    public async Task Chain_reports_an_engine_refusal_with_its_own_code()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["standoff"] = 0 })).ConfigureAwait(true);
+
+        Assert.StartsWith("E70: standoff is 0 ft but must be positive", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Chain_refuses_a_pet_data_directory_that_does_not_exist()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        string missing = Path.Join(McpHarness.Store.Root, "no-such-folder");
+
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDb", missing)).ConfigureAwait(true);
+
+        Assert.Equal($"E164: midsDb '{missing}' does not exist; give an existing directory", error);
     }
 
     [Fact]

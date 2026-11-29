@@ -220,22 +220,25 @@ public sealed class EngineTools
             () =>
             {
                 RequireDump(buildDir);
-                List<string> args = [buildDir, "--stance", chosen.Stance, "--target", chosen.Target, "--move", chosen.Move, "--format", "json"];
-                AddOption(args, "--mids-dir", midsDir);
-                AddOption(args, "--form", chosen.Form);
-                AddOption(args, "--standoff", chosen.Standoff?.ToString("R", CultureInfo.InvariantCulture));
-                AddOption(args, "--mids-db", midsDb);
-                using StringWriter output = new();
-                using StringWriter error = new();
-                int code = ChainCommand.Run(args, output, error);
-
-                // The command reports a bad input on stderr, its last line being the message; a plan with findings still prints.
-                string failure = error.ToString().TrimEnd().Split('\n')[^1].Trim();
-                if (failure.Length != 0)
+                string mids = MidsOf(buildDir, midsDir);
+                if (midsDb is not null)
                 {
-                    throw new EngineException(failure[(failure.IndexOf("error: ", StringComparison.Ordinal) + "error: ".Length)..]);
+                    RequireDirectory(midsDb, nameof(midsDb));
                 }
 
+                RequireChoice("stance", chosen.Stance, ChainRun.StanceChoices);
+                RequireChoice("move", chosen.Move, ChainReport.Moves);
+                string display = ChainPaths.Norm(buildDir);
+                ChainRequest request = new()
+                {
+                    BuildDir = display,
+                    MidsDir = mids,
+                    MidsDb = midsDb,
+                    Scenario = ChainReport.ParseTarget(chosen.Target),
+                    Move = chosen.Move,
+                    StandoffFt = chosen.Standoff,
+                };
+                ChainRun run = ChainRun.Plan(request, chosen.Stance, chosen.Form, display);
                 string root = ChainPaths.RepoRoot();
                 List<string> read = [midsDir ?? DumpScoring.DefaultMidsDirectory(buildDir), buildDir, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json"), Path.Join(root, "manifest.json")];
                 if (midsDb is not null)
@@ -243,8 +246,8 @@ public sealed class EngineTools
                     read.Add(Path.Join(midsDb, "AttribMod.json"));
                 }
 
-                using JsonDocument plan = JsonDocument.Parse(output.ToString());
-                return new ChainResult(DataVersion.Of([.. read]), code, plan.RootElement.Clone());
+                using JsonDocument plan = JsonDocument.Parse(run.Json());
+                return new ChainResult(DataVersion.Of([.. read]), run.ExitCode, plan.RootElement.Clone());
             },
             Given(buildDir, midsDir));
     }
@@ -288,12 +291,11 @@ public sealed class EngineTools
         return midsDir is null ? $"buildDir '{buildDir}'" : $"buildDir '{buildDir}', midsDir '{midsDir}'";
     }
 
-    private static void AddOption(List<string> args, string name, string? value)
+    private static void RequireChoice(string member, string value, IReadOnlyList<string> choices)
     {
-        if (value is not null)
+        if (!choices.Contains(value, StringComparer.Ordinal))
         {
-            args.Add(name);
-            args.Add(value);
+            throw new EngineException($"{ErrorCodes.E231}: options.{member} is '{value}', not one of {string.Join(", ", choices)}; send one of them or leave it out");
         }
     }
 

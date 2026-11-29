@@ -219,7 +219,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_11"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("argument --stance: invalid choice", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("error: E231: options.stance is ", handler.Sent[1], StringComparison.Ordinal);
     }
 
     [Fact]
