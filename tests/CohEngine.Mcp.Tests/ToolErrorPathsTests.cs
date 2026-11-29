@@ -10,6 +10,12 @@ public sealed class ToolErrorPathsTests
 
     private static readonly string Server = Path.Join(Path.GetTempPath(), "server-repo");
 
+    // Each position of each argument count a tool takes, with a fully qualified and a relative argument.
+    public static TheoryData<int, int, bool> NulArguments()
+    {
+        return [.. Enumerable.Range(1, 4).SelectMany(count => Enumerable.Range(0, count).SelectMany(position => new[] { (count, position, true), (count, position, false) }))];
+    }
+
     [Fact]
     public void A_path_under_the_servers_repository_is_named_inside_it()
     {
@@ -30,10 +36,92 @@ public sealed class ToolErrorPathsTests
     public void A_clients_own_path_and_a_path_under_it_keep_the_clients_spelling()
     {
         string client = Path.Join(Path.GetTempPath(), "client", "b");
-        string relative = Path.Join("dumps", "b");
-        string message = $"E40: {Path.Join(client, "x.json")} not found, nor {Path.GetFullPath(Path.Join(relative, "y.json"))}; buildDir '{client}'.";
+        string message = $"E40: {Path.Join(client, "x.json")} not found; buildDir '{client}'.";
 
-        Assert.Equal($"E40: {Path.Join(client, "x.json")} not found, nor {Path.Join(relative, "y.json")}; buildDir '{client}'.", ToolErrorPaths.Scrub(message, [client, null, relative], Server));
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, [client, null], Server));
+    }
+
+    [Fact]
+    public void A_clients_own_path_before_a_full_stop_or_at_the_end_keeps_the_clients_spelling()
+    {
+        string client = Path.Join(Path.GetTempPath(), "client", "b");
+        string message = $"E40: look in {client}. Then fix {client}";
+
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, [client], Server));
+    }
+
+    [Fact]
+    public void A_relative_client_argument_is_not_resolved_against_the_servers_working_directory()
+    {
+        string here = Directory.GetCurrentDirectory();
+        string sibling = Path.Join(Path.GetDirectoryName(here), "other", "x.json");
+        string relative = Path.Join("dumps", "b");
+        string message = $"E40: {Path.Join(here, "data", "x.json")} and {sibling} and {Path.GetFullPath(Path.Join(relative, "y.json"))} not found; buildDir '{relative}', midsDir '..'.";
+
+        Assert.Equal($"E40: x.json and x.json and y.json not found; buildDir '{relative}', midsDir '..'.", ToolErrorPaths.Scrub(message, [".", "..", relative], serverRoot: null));
+    }
+
+    [Theory]
+    [InlineData("\\data\\b")]
+    [InlineData("/data/b")]
+    public void A_client_argument_from_a_root_without_a_drive_is_kept_as_typed(string client)
+    {
+        string message = $"E164: buildDir '{client}' does not exist; look in {client}{Path.DirectorySeparatorChar}x for it";
+
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, [client], Server));
+    }
+
+    [Theory]
+    [MemberData(nameof(NulArguments))]
+    public void An_argument_the_system_cannot_resolve_is_kept_as_typed(int count, int position, bool qualified)
+    {
+        string nul = qualified ? Path.Join(Path.GetTempPath(), "a\0b") : "a\0b";
+        string?[] arguments = [.. Enumerable.Range(0, count).Select(index => index == position ? nul : Path.Join(Path.GetTempPath(), "arg" + index.ToString(System.Globalization.CultureInfo.InvariantCulture)))];
+        string message = $"E164: midsDir '{nul}' does not exist; give an existing directory";
+
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, arguments, Server));
+    }
+
+    [Fact]
+    public void A_path_longer_than_the_system_allows_is_kept_as_typed()
+    {
+        string longPath = Path.Join(Path.GetTempPath(), new string('x', 40_000));
+        string message = $"E164: buildDir '{longPath}' does not exist; give an existing directory";
+
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, [longPath], Server));
+    }
+
+    [Theory]
+    [InlineData("E65: cannot read C:\\x\\a.json, check Resistance/+Defense slots; fix it", "E65: cannot read a.json, check Resistance/+Defense slots; fix it")]
+    [InlineData("E65: C:\\x\\a.json and D:\\y\\b.json differ; fix it", "E65: a.json and b.json differ; fix it")]
+    [InlineData("E65: read C:\\x\\a.json then fix it", "E65: read a.json then fix it")]
+    [InlineData("E65: totals file /srv/x/totals.json not found; point it at /srv/y/dumps/b", "E65: totals file totals.json not found; point it at b")]
+    [InlineData("E71: no power in C:\\x\\builds\\b deals damage or buffs damage; point the build at an attacker", "E71: no power in b deals damage or buffs damage; point the build at an attacker")]
+    [InlineData("E65: '/srv/John Smith/my dumps/a.json' and \"/srv/x y/b.json\" differ; fix it", "E65: 'a.json' and \"b.json\" differ; fix it")]
+    [InlineData("E40: /srv/x/a.json (from /srv/y/b.json): bad. See /srv/z/c.json: also bad.", "E40: a.json (from b.json): bad. See c.json: also bad.")]
+    public void Another_path_ends_at_its_delimiter_and_the_rest_of_the_message_is_kept(string message, string expected)
+    {
+        Assert.Equal(expected, ToolErrorPaths.Scrub(message, ["b"], Server));
+    }
+
+    [Fact]
+    public void A_derived_default_beside_a_client_path_is_cut_and_the_client_path_kept()
+    {
+        string build = Path.Join(Path.GetTempPath(), "x", "shared", "builds", "b");
+        string derived = Path.Join(Path.GetTempPath(), "x", "shared");
+        string message = $"E164: the default shared dump directory {derived}, two levels above {build}, does not exist; pass midsDir <dir> with the shared dumps";
+
+        Assert.Equal($"E164: the default shared dump directory shared, two levels above {build}, does not exist; pass midsDir <dir> with the shared dumps", ToolErrorPaths.Scrub(message, [build], Server));
+    }
+
+    [Theory]
+    [InlineData("P-SET-001: Dominator /Arsenal Control is not a primary; pick one")]
+    [InlineData("E1: /usr is not a dump; give one")]
+    [InlineData("E1: slots a:\\b are odd; check them")]
+    [InlineData("E1: see https://example.com/a/b; read it")]
+    public void A_rooted_word_of_one_segment_is_left_as_it_is(string message)
+    {
+        Assert.Equal(message, ToolErrorPaths.Scrub(message, ["b"], Server));
     }
 
     [Theory]
@@ -117,11 +205,11 @@ public sealed class ToolErrorPathsTests
     }
 
     [Fact]
-    public void The_root_of_the_servers_repository_and_a_bare_root_get_names_of_their_own()
+    public void The_root_of_the_servers_repository_gets_a_name_of_its_own_and_a_bare_root_is_left_as_it_is()
     {
         string root = Path.GetPathRoot(Path.GetTempPath())!;
 
-        Assert.Equal("E1: the server's repository and a server path.", ToolErrorPaths.Scrub($"E1: {Server} and {root}.", ["b"], Server));
+        Assert.Equal($"E1: the server's repository and {root}.", ToolErrorPaths.Scrub($"E1: {Server} and {root}.", ["b"], Server));
     }
 
     [Fact]
@@ -134,6 +222,36 @@ public sealed class ToolErrorPathsTests
         string error = await harness.CallErrorAsync("totals", ("buildDir", buildDir), ("midsDir", McpHarness.Store.MidsDirectory)).ConfigureAwait(true);
 
         Assert.Equal((true, false), (error.StartsWith("E20: incarnate sub-power '", StringComparison.Ordinal), error.Contains('\n', StringComparison.Ordinal)));
+    }
+
+    [Theory]
+    [InlineData("totals", "buildDir", "directory")]
+    [InlineData("totals", "mathsPath", "file")]
+    [InlineData("chain", "buildDir", "directory")]
+    [InlineData("chain", "midsDir", "directory")]
+    [InlineData("chain", "midsDb", "directory")]
+    [InlineData("check_legality", "buildDir", "directory")]
+    [InlineData("check_legality", "midsDir", "directory")]
+    public async Task A_path_argument_holding_a_nul_is_an_e164_tool_error_with_its_fix(string tool, string argument, string kind)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        string nul = Path.Join(McpHarness.Store.Root, "a\0b");
+        (string Name, object Value)[] arguments = string.Equals(argument, "buildDir", StringComparison.Ordinal) ? [(argument, nul)] : [("buildDir", McpHarness.BuildDir(Slotted)), (argument, nul)];
+
+        string error = await harness.CallErrorAsync(tool, arguments).ConfigureAwait(true);
+
+        Assert.Equal($"E164: {argument} '{nul}' does not exist; give an existing {kind}", error);
+    }
+
+    [Fact]
+    public async Task A_build_path_longer_than_the_system_allows_is_an_e164_tool_error_with_its_fix()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        string longPath = Path.Join(McpHarness.Store.Root, new string('x', 40_000));
+
+        string error = await harness.CallErrorAsync("totals", ("buildDir", longPath)).ConfigureAwait(true);
+
+        Assert.Equal($"E164: buildDir '{longPath}' does not exist; give an existing directory", error);
     }
 
     [Fact]
