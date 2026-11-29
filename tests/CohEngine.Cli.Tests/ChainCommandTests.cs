@@ -218,9 +218,57 @@ public sealed class ChainCommandTests
     [InlineData("a\\b", "a{0}b")]
     [InlineData("", ".")]
     [InlineData("/abs/p", "{0}abs{0}p")]
+    [InlineData("/", "{0}")]
+    [InlineData("\\\\host\\share\\x\\", "{0}{0}host{0}share{0}x")]
+    [InlineData("//host/share//x", "{0}{0}host{0}share{0}x")]
+    [InlineData("///x", "{0}x")]
+    [InlineData("C:\\", "C:{0}")]
+    [InlineData("C:/./", "C:{0}")]
+    [InlineData("C:", "C:")]
+    [InlineData("C:x/y/", "C:x{0}y")]
+    [InlineData("\\x\\y", "{0}x{0}y")]
+    [InlineData("a/../b/", "a{0}..{0}b")]
     public void Paths_print_as_python_prints_them(string path, string expected)
     {
         Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, expected, Path.DirectorySeparatorChar), ChainPaths.Norm(path));
+    }
+
+    [Theory]
+    [InlineData("\\\\host\\share\\x\\")]
+    [InlineData("//host/share/x")]
+    [InlineData("\\\\?\\C:\\a\\.\\b\\")]
+    [InlineData("\\\\.\\C:\\a\\b")]
+    [InlineData("//?/C:/a/b")]
+    [InlineData("C:\\")]
+    [InlineData("C:x\\..\\y")]
+    [InlineData("\\x\\.\\y\\")]
+    [InlineData("a\\..\\b\\")]
+    public void A_normalised_path_names_the_place_the_typed_path_names_on_windows(string path)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "These are Windows path forms.");
+
+        Assert.Equal(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(ChainPaths.Norm(path))));
+    }
+
+    [Fact]
+    public void A_device_path_is_kept_as_typed_but_for_its_trailing_separator_on_windows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Device paths are a Windows form.");
+
+        Assert.Equal(("\\\\?\\C:\\a\\.\\b", "//./C:/a"), (ChainPaths.Norm("\\\\?\\C:\\a\\.\\b\\"), ChainPaths.Norm("//./C:/a/")));
+    }
+
+    [Fact]
+    public void A_build_on_a_unc_path_plans_as_it_does_on_its_local_path()
+    {
+        string local = Path.GetFullPath(Path.Join(Store.RepositoryRoot, Build));
+        string unc = OperatingSystem.IsWindows() ? $"\\\\localhost\\{local[0]}${local[2..]}" : string.Empty;
+        Assert.SkipUnless(unc.Length != 0 && Directory.Exists(unc), $"The administrative share {unc} is not reachable on this machine.");
+
+        (int Code, string Output, string Error) plain = Run(local, "--format", "json", "--stance", "melee");
+        (int code, string output, string error) = Run(unc, "--format", "json", "--stance", "melee");
+
+        Assert.Equal(plain, (code, output.Replace(unc.Replace("\\", "\\\\", StringComparison.Ordinal), local.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal), error));
     }
 
     [Fact]
