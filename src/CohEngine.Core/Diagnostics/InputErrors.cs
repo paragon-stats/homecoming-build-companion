@@ -13,6 +13,9 @@ namespace CohEngine.Core.Diagnostics;
 /// </summary>
 public static partial class InputErrors
 {
+    [GeneratedRegex(@"^(E\d+|[HP]-[A-Z]+-\d+): ", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex Coded { get; }
+
     /// <summary>Whether the failure is one an input causes, which a command reports as one line and a tool as a tool error.</summary>
     /// <param name="exception">The failure.</param>
     /// <returns>True for the input failures <see cref="Message"/> describes.</returns>
@@ -42,7 +45,7 @@ public static partial class InputErrors
             IOException or UnauthorizedAccessException => Unreadable(exception, given),
             DecoderFallbackException => WrongShape("not valid UTF-8", given),
             MissingKeyException => WrongShape("no key " + text, given),
-            _ when Coded().IsMatch(text) => text,
+            _ when Coded.IsMatch(text) => text,
             _ => WrongShape(text, given),
         };
     }
@@ -72,7 +75,4 @@ public static partial class InputErrors
         string where = given is null ? $" ({detail})" : $" (from {given})";
         return $"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape{where}; re-dump the build or check the data matches its schema";
     }
-
-    [GeneratedRegex(@"^(E\d+|[HP]-[A-Z]+-\d+): ", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex Coded();
 }

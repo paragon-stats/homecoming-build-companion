@@ -8,6 +8,9 @@ public sealed partial class ToolDescriptionTests
 {
     public static TheoryData<string> Tools => [.. ToolDescriptions.All.Select(tool => tool.Tool)];
 
+    [GeneratedRegex(@"(?<=\.) ", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex SentenceEnd { get; }
+
     [Fact]
     public async Task The_server_publishes_each_tool_with_its_one_description()
     {
@@ -57,9 +60,6 @@ public sealed partial class ToolDescriptionTests
 
     private static string[] Sentences(string description)
     {
-        return SentenceEnd().Split(description);
+        return SentenceEnd.Split(description);
     }
-
-    [GeneratedRegex(@"(?<=\.) ", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex SentenceEnd();
 }
