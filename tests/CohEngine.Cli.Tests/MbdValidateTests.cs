@@ -24,6 +24,11 @@ public sealed class MbdValidateTests : IDisposable
         return [.. Capture.Names("validate-mbd")];
     }
 
+    public static TheoryData<string> SharedFiles()
+    {
+        return [.. BuildPaths.MbdSharedFiles];
+    }
+
     public static TheoryData<string> CuratedSamples()
     {
         return [.. BuildFileFixtures.CuratedMbd()];
@@ -159,7 +164,59 @@ public sealed class MbdValidateTests : IDisposable
         using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(["validate", build], output, error, Source);
 
-        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
+    }
+
+    [Fact]
+    public void Without_the_flag_a_grandparent_with_a_stray_powers_file_is_e72_naming_the_first_missing_file()
+    {
+        using TempTree tree = new();
+        tree.Write("a/powers.json", "[]");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("a/b")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (int code, string text) = Refused("validate", build);
+
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+    }
+
+    [Fact]
+    public void A_shared_directory_holding_only_the_listed_files_validates_a_mbd_as_the_full_one_does()
+    {
+        using TempTree tree = new();
+        string shared = Directory.CreateDirectory(tree.FullPath("shared")).FullName;
+        foreach (string file in BuildPaths.MbdSharedFiles)
+        {
+            File.Copy(Path.Join(Capture.Store.MidsDirectory, file), Path.Join(shared, file));
+        }
+
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
+    }
+
+    [Theory]
+    [MemberData(nameof(SharedFiles))]
+    public void Each_listed_file_is_read_by_mbd_validation(string file)
+    {
+        using TempTree tree = new();
+        string shared = tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        File.Delete(Path.Join(shared, file));
+
+        (int code, string text) = Refused("validate", Bane, "--mids-dir", shared);
+
+        Assert.Equal((1, true), (code, text.StartsWith("error: E72: cannot read ", StringComparison.Ordinal) && text.Contains(file, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_directory_named_like_a_mbd_is_e164_saying_it_is_a_directory()
+    {
+        string build = Directory.CreateDirectory(Path.Join(scratch, "x.mbd")).FullName;
+
+        (int code, string text) = Refused("validate", build, "--mids-dir", Capture.Store.MidsDirectory);
+
+        Assert.Equal((1, $"error: E164: build_dir '{build}' is a directory, not a file; give the file itself\n"), (code, text));
     }
 
     [Fact]
@@ -262,6 +319,14 @@ public sealed class MbdValidateTests : IDisposable
     private static (string Output, int ExitCode) Validate(params string[] args)
     {
         return CliCapture.Run(Source, ["validate", .. args, "--mids-dir", Capture.Store.MidsDirectory]);
+    }
+
+    private static (int Code, string Error) Refused(params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new() { NewLine = "\r\n" };
+        int code = CliRunner.Run(args, output, error, Source);
+        return (code, error.ToString());
     }
 
     private static (int Code, string Error) RunError(string path)

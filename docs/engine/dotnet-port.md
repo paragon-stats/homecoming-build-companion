@@ -279,7 +279,8 @@ Four inputs get a coded E118 where the Python does not:
 These differences are deliberate: the Python does not report them as input errors.
 
 Without `--mids-dir` the shared dumps are read from the directory two levels above the `.mbd`, as for a dump directory; the binary never falls back to `tests/fixtures/mids`.
-When that directory holds no `powers.json`, the command stops with an E72 that names it and says to pass `--mids-dir`.
+That directory must hold the shared files a `.mbd` is read and validated against, listed in `BuildPaths.MbdSharedFiles`.
+When one is missing, the command stops with an E72 that names the directory and the first missing file and says to pass `--mids-dir`.
 `ask --build <file>.mbd` takes the same `--mids-dir` with the same default and the same E72; both go through `Registry/BuildPaths`.
 From the repository root: `coh-engine validate <file>.mbd --mids-dir tests/fixtures/mids`.
 `tests/fixtures/cli/validate-mbd/` holds the Python output for each build file, and `MbdValidateTests` compares it byte for byte.

@@ -68,8 +68,9 @@ coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR]
 ```
 
 `--mids-dir` names the shared Mids dump directory, as for `validate`: without it the command uses the
-directory two levels above the build. For a `.mbd` that directory must hold `powers.json`; when it does
-not, the command stops with E72 naming it, before any model call. From the repository root, a `.mbd`
+directory two levels above the build. For a `.mbd` that directory must hold the nine shared dump files a
+`.mbd` is read and validated against; when one is missing, the command stops with E72 naming the
+directory and the first missing file, before any model call. From the repository root, a `.mbd`
 outside the dump tree needs `--mids-dir tests/fixtures/mids`. A build or `--mids-dir` that does not
 exist is E164, naming the path. `coh-engine ask --help` prints the usage line.
 

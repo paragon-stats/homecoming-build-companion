@@ -58,12 +58,15 @@ coh-engine chain: error: E230: argument --stance: invalid choice: 'side'; choose
 `coh-engine <command> --help` (or `-h`) prints that command's usage line on standard output and exits 0, for every command.
 
 A path the user names that does not exist is `E164: <argument> '<path>' does not exist; ...`, and a `.mbd` given where a dump directory is needed is `E180`.
+A directory given where a file is needed is `E164: <argument> '<path>' is a directory, not a file; ...`.
+The path is printed exactly as the user typed it, separators included.
 Every command and tool checks the build and shared dump paths through `BuildPaths` before it reads a file, and a `.mbd` is known by its extension in any letter case.
 
 An input a command or an MCP tool cannot read is worded once, by `InputErrors`, for every command and tool.
 A file that is missing or cannot be opened is `E72: cannot read ...`; a file that is not UTF-8, not JSON or of the wrong shape is `E72: an input is missing a key or holds the wrong shape ...`.
 A message that already starts with its own code is kept as it is, whatever the exception that carries it.
-On the command line the file is named by its path; an MCP tool names only the file name and the client's own arguments.
+On the command line the file is named by its path.
+An MCP tool names the client's own arguments as the client wrote them, a file in the server's repository by its path inside it, and any other file by its name.
 A tool argument that is missing or not a value the tool takes is `E231`.
 A file a command cannot write is worded as a write failure, never as "cannot read": `E192` for the `extract-canonical` target, `E214` for `source-manifest`, `E224` for `patch-notes`.
 

@@ -57,21 +57,26 @@ public static class ChainCommand
             return workingDirectory is null || Path.IsPathRooted(normal) ? normal : Path.Join(workingDirectory, normal);
         }
 
-        string buildDir = Resolve(display);
-        BuildPaths.RequireDump(buildDir, "build_dir");
-        string? midsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null;
-        if (midsDb is not null)
+        // The checks see each path as the user typed it, so their messages echo it; the planner gets it normalised.
+        string Given(string path)
         {
-            BuildPaths.RequireDirectory(midsDb, "--mids-db");
+            return workingDirectory is null || Path.IsPathRooted(path) ? path : Path.Join(workingDirectory, path);
         }
 
+        BuildPaths.RequireDump(Given(options.BuildDir), "build_dir");
+        if (options.MidsDb is not null)
+        {
+            BuildPaths.RequireDirectory(Given(options.MidsDb), "--mids-db");
+        }
+
+        string mids = BuildPaths.MidsDirectory(options.MidsDir is not null ? Given(options.MidsDir) : null, Given(options.BuildDir), "--mids-dir");
         ChainRequest request = new()
         {
-            BuildDir = buildDir,
-            MidsDir = BuildPaths.MidsDirectory(options.MidsDir is not null ? Resolve(options.MidsDir) : null, buildDir, "--mids-dir"),
+            BuildDir = Resolve(display),
+            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : mids,
             ClicksOffDir = options.ClicksOffDir is not null ? Resolve(options.ClicksOffDir) : null,
             Canonical = options.Canonical is not null ? Resolve(options.Canonical) : null,
-            MidsDb = midsDb,
+            MidsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null,
             Scenario = ChainReport.ParseTarget(options.Target),
             Move = options.Move,
             StandoffFt = options.Standoff,

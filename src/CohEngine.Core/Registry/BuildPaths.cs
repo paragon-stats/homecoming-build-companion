@@ -8,6 +8,13 @@ namespace CohEngine.Core.Registry;
 /// </summary>
 public static class BuildPaths
 {
+    /// <summary>The shared dump files a <c>.mbd</c> is read and validated against: the build-file reader's tables, then the validation rules'.</summary>
+    public static readonly IReadOnlyList<string> MbdSharedFiles =
+    [
+        "enhancements.json", "enhancement_sets.json", "archetypes.json", "powers.json", "version.json",
+        "set_bonus_powers.json", "levels.json", "server_data.json", "enhancement_effects.json",
+    ];
+
     /// <summary>Whether a path names a <c>.mbd</c> build file, in any letter case.</summary>
     /// <param name="path">The build path.</param>
     /// <returns>True for a <c>.mbd</c> file.</returns>
@@ -61,18 +68,22 @@ public static class BuildPaths
     /// <summary>Requires a file that exists, when one was named.</summary>
     /// <param name="path">The path, or null when the argument was left out.</param>
     /// <param name="argument">The argument it came from.</param>
-    /// <exception cref="EngineException">E164: it does not exist.</exception>
+    /// <exception cref="EngineException">E164: it does not exist, or is a directory.</exception>
     public static void RequireFile(string? path, string argument)
     {
-        if (path is not null && !File.Exists(path))
+        if (path is null || File.Exists(path))
         {
-            throw new EngineException($"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing file");
+            return;
         }
+
+        throw new EngineException(Directory.Exists(path)
+            ? $"{ErrorCodes.E164}: {argument} '{path}' is a directory, not a file; give the file itself"
+            : $"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing file");
     }
 
     /// <summary>
     /// The shared dump directory: the one given, which must exist, or two levels above the build. A derived directory
-    /// must exist, and for a <c>.mbd</c>, which sits beside no dump of its own, must hold <c>powers.json</c>.
+    /// must exist, and for a <c>.mbd</c>, which sits beside no dump of its own, must hold every file in <see cref="MbdSharedFiles"/>.
     /// </summary>
     /// <param name="given">The directory the user named, or null.</param>
     /// <param name="buildPath">The build path.</param>
@@ -88,9 +99,10 @@ public static class BuildPaths
         }
 
         string derived = DumpScoring.DefaultMidsDirectory(buildPath);
-        if (IsMbd(buildPath) && !File.Exists(Path.Join(derived, "powers.json")))
+        string? missing = IsMbd(buildPath) ? MbdSharedFiles.FirstOrDefault(file => !File.Exists(Path.Join(derived, file))) : null;
+        if (missing is not null)
         {
-            throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {derived}, two levels above {buildPath}, which holds no powers.json; pass {argument} <dir> with the shared dumps");
+            throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {derived}, two levels above {buildPath}, which holds no {missing}; pass {argument} <dir> with the shared dumps");
         }
 
         return Directory.Exists(derived)

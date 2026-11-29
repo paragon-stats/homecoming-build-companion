@@ -160,6 +160,29 @@ public sealed class CliRunnerTests
         Assert.Equal((1, string.Empty, 1, true), (code, output.ToString(), error.ToString().Count(character => character == '\n'), error.ToString().StartsWith("error: E20: incarnate sub-power '", StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("chain|samples/builds/x/main.mbd", "E180: build_dir 'samples/builds/x/main.mbd' is a .mbd file, which holds no power effects; give the build's Mids dump directory")]
+    [InlineData("score|samples/builds/x/main.mbd", "E180: build_dir 'samples/builds/x/main.mbd' is a .mbd file, which holds no power effects; give the build's Mids dump directory")]
+    [InlineData("chain|{tmp}/no such/b", "E164: build_dir '{tmp}/no such/b' does not exist; give an existing directory")]
+    [InlineData("score|{tmp}/no such/b", "E164: build_dir '{tmp}/no such/b' does not exist; give an existing directory")]
+    [InlineData("validate|{tmp}/no such/b", "E164: build_dir '{tmp}/no such/b' does not exist; give an existing directory")]
+    [InlineData("validate|{tmp}/no such/b.mbd", "E164: build_dir '{tmp}/no such/b.mbd' does not exist; give an existing file")]
+    [InlineData("chain|{build}|--mids-db|{tmp}/no such", "E164: --mids-db '{tmp}/no such' does not exist; give an existing directory")]
+    [InlineData("chain|{build}|--mids-dir|{tmp}/no such", "E164: --mids-dir '{tmp}/no such' does not exist; give an existing directory")]
+    [InlineData("score|{build}|--mids-dir|{tmp}/no such", "E164: --mids-dir '{tmp}/no such' does not exist; give an existing directory")]
+    public void A_path_in_forward_slashes_is_echoed_as_it_was_given(string command, string message)
+    {
+        string tmp = Path.GetTempPath().TrimEnd('\\', '/').Replace('\\', '/');
+        string build = Build.Replace("{repo}", Store.RepositoryRoot.Replace('\\', '/'), StringComparison.Ordinal);
+        string[] args = [.. command.Split('|').Select(arg => arg.Replace("{build}", build, StringComparison.Ordinal).Replace("{tmp}", tmp, StringComparison.Ordinal))];
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = CliRunner.Run(args, output, error);
+
+        Assert.Equal((1, string.Empty, $"error: {message.Replace("{tmp}", tmp, StringComparison.Ordinal)}\n"), (code, output.ToString(), error.ToString()));
+    }
+
     [Fact]
     public void Unknown_arguments_print_usage_to_error_and_fail()
     {

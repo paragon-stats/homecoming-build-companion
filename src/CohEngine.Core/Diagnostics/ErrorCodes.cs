@@ -233,7 +233,7 @@ public static class ErrorCodes
     /// <summary>A <c>validate --expect</c> was given a <c>.mbd</c> file, which this build cannot compute.</summary>
     public const string E163 = "E163";
 
-    /// <summary>A build, shared dump directory or other path a command or an MCP tool was given does not exist.</summary>
+    /// <summary>A build, shared dump directory or other path a command or an MCP tool was given does not exist, or is a directory where a file is needed.</summary>
     public const string E164 = "E164";
 
     /// <summary>An MCP set lookup names a set the loaded data does not hold; the tool answers with an unknown result.</summary>

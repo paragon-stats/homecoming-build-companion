@@ -231,7 +231,7 @@ public sealed class AskCommandTests : IDisposable
 
         (int exit, _, string error) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_DEFAULT", build));
 
-        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps\n"), (exit, error));
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (exit, error));
         Assert.Empty(handler.Sent);
     }
 
