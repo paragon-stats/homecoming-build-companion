@@ -121,16 +121,15 @@ public sealed class CrossPowerPassTests
         string[] types = ["Enhancement", "DamageBuff", "GrantPower", "Recovery"];
         bool[] flags = [false, true];
         string[] powerTypes = ["GlobalBoost", "Toggle"];
-        List<(string, string, bool, bool, string, string)> cases =
-        [
-            .. from effectClass in classes
-               from effectType in types
-               from ignoreEd in flags
-               from absorbed in flags
-               from absorbedPowerType in powerTypes
-               from sourcePowerType in powerTypes
-               select (effectClass, effectType, ignoreEd, absorbed, absorbedPowerType, sourcePowerType),
-        ];
+        IEnumerable<(string, string, bool, bool, string, string)> combinations =
+            from effectClass in classes
+            from effectType in types
+            from ignoreEd in flags
+            from absorbed in flags
+            from absorbedPowerType in powerTypes
+            from sourcePowerType in powerTypes
+            select (effectClass, effectType, ignoreEd, absorbed, absorbedPowerType, sourcePowerType);
+        List<(string, string, bool, bool, string, string)> cases = [.. combinations];
 
         Assert.Equal(128, cases.Count);
         Assert.All(cases, row =>
