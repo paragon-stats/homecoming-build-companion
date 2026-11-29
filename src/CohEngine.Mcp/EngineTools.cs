@@ -240,11 +240,18 @@ public sealed class EngineTools
                 };
                 ChainRun run = ChainRun.Plan(request, chosen.Stance, chosen.Form, display);
                 string root = ChainPaths.RepoRoot();
-                List<string> read = [midsDir ?? DumpScoring.DefaultMidsDirectory(buildDir), buildDir, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json"), Path.Join(root, "manifest.json")];
-                if (midsDb is not null)
-                {
-                    read.Add(Path.Join(midsDb, "AttribMod.json"));
-                }
+
+                // The planner reads the clicks-off dump beside the build when there is one.
+                string clicksOff = Path.Join(Path.GetDirectoryName(display), Path.GetFileName(display) + "_clicksoff");
+                List<string> read =
+                [
+                    mids,
+                    buildDir,
+                    .. Directory.Exists(clicksOff) ? [clicksOff] : Array.Empty<string>(),
+                    Path.Join(root, "strategy", "breakpoints.json"),
+                    Path.Join(root, "data", "canonical", "manifest.json"),
+                    .. midsDb is null ? Array.Empty<string>() : [Path.Join(midsDb, "AttribMod.json")],
+                ];
 
                 using JsonDocument plan = JsonDocument.Parse(run.Json());
                 return new ChainResult(DataVersion.Of([.. read]), run.ExitCode, plan.RootElement.Clone());

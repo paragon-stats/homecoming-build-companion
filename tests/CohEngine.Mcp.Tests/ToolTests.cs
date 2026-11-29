@@ -96,6 +96,32 @@ public sealed class ToolTests
     }
 
     [Fact]
+    public async Task The_chain_data_version_covers_the_files_the_planner_reads_and_not_the_root_manifest()
+    {
+        string buildDir = McpHarness.BuildDir(Slotted);
+        string root = McpHarness.Store.RepositoryRoot;
+        string pets = Path.Join(McpHarness.Store.Root, "attribmod");
+
+        string version = await VersionAsync("chain", ("buildDir", buildDir), ("midsDb", pets), ("options", new JsonObject { ["stance"] = "melee" })).ConfigureAwait(true);
+
+        Assert.Equal(DataVersion.Of(McpHarness.Store.MidsDirectory, buildDir, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json"), Path.Join(pets, "AttribMod.json")), version, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_chain_data_version_covers_a_clicks_off_dump_the_planner_reads_beside_the_build()
+    {
+        using TempTree tree = new();
+        string buildDir = tree.CopyFiles(McpHarness.BuildDir(Slotted), Path.Join("builds", "b"));
+        string clicksOff = tree.CopyFiles(McpHarness.BuildDir(Slotted), Path.Join("builds", "b_clicksoff"));
+        string root = McpHarness.Store.RepositoryRoot;
+        string mids = McpHarness.Store.MidsDirectory;
+
+        string version = await VersionAsync("chain", ("buildDir", buildDir), ("midsDir", mids), ("options", new JsonObject { ["stance"] = "melee" })).ConfigureAwait(true);
+
+        Assert.Equal(DataVersion.Of(mids, buildDir, clicksOff, Path.Join(root, "strategy", "breakpoints.json"), Path.Join(root, "data", "canonical", "manifest.json")), version, StringComparer.Ordinal);
+    }
+
+    [Fact]
     public async Task Tools_that_read_different_files_give_different_data_versions_and_the_same_files_the_same_across_servers()
     {
         string buildDir = McpHarness.BuildDir(Slotted);

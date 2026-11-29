@@ -40,11 +40,13 @@ The hash covers these files, in this order, and nothing else:
 - The shared dump directory (`midsDir`, or the build directory's grandparent), then the build directory.
   For a `.mbd` the file stands where the build directory would.
 - For `score`, `totals` and `set_bonus_lookup`: also `AttribMod.json` (and for `score` and `totals`, `Maths.mhd`), at the path given or the default.
-- For `chain`: also `strategy/breakpoints.json`, `data/canonical/manifest.json` and the root `manifest.json` of the repository, and `AttribMod.json` in `midsDb` when given.
-  `chain` is the only tool that reads `data/canonical`, and it reads many files there, so it is identified through the manifests, not by hashing the tree.
+- For `chain`: after the build directory, its `<build>_clicksoff` dump when one sits beside it.
+  Then the repository's `strategy/breakpoints.json` and `data/canonical/manifest.json`, and `AttribMod.json` in `midsDb` when given.
+  These are the files the planner reads.
+  `chain` is the only tool that reads `data/canonical`, and it reads many files there, so it is identified through that folder's manifest, not by hashing the tree.
   `data/canonical/manifest.json` records the SHA-256 of the source archive and the file count and size of each directory.
-  The root `manifest.json` records a SHA-256 for each file, including those under `data/canonical`.
-  Neither is checked against the files; they say what the snapshot was when they were written.
+  It is not checked against the files; it says what the snapshot was when it was written.
+  The root `manifest.json` is not read by the planner, so it is not part of the hash.
   The repository is found from the binary's directory and then the working directory.
 - `power_lookup` reads only the build directory.
 - `rules` reads no data file, so its `data_version` is `unknown`.
