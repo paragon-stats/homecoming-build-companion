@@ -115,6 +115,24 @@ public sealed class EffectMagnitudeTests
     }
 
     [Fact]
+    public void Class_pick_keeps_its_result_for_each_source()
+    {
+        // Class 0 reads 2.0 from the Twos table and class 1 reads 3.0; an unknown forced class reads nothing.
+        (string Forced, int Absorbed, int ArchetypeIndex, double Want)[] cases =
+        [
+            (string.Empty, -1, 0, 2.0), (string.Empty, -1, 1, 3.0), (string.Empty, -2, 1, 3.0), (string.Empty, 0, 1, 2.0), (string.Empty, 1, 0, 3.0),
+            ("Class_Pet", 0, 0, 3.0), ("Class_Test", 1, 1, 2.0), ("Class_Nope", 1, 1, 0.0),
+        ];
+
+        Assert.All(cases, row =>
+        {
+            Effect effect = Make.Effect with { ModifierTable = "Twos", NModifierTable = 1, AbsorbedClassNId = row.Absorbed };
+            Power power = Make.Power(effect) with { ForcedClass = row.Forced };
+            Assert.Equal(F32.Round(row.Want), EffectMagnitude.ModifierForEffect(effect, power, TinyMods, TinyClasses, row.ArchetypeIndex));
+        });
+    }
+
+    [Fact]
     public void Absorbed_class_beats_archetype_but_not_forced_class()
     {
         Effect effect = Make.Effect with { ModifierTable = "Twos", NModifierTable = 1, AbsorbedClassNId = 1 };

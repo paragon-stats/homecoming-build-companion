@@ -99,13 +99,31 @@ public sealed class SlotValueTests
             ("BuffOnly", double.NaN, false), ("BuffOnly", 0.0, true), ("BuffOnly", double.NegativeZero, true),
             ("BuffOnly", double.PositiveInfinity, true), ("BuffOnly", double.NegativeInfinity, false),
             ("BuffOnly", double.Epsilon, true), ("BuffOnly", -double.Epsilon, false), ("BuffOnly", 1.0, true), ("BuffOnly", -1.0, false),
-            ("buffonly", -1.0, true), ("DebuffOnly", 1.0, true),
+            ("buffonly", -1.0, true), ("DebuffOnly", 1.0, true), (string.Empty, double.NaN, true), (string.Empty, -1.0, true),
         ];
         double plain = SlotValue.EnhancementEffect(Synth(), Slot(9999), "RechargeTime", -1, 1.0, Tables);
 
         Assert.True(plain > 0.0);
         Assert.True(double.IsNegative(double.NegativeZero));
         Assert.All(cases, row => Assert.Equal(row.Applies ? plain : 0.0, SlotValue.EnhancementEffect(Synth(buffMode: row.BuffMode), Slot(9999), "RechargeTime", -1, row.Mag, Tables)));
+    }
+
+    [Fact]
+    public void Sign_gate_combines_with_the_schedule_and_aspect_tests()
+    {
+        // An effect counts only when the gate passes and it has a schedule and matches the aspect.
+        (string BuffMode, double Mag, int Schedule, string Aspect, bool Applies)[] cases =
+        [
+            ("BuffOnly", 1.0, SchA, "RechargeTime", true), ("BuffOnly", 1.0, (int)Schedule.None, "RechargeTime", false),
+            ("BuffOnly", 1.0, SchA, "Defense", false), ("BuffOnly", -1.0, SchA, "Defense", false),
+            ("BuffOnly", -1.0, (int)Schedule.None, "RechargeTime", false), ("DeBuffOnly", double.NaN, (int)Schedule.None, "Defense", false),
+            ("DeBuffOnly", -1.0, (int)Schedule.None, "RechargeTime", false), ("DeBuffOnly", -1.0, SchA, "Defense", false),
+        ];
+        double plain = SlotValue.EnhancementEffect(Synth(), Slot(9999), "RechargeTime", -1, 1.0, Tables);
+
+        Assert.All(cases, row => Assert.Equal(
+            row.Applies ? plain : 0.0,
+            SlotValue.EnhancementEffect(Synth(schedule: row.Schedule, buffMode: row.BuffMode), Slot(9999), row.Aspect, -1, row.Mag, Tables)));
     }
 
     [Fact]
