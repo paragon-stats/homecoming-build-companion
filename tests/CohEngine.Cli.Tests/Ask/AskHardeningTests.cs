@@ -206,7 +206,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(anthropic, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_10"));
 
         Assert.Equal(1, exit);
-        Assert.StartsWith("error: Anthropic API 401 authentication_error: invalid x-api-key", error, StringComparison.Ordinal);
+        Assert.StartsWith("error: E131: Anthropic API 401 authentication_error: invalid x-api-key", error, StringComparison.Ordinal);
         Assert.DoesNotContain(TestKey, output + error, StringComparison.Ordinal);
     }
 

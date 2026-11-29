@@ -37,7 +37,7 @@ public sealed class ValidateCommandTests
     {
         (int code, string output, string error) = Run(args);
 
-        Assert.Equal((2, string.Empty, true), (code, output, error.EndsWith($"coh-engine validate: error: {problem}\n", StringComparison.Ordinal)));
+        Assert.Equal((2, string.Empty, true), (code, output, error.EndsWith($"coh-engine validate: error: E230: {problem}; correct the command line against the usage line above\n", StringComparison.Ordinal)));
     }
 
     [Fact]

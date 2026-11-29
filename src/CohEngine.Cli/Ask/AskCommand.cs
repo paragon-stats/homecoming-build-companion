@@ -39,9 +39,8 @@ public static class AskCommand
         CommandOutput.UseLf(output, error);
         if (!AskArguments.TryParse(args, out AskArguments? parsed, out string problem))
         {
-            await error.WriteLineAsync(Usage).ConfigureAwait(false);
-            await error.WriteLineAsync("coh-engine ask: error: " + problem).ConfigureAwait(false);
-            return 2;
+            await error.WriteAsync(UsageError.Text(Usage, "coh-engine ask", problem)).ConfigureAwait(false);
+            return UsageError.ExitCode;
         }
 
         string message;
@@ -66,10 +65,15 @@ public static class AskCommand
         {
             message = $"{AskErrorCodes.ProviderReply}: the provider did not answer in time; check the base URL or try again";
         }
-        catch (Exception exception) when (exception is EngineException or InvalidOperationException or ChatProviderException or AnthropicApiException)
+        catch (Exception exception) when (exception is EngineException or InvalidOperationException or ChatProviderException)
         {
             // Each of these carries its own E-code message, written without the key or the response body.
             message = exception.Message;
+        }
+        catch (AnthropicApiException exception)
+        {
+            // The API's own status, type and message, which never hold the key.
+            message = $"{AiErrorCodes.ProviderRejected}: {exception.Message}; check the key in the variable --api-key-env names, the model name and the provider's status";
         }
         catch (Exception exception) when (exception is HttpRequestException or JsonException)
         {
@@ -86,7 +90,7 @@ public static class AskCommand
         if (string.Equals(Path.GetExtension(buildPath), ".mbd", StringComparison.OrdinalIgnoreCase))
         {
             // A .mbd holds no dump, so only the rules and the validation of the file itself are on offer.
-            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException(".mbd builds are not available in this build"), buildPath, mbdSource.DefaultMidsDirectory)));
+            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: .mbd validation is not available in this build; ask about a Mids dump directory instead"), buildPath, mbdSource.DefaultMidsDirectory)));
             return [Wrap(rules, buildPath), new EngineAiFunction("validate", "Validate the build file against the legality, hard-limit and format rules.", """{"type":"object","properties":{}}""", _ => validation)];
         }
 
@@ -101,7 +105,7 @@ public static class AskCommand
         {
             return read();
         }
-        catch (Exception exception) when (exception is EngineException or IOException or UnauthorizedAccessException or InvalidDataException or JsonException or KeyNotFoundException or ArgumentException)
+        catch (Exception exception) when (InputErrors.Handles(exception))
         {
             throw new EngineException($"{AskErrorCodes.BuildUnreadable}: cannot read the build '{path}' ({exception.Message}); give a Mids dump directory or a readable .mbd", exception);
         }

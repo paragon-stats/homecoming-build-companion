@@ -44,7 +44,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(chain, McpHarness.BuildDir(Slotted), arguments);
 
-        Assert.StartsWith("error: the argument standoff is not a number: 'far'", result, StringComparison.Ordinal);
+        Assert.StartsWith("error: E231: the argument standoff is 'far', not a number", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(lookup, McpHarness.BuildDir(Slotted), None);
 
-        Assert.StartsWith("error: the tool needs the argument fullName", result, StringComparison.Ordinal);
+        Assert.StartsWith("error: E231: the tool needs the argument fullName", result, StringComparison.Ordinal);
     }
 
     [Fact]

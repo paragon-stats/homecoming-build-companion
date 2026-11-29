@@ -1,6 +1,7 @@
 using System.Net;
 
 using CohEngine.Core.Chain;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.PatchNotes;
 using CohEngine.Core.Tests.Diagnostics;
 using CohEngine.TestSupport;
@@ -708,7 +709,7 @@ public sealed class PatchNotesCommandTests
         (int code, _, string error) = Run(site, value.Length > 0 ? [name, value] : [name]);
 
         Assert.Equal(2, code);
-        Assert.Equal(PatchNotesCommand.Usage + "\n" + "coh-engine patch-notes: error: " + problem + "\n", error);
+        Assert.Equal(UsageError.Text(PatchNotesCommand.Usage, "coh-engine patch-notes", problem), error);
         Assert.Empty(site.Calls);
     }
 

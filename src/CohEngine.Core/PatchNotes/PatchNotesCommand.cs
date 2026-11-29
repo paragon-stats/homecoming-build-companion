@@ -89,9 +89,8 @@ internal sealed class PatchNotesCommand
         CommandOutput.UseLf(output, error);
         if (!TryParse(args, out Dictionary<string, List<string>>? options, out double delay, out string problem))
         {
-            error.WriteLine(Usage);
-            error.WriteLine("coh-engine patch-notes: error: " + problem);
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine patch-notes", problem));
+            return UsageError.ExitCode;
         }
 
         string outDir = Last(options, "--out") ?? "data/patches";

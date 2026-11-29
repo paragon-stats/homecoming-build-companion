@@ -70,9 +70,8 @@ internal static class SourceManifest
         CommandOutput.UseLf(output, error);
         if (!CommandOptions.TryParse(args, [SourceRootOption, OutOption], [], out Dictionary<string, List<string>>? options, out string problem))
         {
-            error.WriteLine(Usage);
-            error.WriteLine("coh-engine source-manifest: error: " + problem);
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine source-manifest", problem));
+            return UsageError.ExitCode;
         }
 
         string? flag = options.GetValueOrDefault(SourceRootOption)?[^1];

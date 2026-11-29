@@ -118,5 +118,6 @@ public sealed class CliRunnerTests
         Assert.Equal(2, code);
         Assert.Equal(string.Empty, output.ToString());
         Assert.StartsWith("usage: coh-engine", error.ToString(), StringComparison.Ordinal);
+        Assert.EndsWith("\ncoh-engine: error: E230: unrecognized arguments: --bogus; correct the command line against the usage line above\n", error.ToString(), StringComparison.Ordinal);
     }
 }

@@ -26,7 +26,7 @@ public sealed class HandshakeTests
         int code = await McpCommand.RunAsync(["--port", "1"], input: null, output: null, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
         Assert.Equal(2, code);
-        Assert.Equal("usage: coh-engine mcp" + "\n" + "coh-engine mcp: error: unrecognized arguments: --port 1" + "\n", error.ToString());
+        Assert.Equal("usage: coh-engine mcp" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; correct the command line against the usage line above" + "\n", error.ToString());
     }
 
     [Fact]

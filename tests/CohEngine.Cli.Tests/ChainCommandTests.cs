@@ -39,7 +39,7 @@ public sealed class ChainCommandTests
     {
         (int code, _, string error) = Run(args);
 
-        Assert.Equal($"2 coh-engine chain: error: {problem}", string.Create(CultureInfo.InvariantCulture, $"{code} {error.Split('\n')[1]}"));
+        Assert.Equal($"2 coh-engine chain: error: E230: {problem}; correct the command line against the usage line above", string.Create(CultureInfo.InvariantCulture, $"{code} {error.Split('\n')[1]}"));
     }
 
     [Theory]

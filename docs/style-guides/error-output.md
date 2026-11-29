@@ -46,6 +46,20 @@ build.json:91:1: warning: P-IO-002: Steadfast Protection: Resistance/+Defense un
 }
 ```
 
+## Command lines and inputs
+
+A command line a command does not take prints the command's usage line, then one coded line, and exits 2:
+
+```text
+coh-engine chain: error: E230: argument --stance: invalid choice: 'side'; correct the command line against the usage line above
+```
+
+An input a command or an MCP tool cannot read is worded once, by `InputErrors`, for every command and tool.
+A file that is missing or cannot be opened is `E72: cannot read ...`; a file that is not UTF-8, not JSON or of the wrong shape is `E72: an input is missing a key or holds the wrong shape ...`.
+A message that already starts with its own code is kept as it is.
+On the command line the file is named by its path; an MCP tool names only the file name and the client's own arguments.
+A tool argument that is missing or not a value the tool takes is `E231`.
+
 ## Line endings
 
 Every line a command writes, to standard output or standard error, ends with `\n` on every platform, Windows included.

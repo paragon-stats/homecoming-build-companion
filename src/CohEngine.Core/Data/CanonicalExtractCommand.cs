@@ -31,8 +31,8 @@ public static class CanonicalExtractCommand
         ArgumentNullException.ThrowIfNull(error);
         if (!CommandOptions.TryParse(args, [ZipOption, OutDirOption], [ForceOption], out Dictionary<string, List<string>>? options, out string problem))
         {
-            error.Write($"{Usage}\ncoh-engine extract-canonical: error: {problem}\n");
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine extract-canonical", problem));
+            return UsageError.ExitCode;
         }
 
         string? zip = options.GetValueOrDefault(ZipOption)?[^1];

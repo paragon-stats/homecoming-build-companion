@@ -143,7 +143,7 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect", claim);
 
         Assert.Equal(2, code);
-        Assert.EndsWith($"coh-engine validate: error: argument --expect: expected metric=value, got '{claim}'\n", error, StringComparison.Ordinal);
+        Assert.EndsWith($"coh-engine validate: error: E230: argument --expect: expected metric=value, got '{claim}'; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,7 +152,7 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect");
 
         Assert.Equal(2, code);
-        Assert.EndsWith("coh-engine validate: error: argument --expect: expected one argument\n", error, StringComparison.Ordinal);
+        Assert.EndsWith("coh-engine validate: error: E230: argument --expect: expected one argument; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
     }
 
     [Fact]

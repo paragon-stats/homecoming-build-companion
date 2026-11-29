@@ -341,4 +341,12 @@ public static class ErrorCodes
 
     /// <summary>A listing page answered but named no link, as a maintenance page does, so its source counts as not read completely.</summary>
     public const string E227 = "E227";
+
+    // E230-E239: command lines and tool arguments.
+
+    /// <summary>A command line the command does not take: an unknown command or option, a missing value, or a value outside its choices; the exit code is 2.</summary>
+    public const string E230 = "E230";
+
+    /// <summary>A tool argument is missing, or is not a value the tool takes.</summary>
+    public const string E231 = "E231";
 }

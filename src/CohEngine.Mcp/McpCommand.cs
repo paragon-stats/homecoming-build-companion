@@ -18,9 +18,8 @@ public static class McpCommand
         CommandOutput.UseLf(error);
         if (args.Count != 0)
         {
-            await error.WriteLineAsync("usage: coh-engine mcp").ConfigureAwait(false);
-            await error.WriteLineAsync("coh-engine mcp: error: unrecognized arguments: " + string.Join(' ', args)).ConfigureAwait(false);
-            return 2;
+            await error.WriteAsync(UsageError.Text("usage: coh-engine mcp", "coh-engine mcp", "unrecognized arguments: " + string.Join(' ', args))).ConfigureAwait(false);
+            return UsageError.ExitCode;
         }
 
         await EngineMcpServer.RunAsync(input, output, cancellationToken).ConfigureAwait(false);

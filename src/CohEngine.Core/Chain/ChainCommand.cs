@@ -26,7 +26,7 @@ public static class ChainCommand
         Options? options = Parse(args, error);
         if (options is null)
         {
-            return 2;
+            return UsageError.ExitCode;
         }
 
         try
@@ -80,7 +80,7 @@ public static class ChainCommand
             {
                 if (build is not null)
                 {
-                    return UsageError(error, $"unrecognized arguments: {token}");
+                    return Refuse(error, $"unrecognized arguments: {token}");
                 }
 
                 build = token;
@@ -90,7 +90,7 @@ public static class ChainCommand
             string? value = inline ?? NextArgument(args, i);
             if (value is null)
             {
-                return UsageError(error, $"argument {token}: expected one argument");
+                return Refuse(error, $"argument {token}: expected one argument");
             }
 
             if (inline is null)
@@ -101,13 +101,13 @@ public static class ChainCommand
             string? problem = Apply(options, assume, token, value);
             if (problem is not null)
             {
-                return UsageError(error, problem);
+                return Refuse(error, problem);
             }
         }
 
         if (build is null)
         {
-            return UsageError(error, "the following arguments are required: build_dir");
+            return Refuse(error, "the following arguments are required: build_dir");
         }
 
         return options with { BuildDir = build, Assume = assume };
@@ -177,9 +177,9 @@ public static class ChainCommand
         }
     }
 
-    private static Options? UsageError(TextWriter error, string message)
+    private static Options? Refuse(TextWriter error, string message)
     {
-        error.Write($"{Usage}\ncoh-engine chain: error: {message}\n");
+        error.Write(UsageError.Text(Usage, "coh-engine chain", message));
         return null;
     }
 

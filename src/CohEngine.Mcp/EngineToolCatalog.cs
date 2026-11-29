@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Text.Json;
 
+using CohEngine.Core.Diagnostics;
+
 using ModelContextProtocol;
 
 namespace CohEngine.Mcp;
@@ -44,7 +46,7 @@ public static class EngineToolCatalog
         }
         catch (Exception exception) when (exception is McpException or ArgumentException)
         {
-            return "error: " + exception.Message;
+            return "error: " + InputErrors.Message(exception);
         }
     }
 
@@ -67,11 +69,13 @@ public static class EngineToolCatalog
             return null;
         }
 
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double feet) ? feet : throw new ArgumentException($"the argument standoff is not a number: '{text}'", nameof(arguments));
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double feet)
+            ? feet
+            : throw new ArgumentException($"{ErrorCodes.E231}: the argument standoff is '{text}', not a number; give the standoff in feet, such as 30", nameof(arguments));
     }
 
     private static string Required(IReadOnlyDictionary<string, string> arguments, string name)
     {
-        return arguments.TryGetValue(name, out string? value) ? value : throw new ArgumentException($"the tool needs the argument {name}", nameof(arguments));
+        return arguments.TryGetValue(name, out string? value) ? value : throw new ArgumentException($"{ErrorCodes.E231}: the tool needs the argument {name}; call it again with {name} set", nameof(arguments));
     }
 }

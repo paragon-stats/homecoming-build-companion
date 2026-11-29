@@ -248,7 +248,7 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         (int code, string output, string error) = Run(token);
 
         Assert.Equal((2, string.Empty), (code, output));
-        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: {problem}\n", error);
+        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: E230: {problem}; correct the command line against the usage line above\n", error);
     }
 
     [Fact]

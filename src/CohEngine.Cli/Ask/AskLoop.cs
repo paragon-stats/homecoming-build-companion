@@ -43,12 +43,12 @@ internal static class AskLoop
     {
         if (call.Exception is not null)
         {
-            return $"error: the arguments for {call.Name} could not be read ({call.Exception.Message}); the tool was not run";
+            return $"error: {ErrorCodes.E231}: the arguments for {call.Name} could not be read ({call.Exception.Message}), so the tool was not run; send them as one JSON object that matches the tool's schema";
         }
 
         AIFunction? tool = tools.FirstOrDefault(candidate => string.Equals(candidate.Name, call.Name, StringComparison.Ordinal));
         return tool is null
-            ? $"error: no tool named {call.Name}"
+            ? $"error: {ErrorCodes.E231}: no tool named {call.Name}; call one of the tools on offer"
             : await tool.InvokeAsync(new AIFunctionArguments(call.Arguments, StringComparer.Ordinal), cancellationToken).ConfigureAwait(false);
     }
 }

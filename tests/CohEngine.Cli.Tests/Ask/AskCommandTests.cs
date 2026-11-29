@@ -99,8 +99,8 @@ public sealed class AskCommandTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_B", Dump));
 
         Assert.Equal(0, exit);
-        Assert.Contains("error: no tool named no_such_tool", handler.Sent[1], StringComparison.Ordinal);
-        Assert.Contains("error: the tool needs the argument fullName", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("error: E231: no tool named no_such_tool", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("error: E231: the tool needs the argument fullName", handler.Sent[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class AskCommandTests : IDisposable
         (int openaiExit, _, string openaiError) = await RunAsync(openai, source: null, Args("openai", "COH_ASK_TEST_KEY_D", Dump));
 
         Assert.Equal((1, 1), (anthropicExit, openaiExit));
-        Assert.StartsWith("error: Anthropic API 401 authentication_error", anthropicError, StringComparison.Ordinal);
+        Assert.StartsWith("error: E131: Anthropic API 401 authentication_error", anthropicError, StringComparison.Ordinal);
         Assert.StartsWith("error: E131: the provider returned HTTP 500", openaiError, StringComparison.Ordinal);
         Assert.DoesNotContain(TestKey, anthropicError + openaiError, StringComparison.Ordinal);
     }
@@ -205,7 +205,8 @@ public sealed class AskCommandTests : IDisposable
 
         Assert.Equal((2, string.Empty), (exit, output));
         Assert.StartsWith("usage: coh-engine ask", error, StringComparison.Ordinal);
-        Assert.Contains("coh-engine ask: error: " + problem, error, StringComparison.Ordinal);
+        Assert.Contains("coh-engine ask: error: E230: " + problem, error, StringComparison.Ordinal);
+        Assert.EndsWith("; correct the command line against the usage line above\n", error, StringComparison.Ordinal);
     }
 
     private static string Fixture(string name)

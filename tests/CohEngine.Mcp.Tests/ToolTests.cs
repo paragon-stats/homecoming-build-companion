@@ -439,7 +439,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["stance"] = "side" })).ConfigureAwait(true);
 
-        Assert.Equal("argument --stance: invalid choice: 'side'", error);
+        Assert.Equal("E230: argument --stance: invalid choice: 'side'; correct the command line against the usage line above", error);
     }
 
     [Fact]

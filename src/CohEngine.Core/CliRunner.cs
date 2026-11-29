@@ -56,8 +56,8 @@ public static class CliRunner
             case ["source-manifest", ..]:
                 return Guarded(() => SourceManifest.Run(args[1..], output, error, Environment.GetEnvironmentVariable, () => SourceRoot.GitUserName(Directory.GetCurrentDirectory())), error);
             default:
-                error.WriteLine(Usage);
-                return 2;
+                error.Write(UsageError.Text(Usage, "coh-engine", "unrecognized arguments: " + string.Join(' ', args)));
+                return UsageError.ExitCode;
         }
     }
 
@@ -85,9 +85,8 @@ public static class CliRunner
     {
         if (!ValidateArguments.TryParse(args[1..], out ValidateArguments? parsed, out string problem))
         {
-            error.WriteLine(Usage);
-            error.WriteLine("coh-engine validate: error: " + problem);
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine validate", problem));
+            return UsageError.ExitCode;
         }
 
         return Guarded(
@@ -104,9 +103,8 @@ public static class CliRunner
     {
         if (!ScoreCommand.TryParse(args[1..], out ScoreCommand? parsed, out string problem))
         {
-            error.WriteLine(Usage);
-            error.WriteLine("coh-engine score: error: " + problem);
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine score", problem));
+            return UsageError.ExitCode;
         }
 
         return Guarded(
