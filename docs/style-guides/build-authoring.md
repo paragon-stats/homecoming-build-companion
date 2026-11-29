@@ -58,7 +58,6 @@ They agree on every power, slot and enhancement.
 7. If a capture exists for the archetype or powerset in the source root, read it.
 8. Draft the build with a running slot count and per-power tally.
 9. Walk the pre-flight checklist, and run `coh-engine validate <build>.mbd --mids-dir tests/fixtures/mids --slotting` from the repository root; every item passes or the build does not emit.
-   `--mids-dir` names the shared Mids dumps; without it the command looks two levels above the file.
 10. Emit JSON and markdown, then surface real trade-offs and verification gaps.
 
 The markdown artifact carries a "Slotting rules applied" section.
