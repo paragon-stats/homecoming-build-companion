@@ -36,7 +36,7 @@ internal static class Pipeline
         build ??= new BuildOptions();
         if (!(build.Slots is null && build.EnhDb is null && build.Tables is null) && !(build.Slots is not null && build.EnhDb is not null && build.Tables is not null))
         {
-            throw new ArgumentException($"{ErrorCodes.E11}: slots, enh_db and tables must be supplied together or all omitted", nameof(build));
+            throw new ArgumentException($"{ErrorCodes.E11}: the build's slots, the enhancement database and the modifier tables were not loaded together; load all three from the dump, or none", nameof(build));
         }
 
         int archetypeIndex = data.Classes.NidFromUidClass(className);
@@ -142,8 +142,8 @@ internal static class Pipeline
         if (build.Tables is null)
         {
             throw new ArgumentException(
-                $"{ErrorCodes.E21}: incarnates require the enhancement inputs (slots, enh_db, tables) — an incarnate's "
-                + "enhancement folds through the per-effect multiplier and per-power scalar path; pass them together",
+                $"{ErrorCodes.E21}: incarnates need the build's slots, the enhancement database and the modifier tables, because an incarnate's "
+                + "enhancement folds through the per-effect multiplier and per-power scalar path; load all three from the dump",
                 nameof(build));
         }
 
