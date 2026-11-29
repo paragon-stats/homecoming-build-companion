@@ -63,13 +63,20 @@ The path is printed as the user or the MCP client typed it, separators included.
 Only the in-process tests of `chain` give it a working directory, which is joined to a relative path before the check, so their messages show the joined path.
 Every command and tool checks the build and shared dump paths through `BuildPaths` before it reads a file, and a `.mbd` is known by its extension in any letter case.
 
-An input a command or an MCP tool cannot read is worded once, by `InputErrors`, for every command and tool.
+An input a command cannot read is worded once, by `InputErrors`, for every command.
 A file that is missing or cannot be opened is `E72: cannot read ...`; a file that is not UTF-8, not JSON or of the wrong shape is `E72: an input is missing a key or holds the wrong shape ...`.
 A message that already starts with its own code is kept as it is, whatever the exception that carries it.
 On the command line the file is named by its path.
-An MCP tool names the client's own arguments as the client wrote them, a file in the server's repository by its path inside it, and any other file by its name.
-[Paths in a tool error](mcp-server.md#paths-in-a-tool-error) gives the exact rule.
-A tool argument that is missing or not a value the tool takes is `E231`.
+
+An MCP tool error, and a tool error `ask` sends a model, is built from fixed text only, as [MCP rule 5](mcp-server.md#rules) sets out:
+
+```text
+E164: a path the tool needs was not given, does not exist, or is a directory where a file is needed; argument buildDir 'no-such-build'; give an existing directory for buildDir, ...
+```
+
+The code's summary and fix come from `ErrorCodeTable`, the argument and its value are the client's own, and an expected file is one of a fixed list.
+The engine's message, which the command line prints, is never sent.
+A tool argument that is missing, is not one the tool takes, or is not of the type its schema gives is `E231`.
 A file a command cannot write is worded as a write failure, never as "cannot read": `E192` for the `extract-canonical` target, `E214` for `source-manifest`, `E224` for `patch-notes`.
 
 ## Line endings

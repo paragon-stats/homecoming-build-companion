@@ -75,14 +75,13 @@ By default these sit in the parent of the shared dump directory, at `attribmod/A
 `attribModPath` and `mathsPath` override those two locations.
 When the shared dump directory is a filesystem root, give both explicitly.
 
-A path that does not exist is rejected with `E164`, naming the parameter and the path.
+A path that does not exist is rejected with `E164`, naming the parameter and the value as the client sent it.
 The tools read only fixed file names inside `buildDir` and `midsDir`, plus the two files above.
 No file name comes from the client.
 
-A directory that exists but lacks a dump file is `E72`.
-The error names the missing file by name and echoes the client's own `buildDir` and `midsDir`.
-It never carries a path the client did not supply.
-A dump file of the wrong shape is also `E72`, without the file's path.
+A directory that exists but lacks a dump file is `E72`, naming the missing file by its fixed name, such as `expected file powers_effects.json`.
+A dump file of the wrong shape is also `E72`.
+A tool error carries no path the client did not send; see [Errors](#errors).
 `E168` is a data-shape error: the shared `enums.json` has no name for an index in the totals.
 
 ## Tools
@@ -115,14 +114,14 @@ The CLI's `--assume` and `--clicksoff-dir` are not offered.
 An option sent as `null` keeps its default, as one left out does.
 A bad input is a tool error, and what it says depends on its kind:
 
-- a `stance` or `move` outside its choices, such as `"stance": "side"`: `E231`, naming the member, the value and the choices;
-- a value the engine refuses, such as `"standoff": 0` or an unknown `form`, or an unreadable input: the engine's own coded message, for example `E70: standoff is 0 ft but must be positive; ...`;
+- a `stance` or `move` outside its choices, such as `"stance": "side"`: `E231`, naming `options.stance`, the value and the choices;
+- a value the engine refuses, such as `"standoff": 0` or an unknown `form`, or an unreadable input: that refusal's code, for example `E70` naming `options.standoff`;
 - a `midsDir` or `midsDb` that does not exist: `E164`, as for the other tools;
-- a member of the wrong JSON type, such as `"standoff": "30"` or `"options": "ranged"`: the SDK's generic `An error occurred invoking 'chain'.`;
-- a member `options` does not have, such as `"Stance"` or a misspelling: the same generic error.
+- a member of the wrong JSON type, such as `"standoff": "30"` or `"options": "ranged"`: `E231`, naming the member and the type its schema gives;
+- a member `options` does not have, such as `"Stance"` or a misspelling: `E231`, naming it.
 
-Unknown top-level arguments are ignored by the server, for every tool.
-A client still sending the old flat `stance`, `form`, `target`, `move` or `standoff` beside `buildDir` therefore gets the default plan, not an error.
+An argument a tool does not take is `E231` for every tool.
+So a client still sending the old flat `stance`, `form`, `target`, `move` or `standoff` beside `buildDir` gets an error, not the default plan.
 `coh-engine ask` offers `chain` too, with `stance`, `form`, `target`, `move` and `standoff` as flat text arguments of its own; it passes them to the tool as its options.
 
 `set_bonus_lookup` matches `setName` against the set UID, ignoring case.
@@ -224,8 +223,20 @@ Every other field of a power is required by the loader, so a dump without it is 
 No field of a set can be unknown: the set records have no optional field, and a `percent` that is absent means the game shows no percentage, not that the value is missing.
 A caller must not fill the gap: no value was available.
 
-A tool failure comes back as an MCP tool error.
-Its text starts with `An error occurred invoking '<tool>':` and continues with the engine's own `E<NN>: <what>; <fix>` message.
+## Errors
+
+A tool failure comes back as an MCP tool error (`isError: true`), never as a protocol error; only an unknown tool name is a protocol error.
+Its text is `E<NN>: <summary>; argument <name> '<value>'; expected <file or value>; <fix>`, with the parts that do not apply left out, for example:
+
+```text
+E180: the tool computes from a Mids dump and was given a .mbd file, which holds no power effects; argument buildDir 'x.mbd'; give the build's Mids dump directory as buildDir, ...
+```
+
+The summary and the fix are fixed text from `ErrorCodeTable`, one row per code.
+The argument and its value are the client's own, as sent, cut at 200 characters with a note of the full length, and with control characters replaced by U+FFFD.
+An expected file is one of the fixed names the engine reads.
+The engine's own message, with its paths, is never sent; the matching `coh-engine` command prints it.
+A failure with no code of its own is `E232`.
 
 Tool arguments use camelCase names; result fields use snake_case.
 
@@ -276,7 +287,8 @@ The regression test for a ranged-defense claim runs against the committed refere
 | `E168` | The shared `enums.json` does not cover an index in the build's totals. |
 | `E180` | A tool, or the CLI `score` or `chain` command, that computes from power effects was given a `.mbd` file, in any letter case. Tool error, or exit 1. |
 | `E230` | A command line the command does not take; the line says what is wrong and how to correct it. Usage error, exit 2. |
-| `E231` | A tool argument is missing, or is not a value the tool takes, such as a `chain` stance outside `melee`, `ranged`, `hybrid` and `all`. Tool error. |
+| `E231` | A tool argument is missing, is not one the tool takes, or is not a type or value the tool takes, such as a `chain` stance outside `melee`, `ranged`, `hybrid` and `all`. Tool error. |
+| `E232` | A tool failed for a reason the server does not describe to the client. Tool error. |
 
 `E165` (the `chain` tool was not available) is retired: the tool works.
 
