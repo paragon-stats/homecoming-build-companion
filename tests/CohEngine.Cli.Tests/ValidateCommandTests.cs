@@ -239,10 +239,10 @@ public sealed class ValidateCommandTests
 
     private static (int Code, string Output, string Error) Run(IMbdBuildSource? source, params string[] args)
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(args, output, error, source);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+        return (code, output.ToString(), error.ToString());
     }
 
     private static (int Code, string Output, string Error) Run(params string[] args)

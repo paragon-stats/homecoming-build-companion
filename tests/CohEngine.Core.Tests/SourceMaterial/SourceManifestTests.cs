@@ -160,7 +160,7 @@ public sealed class SourceManifestTests
         Assert.Equal(string.Empty, output);
         Assert.Equal(
             ["error: E212: b/untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter", "error: E212: z-untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter"],
-            error.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
+            error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
             StringComparer.Ordinal);
         Assert.Equal("old\n", File.ReadAllText(written));
     }
@@ -174,7 +174,7 @@ public sealed class SourceManifestTests
 
         Assert.Equal(1, code);
         Assert.StartsWith($"error: E211: no captures under {Path.Join(tree.Root, "community")}; expected community/**/*.md with front matter", error, StringComparison.Ordinal);
-        Assert.EndsWith("or pass --source-root" + Environment.NewLine, error, StringComparison.Ordinal);
+        Assert.EndsWith("or pass --source-root" + "\n", error, StringComparison.Ordinal);
         Assert.False(File.Exists(tree.FullPath("m.json")));
     }
 

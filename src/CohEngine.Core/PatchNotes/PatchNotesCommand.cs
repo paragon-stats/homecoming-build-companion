@@ -86,6 +86,7 @@ internal sealed class PatchNotesCommand
     /// <returns>0 when every source was read; 1 when one failed; 2 on bad arguments.</returns>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, HttpMessageHandler? handler)
     {
+        CommandOutput.UseLf(output, error);
         if (!TryParse(args, out Dictionary<string, List<string>>? options, out double delay, out string problem))
         {
             error.WriteLine(Usage);

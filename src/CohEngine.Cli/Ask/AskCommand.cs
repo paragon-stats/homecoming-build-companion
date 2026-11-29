@@ -36,6 +36,7 @@ public static class AskCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        CommandOutput.UseLf(output, error);
         if (!AskArguments.TryParse(args, out AskArguments? parsed, out string problem))
         {
             await error.WriteLineAsync(Usage).ConfigureAwait(false);

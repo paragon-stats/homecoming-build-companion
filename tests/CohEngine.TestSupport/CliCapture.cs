@@ -5,7 +5,8 @@ namespace CohEngine.TestSupport;
 
 /// <summary>
 /// The Python engine's captured CLI output under <c>tests/fixtures/cli</c>: one text file per command, build and format,
-/// and the exit code beside it. The files are LF with no BOM, and the C# output is written with LF, so the two compare byte for byte.
+/// and the exit code beside it. The files are LF with no BOM. The CLI runs with writers whose own line ending is CRLF, so the
+/// comparison is byte for byte and a line the CLI ends with anything but LF fails it.
 /// </summary>
 public sealed class CliCapture
 {
@@ -25,7 +26,7 @@ public sealed class CliCapture
 
     /// <summary>Runs the CLI in process and returns its stdout and exit code.</summary>
     /// <param name="args">The command-line arguments.</param>
-    /// <returns>The stdout with LF line endings and the exit code.</returns>
+    /// <returns>The stdout exactly as written and the exit code.</returns>
     public static (string Output, int ExitCode) Run(params string[] args)
     {
         return Run(source: null, args);
@@ -34,11 +35,11 @@ public sealed class CliCapture
     /// <summary>Runs the CLI in process with a <c>.mbd</c> source and returns its stdout and exit code.</summary>
     /// <param name="source">What resolves a <c>.mbd</c> file; null leaves the <c>.mbd</c> form unavailable.</param>
     /// <param name="args">The command-line arguments.</param>
-    /// <returns>The stdout with LF line endings and the exit code.</returns>
+    /// <returns>The stdout exactly as written and the exit code.</returns>
     public static (string Output, int ExitCode) Run(IMbdBuildSource? source, params string[] args)
     {
-        using StringWriter output = new() { NewLine = "\n" };
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(args, output, error, source);
         return (output.ToString(), code);
     }
@@ -59,7 +60,7 @@ public sealed class CliCapture
         return [.. Directory.GetFiles(Path.Join(directory, command), "*.exit").Select(Path.GetFileNameWithoutExtension).OfType<string>().Order(StringComparer.Ordinal)];
     }
 
-    /// <summary>Reads a captured output file with LF line endings.</summary>
+    /// <summary>Reads a captured output file as its bytes decode.</summary>
     /// <param name="command">The command folder.</param>
     /// <param name="name">The build name, or the command name for <c>rules</c>.</param>
     /// <param name="extension">The extension: <c>txt</c> or <c>json</c>.</param>

@@ -16,7 +16,7 @@ internal static partial class CodedOutput
     /// <returns>The coded lines.</returns>
     public static string[] AssertLabelled(string error)
     {
-        string[] coded = [.. error.Split(Environment.NewLine).Where(line => Coded.IsMatch(line))];
+        string[] coded = [.. error.Split('\n').Where(line => Coded.IsMatch(line))];
         Assert.All(coded, line => Assert.Matches(Labelled, line));
         return coded;
     }

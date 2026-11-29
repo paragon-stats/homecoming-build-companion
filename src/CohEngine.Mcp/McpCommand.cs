@@ -1,3 +1,5 @@
+using CohEngine.Core.Diagnostics;
+
 namespace CohEngine.Mcp;
 
 /// <summary>The <c>coh-engine mcp</c> command: serves the engine over MCP until the client disconnects.</summary>
@@ -13,7 +15,7 @@ public static class McpCommand
     public static async Task<int> RunAsync(IReadOnlyList<string> args, Stream? input, Stream? output, TextWriter error, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(args);
-        ArgumentNullException.ThrowIfNull(error);
+        CommandOutput.UseLf(error);
         if (args.Count != 0)
         {
             await error.WriteLineAsync("usage: coh-engine mcp").ConfigureAwait(false);

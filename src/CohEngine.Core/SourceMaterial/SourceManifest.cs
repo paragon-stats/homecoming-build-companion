@@ -67,6 +67,7 @@ internal static class SourceManifest
     /// <exception cref="EngineException">E210: the source root is not a directory.</exception>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, Func<string, string?> variable, Func<string?> gitUserName)
     {
+        CommandOutput.UseLf(output, error);
         if (!CommandOptions.TryParse(args, [SourceRootOption, OutOption], [], out Dictionary<string, List<string>>? options, out string problem))
         {
             error.WriteLine(Usage);

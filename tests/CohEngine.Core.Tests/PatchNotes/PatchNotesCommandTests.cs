@@ -118,7 +118,7 @@ public sealed class PatchNotesCommandTests
         (int code, string output, string error) = Run(site, reparse ? [.. args, "--reparse"] : args);
 
         Assert.Equal(1, code);
-        Assert.Equal($"error: E207: no powerset names under {empty}, so headings could not fill powerset and nothing was fetched or written; pass --canonical with the folder that holds powers/" + Environment.NewLine, error);
+        Assert.Equal($"error: E207: no powerset names under {empty}, so headings could not fill powerset and nothing was fetched or written; pass --canonical with the folder that holds powers/" + "\n", error);
         Assert.Equal(string.Empty, output);
         Assert.Empty(site.Calls);
         Assert.False(Directory.Exists(outDir));
@@ -434,7 +434,7 @@ public sealed class PatchNotesCommandTests
 
         // No record of the source is written or removed; with no other source, the index is unchanged too.
         Assert.Equal(1, code);
-        Assert.Contains($"error: E209: index row gone names '..\\keep.json', which is not a plain file name inside {tree.FullPath("patches")}; no record of paragonwiki was written or removed, and its index rows are kept; correct or remove that row, then re-run" + Environment.NewLine, error, StringComparison.Ordinal);
+        Assert.Contains($"error: E209: index row gone names '..\\keep.json', which is not a plain file name inside {tree.FullPath("patches")}; no record of paragonwiki was written or removed, and its index rows are kept; correct or remove that row, then re-run" + "\n", error, StringComparison.Ordinal);
         Assert.DoesNotContain("paragonwiki:", output, StringComparison.Ordinal);
         Assert.True(File.Exists(keep));
         Assert.True(File.Exists(old));
@@ -607,7 +607,7 @@ public sealed class PatchNotesCommandTests
         (int code, string output, string error) = Run(site, [.. args, "--reparse"]);
 
         Assert.Equal(1, code);
-        string refused = Assert.Single(error.Split(Environment.NewLine), line => line.Contains("E209", StringComparison.Ordinal));
+        string refused = Assert.Single(error.Split('\n'), line => line.Contains("E209", StringComparison.Ordinal));
         Assert.StartsWith("error: E209: index row gone names '..\\keep.json'", refused, StringComparison.Ordinal);
         Assert.Contains("; no record of paragonwiki was written or removed", refused, StringComparison.Ordinal);
         Assert.Contains("release-notes: 0 changed, 1 unchanged, 1 removed, 0 kept", output, StringComparison.Ordinal);
@@ -708,7 +708,7 @@ public sealed class PatchNotesCommandTests
         (int code, _, string error) = Run(site, value.Length > 0 ? [name, value] : [name]);
 
         Assert.Equal(2, code);
-        Assert.Equal(PatchNotesCommand.Usage + Environment.NewLine + "coh-engine patch-notes: error: " + problem + Environment.NewLine, error);
+        Assert.Equal(PatchNotesCommand.Usage + "\n" + "coh-engine patch-notes: error: " + problem + "\n", error);
         Assert.Empty(site.Calls);
     }
 
@@ -742,7 +742,7 @@ public sealed class PatchNotesCommandTests
         (int code, string output, string error) = Run(site, "--out", tree.Root, "--cache", tree.FullPath("cache"), "--canonical", Path.Join(Fixtures.Store.RepositoryRoot, "data", "canonical"));
 
         Assert.Equal(1, code);
-        Assert.Equal($"0 entries written to {tree.Root}" + Environment.NewLine, output);
+        Assert.Equal($"0 entries written to {tree.Root}" + "\n", output);
         Assert.Contains("error: E203", error, StringComparison.Ordinal);
         Assert.Contains("error: E204", error, StringComparison.Ordinal);
         Assert.StartsWith("coh-build-companion/", PatchNotesCommand.DefaultAgent, StringComparison.Ordinal);

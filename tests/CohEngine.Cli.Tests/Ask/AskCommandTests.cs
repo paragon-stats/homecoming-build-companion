@@ -37,7 +37,7 @@ public sealed class AskCommandTests : IDisposable
 
         (int exit, string output, string error) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_A", Dump));
 
-        Assert.Equal((0, Answer + Environment.NewLine, string.Empty), (exit, output, error));
+        Assert.Equal((0, Answer + "\n", string.Empty), (exit, output, error));
         Assert.Equal(2, handler.Sent.Count);
         Assert.Contains("\"name\":\"score\"", handler.Sent[0], StringComparison.Ordinal);
         Assert.Contains(Question, handler.Sent[0], StringComparison.Ordinal);
@@ -58,7 +58,7 @@ public sealed class AskCommandTests : IDisposable
 
         (int exit, string output, string error) = await RunAsync(handler, source: null, Args(provider, variable, Dump));
 
-        Assert.Equal((0, Answer + Environment.NewLine, string.Empty), (exit, output, error));
+        Assert.Equal((0, Answer + "\n", string.Empty), (exit, output, error));
         Assert.Equal(2, handler.Sent.Count);
         Assert.Contains("call_ask_01", handler.Sent[1], StringComparison.Ordinal);
         Assert.Contains("Class_Scrapper", handler.Sent[1], StringComparison.Ordinal);
@@ -71,7 +71,7 @@ public sealed class AskCommandTests : IDisposable
 
         (int exit, string output, _) = await RunAsync(handler, source: null, Question, "--provider", "local", "--build", Dump, "--model", "llama3", "--base-url", "http://localhost:8080/v1");
 
-        Assert.Equal((0, Answer + Environment.NewLine), (exit, output));
+        Assert.Equal((0, Answer + "\n"), (exit, output));
         Assert.Contains("\"model\":\"llama3\"", Assert.Single(handler.Sent), StringComparison.Ordinal);
     }
 
@@ -83,7 +83,7 @@ public sealed class AskCommandTests : IDisposable
 
         (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(Store.MidsDirectory), Args("anthropic", "COH_ASK_TEST_KEY_MBD", Bane));
 
-        Assert.Equal((0, Answer + Environment.NewLine), (exit, output));
+        Assert.Equal((0, Answer + "\n"), (exit, output));
         Assert.Contains("\"name\":\"validate\"", handler.Sent[0], StringComparison.Ordinal);
         Assert.DoesNotContain("\"name\":\"score\"", handler.Sent[0], StringComparison.Ordinal);
         Assert.Contains("toolu_ask_02", handler.Sent[1], StringComparison.Ordinal);
@@ -168,7 +168,7 @@ public sealed class AskCommandTests : IDisposable
         (int exit, _, string error) = await RunAsync(new ThrowingHandler(), source: null, Question, "--build", Dump, "--api-key-env", "COH_ASK_TEST_KEY_F", "--model", "m", "--base-url=ftp://example.test");
 
         Assert.Equal(1, exit);
-        Assert.Equal("error: E132: base URL 'ftp://example.test' is not an absolute http(s) URL; pass --base-url https://host" + Environment.NewLine, error);
+        Assert.Equal("error: E132: base URL 'ftp://example.test' is not an absolute http(s) URL; pass --base-url https://host" + "\n", error);
     }
 
     [Fact]

@@ -160,13 +160,13 @@ public sealed class ValidateExpectTests
     {
         BuildFixture fixture = Store.Build(Clean);
         FixedSource source = new(Store.MidsDirectory, new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
 
         int code = CliRunner.Run(["validate", "x.mbd", "--expect", "resist_min=1"], output, error, source);
 
         Assert.Equal(1, code);
-        Assert.Equal("error: E163: cannot compute metrics for x.mbd: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead" + Environment.NewLine, error.ToString());
+        Assert.Equal("error: E163: cannot compute metrics for x.mbd: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead\n", error.ToString());
     }
 
     [Fact]
@@ -181,10 +181,10 @@ public sealed class ValidateExpectTests
 
     private static (int Code, string Output, string Error) Run(params string[] args)
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(args, output, error);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+        return (code, output.ToString(), error.ToString());
     }
 
     private static string Metric(string name)

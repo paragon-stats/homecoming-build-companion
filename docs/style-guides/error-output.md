@@ -46,6 +46,13 @@ build.json:91:1: warning: P-IO-002: Steadfast Protection: Resistance/+Defense un
 }
 ```
 
+## Line endings
+
+Every line a command writes, to standard output or standard error, ends with `\n` on every platform, Windows included.
+No command writes `\r\n`, whatever the writer it is given would otherwise use.
+The tests compare a command's output with its captures byte for byte, through writers whose own line ending is `\r\n`.
+A line that ends any other way fails them (`CliCapture`, `ChainCaptures`, `CliRunnerTests`).
+
 ## Severity levels
 
 - **error** — invariant violation. Build is invalid until fixed. Validator exits 1.

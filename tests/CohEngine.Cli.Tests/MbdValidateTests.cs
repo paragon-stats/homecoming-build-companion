@@ -156,7 +156,7 @@ public sealed class MbdValidateTests : IDisposable
         MbdBuildSource source = new(missing);
 
         using StringWriter output = new();
-        using StringWriter error = new() { NewLine = "\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(["validate", Bane], output, error, source);
 
         Assert.Equal((1, $"error: E72: cannot read the default Mids dump directory {missing}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
@@ -261,7 +261,7 @@ public sealed class MbdValidateTests : IDisposable
     private static (int Code, string Error) RunError(string path)
     {
         using StringWriter output = new();
-        using StringWriter error = new() { NewLine = "\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(["validate", path], output, error, Source);
         return (code, error.ToString());
     }

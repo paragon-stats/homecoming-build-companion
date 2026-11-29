@@ -1,9 +1,14 @@
 using CohEngine.Core;
+using CohEngine.TestSupport;
 
 namespace CohEngine.Cli.Tests;
 
 public sealed class CliRunnerTests
 {
+    private const string Build = "{repo}/tests/fixtures/mids/builds/shield_scrapper_set_bonuses";
+
+    private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
+
     [Fact]
     public void Version_prints_the_engine_version()
     {
@@ -13,7 +18,7 @@ public sealed class CliRunnerTests
         int code = CliRunner.Run(["--version"], output, error);
 
         Assert.Equal(0, code);
-        Assert.Equal("coh-engine " + EngineInfo.Version + Environment.NewLine, output.ToString());
+        Assert.Equal("coh-engine " + EngineInfo.Version + "\n", output.ToString());
         Assert.Equal(string.Empty, error.ToString());
     }
 
@@ -69,7 +74,37 @@ public sealed class CliRunnerTests
         int code = CliRunner.Run(["source-manifest", "--source-root", absent], output, error);
 
         Assert.Equal(1, code);
-        Assert.Equal($"error: E210: expected a directory at {absent}, which was not found; set --source-root or COH_SOURCE_ROOT" + Environment.NewLine, error.ToString());
+        Assert.Equal($"error: E210: expected a directory at {absent}, which was not found; set --source-root or COH_SOURCE_ROOT" + "\n", error.ToString());
+    }
+
+    [Theory]
+    [InlineData]
+    [InlineData("--version")]
+    [InlineData("--help")]
+    [InlineData("rules")]
+    [InlineData("--bogus")]
+    [InlineData("validate")]
+    [InlineData("validate", Build)]
+    [InlineData("validate", Build, "--format", "json")]
+    [InlineData("validate", "no-such-build")]
+    [InlineData("score", Build)]
+    [InlineData("score")]
+    [InlineData("chain", Build, "--stance", "melee")]
+    [InlineData("chain", Build, "--stance", "melee", "--format", "json")]
+    [InlineData("chain")]
+    [InlineData("extract-canonical", "--zip", "no-such.zip")]
+    [InlineData("extract-canonical", "--bogus")]
+    [InlineData("patch-notes", "--bogus")]
+    [InlineData("source-manifest", "--bogus")]
+    [InlineData("source-manifest", "--source-root", "no-such-root")]
+    public void Every_command_ends_its_lines_with_lf_whatever_the_writer_uses(params string[] args)
+    {
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
+
+        CliRunner.Run([.. args.Select(arg => arg.Replace("{repo}", Store.RepositoryRoot, StringComparison.Ordinal))], output, error);
+
+        Assert.Equal((false, false, true), (output.ToString().Contains('\r', StringComparison.Ordinal), error.ToString().Contains('\r', StringComparison.Ordinal), (output.ToString() + error.ToString()).EndsWith('\n')));
     }
 
     [Fact]

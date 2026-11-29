@@ -26,6 +26,7 @@ public static class CliRunner
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        CommandOutput.UseLf(output, error);
 
         switch (args)
         {
