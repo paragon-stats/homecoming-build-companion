@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using CohEngine.Core.BuildFile;
 using CohEngine.Core.Chain;
 using CohEngine.Core.Data;
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Maths;
 using CohEngine.Core.Registry;
 using CohEngine.TestSupport;
@@ -475,9 +476,9 @@ public sealed class ToolTests
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
 
-        CallToolResult result = await harness.CallAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { [member] = "melee" })).ConfigureAwait(true);
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { [member] = "melee" })).ConfigureAwait(true);
 
-        Assert.True(result.IsError);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E231, "options." + member, "melee", ErrorCodeTable.NoSuchArgument), error);
     }
 
     [Fact]
@@ -519,15 +520,15 @@ public sealed class ToolTests
     }
 
     [Theory]
-    [InlineData("stance", "side", "E231: options.stance is 'side', not one of melee, ranged, hybrid, all; send one of them or leave it out")]
-    [InlineData("move", "swim", "E231: options.move is 'swim', not one of run, jump, fly; send one of them or leave it out")]
+    [InlineData("stance", "side", "one of melee, ranged, hybrid, all")]
+    [InlineData("move", "swim", "one of run, jump, fly")]
     public async Task Chain_reports_an_option_outside_its_choices_as_a_tool_argument_error(string member, string value, string expected)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { [member] = value })).ConfigureAwait(true);
 
-        Assert.Equal(expected, error);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E231, "options." + member, value, expected), error);
     }
 
     [Fact]
@@ -537,7 +538,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["standoff"] = 0 })).ConfigureAwait(true);
 
-        Assert.StartsWith("E70: standoff is 0 ft but must be positive", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E70, "options.standoff", "0"), error);
     }
 
     [Fact]
@@ -548,7 +549,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDb", missing)).ConfigureAwait(true);
 
-        Assert.Equal($"E164: midsDb '{missing}' does not exist; give an existing directory", error);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDb", missing), error);
     }
 
     [Fact]
@@ -558,7 +559,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", McpHarness.Store.Root)).ConfigureAwait(true);
 
-        Assert.StartsWith("E65: archetype table ", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E65, expected: "archetypes.json"), error);
     }
 
     [Fact]
@@ -607,9 +608,9 @@ public sealed class ToolTests
         string missingShared = await harness.CallErrorAsync("check_legality", ("buildDir", mbd), ("midsDir", Path.Join(McpHarness.Store.Root, "no-such-directory"))).ConfigureAwait(true);
         string missingFile = await harness.CallErrorAsync("check_hard_limits", ("buildDir", Path.Join(McpHarness.Store.Root, "no-such.mbd")), ("midsDir", McpHarness.Store.MidsDirectory)).ConfigureAwait(true);
 
-        Assert.Equal("E164: midsDir is required with a .mbd file; give the shared dump directory", unnamed);
-        Assert.StartsWith("E164: midsDir '", missingShared, StringComparison.Ordinal);
-        Assert.StartsWith("E164: buildDir '", missingFile, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir"), unnamed);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", Path.Join(McpHarness.Store.Root, "no-such-directory")), missingShared);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir", Path.Join(McpHarness.Store.Root, "no-such.mbd")), missingFile);
     }
 
     [Theory]
@@ -625,8 +626,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync(tool, arguments).ConfigureAwait(true);
 
-        Assert.StartsWith("E180: buildDir '", error, StringComparison.Ordinal);
-        Assert.EndsWith("is a .mbd file, which holds no power effects; give the build's Mids dump directory", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E180, "buildDir", BuildFileFixtures.Sample(Bane)), error);
     }
 
     [Theory]
@@ -641,8 +641,7 @@ public sealed class ToolTests
 
         string error = await harness.CallErrorAsync(tool, ("buildDir", missing)).ConfigureAwait(true);
 
-        Assert.StartsWith("E164: buildDir '", error, StringComparison.Ordinal);
-        Assert.Contains("does not exist", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir", missing), error);
     }
 
     [Fact]
@@ -655,9 +654,9 @@ public sealed class ToolTests
         string set = await harness.CallErrorAsync("set_bonus_lookup", ("setName", "Thunderstrike"), ("buildDir", missing)).ConfigureAwait(true);
         string shared = await harness.CallErrorAsync("check_legality", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", missing)).ConfigureAwait(true);
 
-        Assert.StartsWith("E164: buildDir", power, StringComparison.Ordinal);
-        Assert.StartsWith("E164: buildDir", set, StringComparison.Ordinal);
-        Assert.StartsWith("E164: midsDir", shared, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir", missing), power);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir", missing), set);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", missing), shared);
     }
 
     [Fact]
@@ -698,7 +697,7 @@ public sealed class ToolTests
         {
             string error = await harness.CallErrorAsync("check_hard_limits", ("buildDir", empty)).ConfigureAwait(true);
 
-            Assert.StartsWith("E72: cannot read 'powers_effects.json' (from buildDir '", error, StringComparison.Ordinal);
+            Assert.Equal(McpHarness.Error(ErrorCodes.E72, expected: "powers_effects.json"), error);
         }
         finally
         {

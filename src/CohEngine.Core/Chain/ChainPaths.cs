@@ -32,13 +32,6 @@ public static class ChainPaths
         };
     }
 
-    /// <summary>Finds the repository root as <see cref="RepoRoot()"/> does, without failing when there is none.</summary>
-    /// <returns>The root, or null.</returns>
-    public static string? FindRepoRoot()
-    {
-        return Climb([AppContext.BaseDirectory, Directory.GetCurrentDirectory()]);
-    }
-
     /// <summary>Finds the repository root, the directory holding <c>strategy/breakpoints.json</c>, from the binary and then the working directory.</summary>
     /// <returns>The root.</returns>
     /// <exception cref="FileNotFoundException">No such directory above either start.</exception>

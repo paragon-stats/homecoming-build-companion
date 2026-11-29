@@ -56,6 +56,12 @@ internal sealed class McpHarness : IAsyncDisposable
         return Directory.Exists(parity) ? parity : Path.Join(Store.MidsDirectory, "regressions", name);
     }
 
+    /// <summary>The tool error the server sends for a code, an argument and an expected file or value.</summary>
+    public static string Error(string code, string? argument = null, string? value = null, string? expected = null)
+    {
+        return ToolErrorText.Compose(code, argument is null ? null : new ToolArgument(argument, value), expected);
+    }
+
     public async Task<CallToolResult> CallAsync(string tool, params (string Name, object Value)[] arguments)
     {
         Dictionary<string, object?> named = arguments.ToDictionary(item => item.Name, object? (item) => item.Value, StringComparer.Ordinal);
@@ -74,11 +80,10 @@ internal sealed class McpHarness : IAsyncDisposable
         CallToolResult result = await CallAsync(tool, arguments).ConfigureAwait(false);
         Assert.True(result.IsError);
 
-        // The SDK prefixes the tool's own message with the tool name; the message is what the engine wrote.
-        string prefix = $"An error occurred invoking '{tool}': ";
+        // The server answers every failure itself, so the SDK's own prefix and generic line never appear.
         string text = TextOf(result);
-        Assert.StartsWith(prefix, text, StringComparison.Ordinal);
-        return text[prefix.Length..];
+        Assert.DoesNotContain("An error occurred invoking", text, StringComparison.Ordinal);
+        return text;
     }
 
     public async ValueTask DisposeAsync()

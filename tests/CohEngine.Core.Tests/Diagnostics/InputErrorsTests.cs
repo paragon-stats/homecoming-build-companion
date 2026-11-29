@@ -8,8 +8,6 @@ namespace CohEngine.Core.Tests.Diagnostics;
 
 public sealed class InputErrorsTests
 {
-    private const string Given = "buildDir 'b'";
-
     private const string Missing = "dumps/archetypes.json";
 
     public static TheoryData<string, string, string> Failures => new()
@@ -17,57 +15,57 @@ public sealed class InputErrorsTests
         {
             "missing file",
             $"E72: cannot read {Missing}: No such file or directory; check that the path exists and is readable",
-            "E72: cannot read 'archetypes.json' (from buildDir 'b'): No such file or directory; check that the path exists and is readable"
+            "E72"
         },
         {
             "missing folder",
             "E72: cannot read an input file: Could not find a part of the path 'C:\\x'; check that the path exists and is readable",
-            "E72: cannot read an input file (from buildDir 'b'): No such file or directory; check that the path exists and is readable"
+            "E72"
         },
         {
             "unreadable file",
             "E72: cannot read an input file: denied; check that the path exists and is readable",
-            "E72: cannot read an input file (from buildDir 'b'): the file could not be opened; check that the path exists and is readable"
+            "E72"
         },
         {
             "not JSON",
             "E72: an input is missing a key or holds the wrong shape ('x' is an invalid start of a value.); re-dump the build or check the data matches its schema",
-            "E72: an input is missing a key or holds the wrong shape (from buildDir 'b'); re-dump the build or check the data matches its schema"
+            "E72"
         },
         {
             "not UTF-8",
             "E72: an input is missing a key or holds the wrong shape (not valid UTF-8); re-dump the build or check the data matches its schema",
-            "E72: an input is missing a key or holds the wrong shape (from buildDir 'b'); re-dump the build or check the data matches its schema"
+            "E72"
         },
         {
             "missing key",
             "E72: an input is missing a key or holds the wrong shape (no key 'Class'); re-dump the build or check the data matches its schema",
-            "E72: an input is missing a key or holds the wrong shape (from buildDir 'b'); re-dump the build or check the data matches its schema"
+            "E72"
         },
         {
             "wrong shape",
             "E72: an input is missing a key or holds the wrong shape (section header 'X' not found in Maths.mhd); re-dump the build or check the data matches its schema",
-            "E72: an input is missing a key or holds the wrong shape (from buildDir 'b'); re-dump the build or check the data matches its schema"
+            "E72"
         },
         {
             "coded shape",
             "E77: entry 1 names X, which powers.json lacks; re-dump the Mids data or replace the entry",
-            "E77: entry 1 names X, which powers.json lacks; re-dump the Mids data or replace the entry"
+            "E77"
         },
         {
             "coded argument",
             "E09: unknown archetype class name: 'X'",
-            "E09: unknown archetype class name: 'X'"
+            "E09"
         },
         {
             "coded unsupported",
             "E15: DPS for X requires a later port",
-            "E15: DPS for X requires a later port"
+            "E15"
         },
         {
             "engine",
             "E65: form 'Nova' is not a form of this build; choose one of 'base'",
-            "E65: form 'Nova' is not a form of this build; choose one of 'base'"
+            "E65"
         },
     };
 
@@ -78,22 +76,22 @@ public sealed class InputErrorsTests
     {
         Exception exception = Of(kind);
 
-        Assert.Equal((true, message, message), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Message(exception, Given)));
+        Assert.Equal((true, message, message[..message.IndexOf(':', StringComparison.Ordinal)]), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Code(exception)));
     }
 
     [Theory]
     [MemberData(nameof(Failures))]
-    public void An_input_failure_has_one_coded_message_on_the_command_line_and_one_for_a_tool(string kind, string commandLine, string tool)
+    public void An_input_failure_has_one_coded_message_on_the_command_line_and_one_code_for_a_tool(string kind, string commandLine, string code)
     {
         Exception exception = Of(kind);
 
-        Assert.Equal((true, commandLine, tool), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Message(exception, Given)));
+        Assert.Equal((true, commandLine, code), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Code(exception)));
     }
 
     [Fact]
-    public void A_programming_error_is_not_an_input_failure()
+    public void A_programming_error_is_not_an_input_failure_and_has_no_code()
     {
-        Assert.False(InputErrors.Handles(new InvalidOperationException("bug")));
+        Assert.Equal((false, null), (InputErrors.Handles(new InvalidOperationException("E72: bug")), InputErrors.Code(new InvalidOperationException("E72: bug"))));
     }
 
     [Fact]

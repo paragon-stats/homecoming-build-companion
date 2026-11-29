@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using CohEngine.Core.Diagnostics;
+using CohEngine.Mcp;
 
 using Microsoft.Extensions.AI;
 
@@ -41,14 +42,10 @@ internal static class AskLoop
 
     private static async Task<object?> RunToolAsync(IReadOnlyList<AIFunction> tools, FunctionCallContent call, CancellationToken cancellationToken)
     {
-        if (call.Exception is not null)
-        {
-            return $"error: {ErrorCodes.E231}: the arguments for {call.Name} could not be read ({call.Exception.Message}), so the tool was not run; send them as one JSON object that matches the tool's schema";
-        }
-
-        AIFunction? tool = tools.FirstOrDefault(candidate => string.Equals(candidate.Name, call.Name, StringComparison.Ordinal));
+        // Arguments the client could not read, or a tool not on offer: the model is sent E231's fixed text, never the reader's message.
+        AIFunction? tool = call.Exception is not null ? null : tools.FirstOrDefault(candidate => string.Equals(candidate.Name, call.Name, StringComparison.Ordinal));
         return tool is null
-            ? $"error: {ErrorCodes.E231}: no tool named {call.Name}; call one of the tools on offer"
+            ? "error: " + ToolErrorText.Compose(ErrorCodes.E231, argument: null, expected: null)
             : await tool.InvokeAsync(new AIFunctionArguments(call.Arguments, StringComparer.Ordinal), cancellationToken).ConfigureAwait(false);
     }
 }

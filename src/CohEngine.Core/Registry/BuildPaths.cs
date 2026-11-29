@@ -47,7 +47,7 @@ public static class BuildPaths
     {
         if (IsMbd(path))
         {
-            throw new EngineException($"{ErrorCodes.E180}: {argument} '{path}' is a .mbd file, which holds no power effects; give the build's Mids dump directory");
+            throw new EngineException($"{ErrorCodes.E180}: {argument} '{path}' is a .mbd file, which holds no power effects; give the build's Mids dump directory") { Argument = argument };
         }
 
         RequireDirectory(path, argument);
@@ -61,7 +61,7 @@ public static class BuildPaths
     {
         if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path))
         {
-            throw new EngineException($"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing directory");
+            throw new EngineException($"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing directory") { Argument = argument };
         }
     }
 
@@ -76,9 +76,10 @@ public static class BuildPaths
             return;
         }
 
-        throw new EngineException(Directory.Exists(path)
+        string message = Directory.Exists(path)
             ? $"{ErrorCodes.E164}: {argument} '{path}' is a directory, not a file; give the file itself"
-            : $"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing file");
+            : $"{ErrorCodes.E164}: {argument} '{path}' does not exist; give an existing file";
+        throw new EngineException(message) { Argument = argument };
     }
 
     /// <summary>
@@ -102,11 +103,11 @@ public static class BuildPaths
         string? missing = IsMbd(buildPath) ? MbdSharedFiles.FirstOrDefault(file => !File.Exists(Path.Join(derived, file))) : null;
         if (missing is not null)
         {
-            throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {derived}, two levels above {buildPath}, which holds no {missing}; pass {argument} <dir> with the shared dumps");
+            throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {derived}, two levels above {buildPath}, which holds no {missing}; pass {argument} <dir> with the shared dumps") { Argument = argument, Expected = missing };
         }
 
         return Directory.Exists(derived)
             ? derived
-            : throw new EngineException($"{ErrorCodes.E164}: the default shared dump directory {derived}, two levels above {buildPath}, does not exist; pass {argument} <dir> with the shared dumps");
+            : throw new EngineException($"{ErrorCodes.E164}: the default shared dump directory {derived}, two levels above {buildPath}, does not exist; pass {argument} <dir> with the shared dumps") { Argument = argument };
     }
 }

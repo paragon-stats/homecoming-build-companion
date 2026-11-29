@@ -10,15 +10,14 @@ using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Profiles;
 using CohEngine.Core.Registry;
 
-using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
 namespace CohEngine.Mcp;
 
 /// <summary>
 /// The engine's MCP tools. Each is a thin call into Core: it checks the client's paths, calls the engine, and wraps the
-/// answer with a hash of the data files it read. A failure reaches the client as a tool error carrying
-/// the engine's own <c>E&lt;NN&gt;</c> message; a lookup that finds nothing is an unknown result, not an error.
+/// answer with a hash of the data files it read. A failure is thrown as it is, and <see cref="ToolErrorFilter"/> sends
+/// the client a tool error built from its code; a lookup that finds nothing is an unknown result, not an error.
 /// </summary>
 [McpServerToolType]
 public sealed class EngineTools
@@ -47,7 +46,7 @@ public sealed class EngineTools
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
     {
-        return Guard(() => Diagnose(buildDir, midsDir, ValidateChecks.Legality), [buildDir, midsDir]);
+        return Diagnose(buildDir, midsDir, ValidateChecks.Legality);
     }
 
     /// <summary>Runs the hard-limit registry over a build dump.</summary>
@@ -60,7 +59,7 @@ public sealed class EngineTools
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
     {
-        return Guard(() => Diagnose(buildDir, midsDir, ValidateChecks.HardLimits), [buildDir, midsDir]);
+        return Diagnose(buildDir, midsDir, ValidateChecks.HardLimits);
     }
 
     /// <summary>Runs the slotting registry over a build dump.</summary>
@@ -73,7 +72,7 @@ public sealed class EngineTools
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
     {
-        return Guard(() => Diagnose(buildDir, midsDir, ValidateChecks.Slotting), [buildDir, midsDir]);
+        return Diagnose(buildDir, midsDir, ValidateChecks.Slotting);
     }
 
     /// <summary>Computes the registered scoring metrics for a build dump.</summary>
@@ -90,16 +89,11 @@ public sealed class EngineTools
         [Description("Path to AttribMod.json; defaults to attribmod/AttribMod.json in the shared directory's parent.")] string? attribModPath = null,
         [Description("Path to Maths.mhd; defaults to Maths.mhd in the shared directory's parent.")] string? mathsPath = null)
     {
-        return Guard(
-            () =>
-            {
-                ComputedBuild build = Compute(buildDir, midsDir, attribModPath, mathsPath, out string mids);
-                return new ScoreResult(
-                    DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath), DumpScoring.MathsPath(mids, mathsPath)),
-                    build.ClassName,
-                    [.. build.Metrics.Select(metric => new MetricView(metric.Name, metric.Value.IsFlag ? null : metric.Value.Number, metric.Value.IsFlag ? metric.Value.IsTrue : null))]);
-            },
-            [buildDir, midsDir, attribModPath, mathsPath]);
+        ComputedBuild build = Compute(buildDir, midsDir, attribModPath, mathsPath, out string mids);
+        return new ScoreResult(
+            DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath), DumpScoring.MathsPath(mids, mathsPath)),
+            build.ClassName,
+            [.. build.Metrics.Select(metric => new MetricView(metric.Name, metric.Value.IsFlag ? null : metric.Value.Number, metric.Value.IsFlag ? metric.Value.IsTrue : null))]);
     }
 
     /// <summary>Computes a build dump's base totals.</summary>
@@ -116,14 +110,9 @@ public sealed class EngineTools
         [Description("Path to AttribMod.json; defaults to attribmod/AttribMod.json in the shared directory's parent.")] string? attribModPath = null,
         [Description("Path to Maths.mhd; defaults to Maths.mhd in the shared directory's parent.")] string? mathsPath = null)
     {
-        return Guard(
-            () =>
-            {
-                ComputedBuild build = Compute(buildDir, midsDir, attribModPath, mathsPath, out string mids);
-                EnumMaps enums = TotalsData.LoadEnumMaps(Path.Join(mids, "enums.json"));
-                return new TotalsResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath), DumpScoring.MathsPath(mids, mathsPath)), build.ClassName, View(build.Totals, enums), View(build.TotalsCapped, enums));
-            },
-            [buildDir, midsDir, attribModPath, mathsPath]);
+        ComputedBuild build = Compute(buildDir, midsDir, attribModPath, mathsPath, out string mids);
+        EnumMaps enums = TotalsData.LoadEnumMaps(Path.Join(mids, "enums.json"));
+        return new TotalsResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath), DumpScoring.MathsPath(mids, mathsPath)), build.ClassName, View(build.Totals, enums), View(build.TotalsCapped, enums));
     }
 
     /// <summary>Looks a set's bonuses up.</summary>
@@ -140,16 +129,11 @@ public sealed class EngineTools
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent.")] string? midsDir = null,
         [Description("Path to AttribMod.json; defaults to attribmod/AttribMod.json in the shared directory's parent.")] string? attribModPath = null)
     {
-        return Guard(
-            () =>
-            {
-                BuildPaths.RequireDump(buildDir, nameof(buildDir));
-                string mids = MidsOf(buildDir, midsDir);
-                BuildPaths.RequireFile(attribModPath, nameof(attribModPath));
-                SetBonusView? set = Core.Registry.SetBonusLookup.Find(setName, buildDir, mids, attribModPath);
-                return new SetBonusResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath)), set, set is null ? $"{ErrorCodes.E166}: no set named '{setName}' in the loaded set-bonus data; check the set's UID spelling" : null);
-            },
-            [buildDir, midsDir, attribModPath]);
+        BuildPaths.RequireDump(buildDir, nameof(buildDir));
+        string mids = MidsOf(buildDir, midsDir);
+        BuildPaths.RequireFile(attribModPath, nameof(attribModPath));
+        SetBonusView? set = Core.Registry.SetBonusLookup.Find(setName, buildDir, mids, attribModPath);
+        return new SetBonusResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath)), set, set is null ? $"{ErrorCodes.E166}: no set named '{setName}' in the loaded set-bonus data; check the set's UID spelling" : null);
     }
 
     /// <summary>Looks a power up in a build dump.</summary>
@@ -162,43 +146,38 @@ public sealed class EngineTools
         [Description("The power's full name, for example Scrapper_Melee.Dark_Melee.Shadow_Punch.")] string fullName,
         [Description("Path to the build's Mids dump directory.")] string buildDir)
     {
-        return Guard(
-            () =>
-            {
-                BuildPaths.RequireDump(buildDir, nameof(buildDir));
-                string file = Path.Join(buildDir, "powers_effects.json");
-                Power? power = EffectData.LoadPowersEffects(file)
-                    .FirstOrDefault(candidate => string.Equals(candidate.FullName, fullName, StringComparison.OrdinalIgnoreCase));
-                if (power is null)
-                {
-                    return new PowerResult(DataVersion.Of(buildDir), Power: null, $"{ErrorCodes.E167}: no power named '{fullName}' in {buildDir}; check the full name against the dump's powers_effects.json");
-                }
+        BuildPaths.RequireDump(buildDir, nameof(buildDir));
+        string file = Path.Join(buildDir, "powers_effects.json");
+        Power? power = EffectData.LoadPowersEffects(file)
+            .FirstOrDefault(candidate => string.Equals(candidate.FullName, fullName, StringComparison.OrdinalIgnoreCase));
+        if (power is null)
+        {
+            return new PowerResult(DataVersion.Of(buildDir), Power: null, $"{ErrorCodes.E167}: no power named '{fullName}' in {buildDir}; check the full name against the dump's powers_effects.json");
+        }
 
-                // Older dumps lack these two keys and the loader fills them in; the record in the file says which are real.
-                using JsonDocument raw = JsonDocument.Parse(File.ReadAllBytes(file));
-                JsonElement entry = raw.RootElement.EnumerateArray().First(candidate => string.Equals(candidate.GetProperty("FullName").GetString(), power.FullName, StringComparison.Ordinal));
-                bool hasRequires = entry.TryGetProperty("RequiresPowers", out _);
-                bool hasChosen = entry.TryGetProperty("Chosen", out _);
-                List<string> unknown = [.. new[] { (hasRequires, "requires_powers"), (hasChosen, "chosen") }.Where(field => !field.Item1).Select(field => field.Item2)];
-                return new PowerResult(
-                    DataVersion.Of(buildDir),
-                    new PowerView(
-                        power.FullName,
-                        power.PowerType,
-                        power.Level,
-                        power.PickLevel + 1,
-                        power.RechargeTime,
-                        power.CastTime,
-                        power.EndCost,
-                        power.ActivatePeriod,
-                        power.StatInclude,
-                        [.. power.Effects.Select(effect => effect.EffectType).Distinct(StringComparer.Ordinal)],
-                        hasRequires ? power.RequiresPowers : null,
-                        hasChosen ? power.Chosen : null),
-                    Unknown: null,
-                    unknown.Count == 0 ? null : unknown);
-            },
-            [buildDir]);
+        // Older dumps lack these two keys and the loader fills them in; the record in the file says which are real.
+        using JsonDocument raw = JsonDocument.Parse(File.ReadAllBytes(file));
+        JsonElement entry = raw.RootElement.EnumerateArray().First(candidate => string.Equals(candidate.GetProperty("FullName").GetString(), power.FullName, StringComparison.Ordinal));
+        bool hasRequires = entry.TryGetProperty("RequiresPowers", out _);
+        bool hasChosen = entry.TryGetProperty("Chosen", out _);
+        List<string> unknown = [.. new[] { (hasRequires, "requires_powers"), (hasChosen, "chosen") }.Where(field => !field.Item1).Select(field => field.Item2)];
+        return new PowerResult(
+            DataVersion.Of(buildDir),
+            new PowerView(
+                power.FullName,
+                power.PowerType,
+                power.Level,
+                power.PickLevel + 1,
+                power.RechargeTime,
+                power.CastTime,
+                power.EndCost,
+                power.ActivatePeriod,
+                power.StatInclude,
+                [.. power.Effects.Select(effect => effect.EffectType).Distinct(StringComparer.Ordinal)],
+                hasRequires ? power.RequiresPowers : null,
+                hasChosen ? power.Chosen : null),
+            Unknown: null,
+            unknown.Count == 0 ? null : unknown);
     }
 
     /// <summary>Plans a build dump's attack chains: the same plan <c>coh-engine chain --format json</c> prints.</summary>
@@ -216,33 +195,28 @@ public sealed class EngineTools
         [Description("The planning options: stance, form, target, move and standoff; omit any for its default.")] ChainOptions? options = null)
     {
         ChainOptions chosen = options ?? new ChainOptions();
-        return Guard(
-            () =>
-            {
-                BuildPaths.RequireDump(buildDir, nameof(buildDir));
-                string mids = MidsOf(buildDir, midsDir);
-                if (midsDb is not null)
-                {
-                    BuildPaths.RequireDirectory(midsDb, nameof(midsDb));
-                }
+        BuildPaths.RequireDump(buildDir, nameof(buildDir));
+        string mids = MidsOf(buildDir, midsDir);
+        if (midsDb is not null)
+        {
+            BuildPaths.RequireDirectory(midsDb, nameof(midsDb));
+        }
 
-                RequireChoice("stance", chosen.Stance, ChainRun.StanceChoices);
-                RequireChoice("move", chosen.Move, ChainReport.Moves);
-                string display = ChainPaths.Norm(buildDir);
-                ChainRequest request = new()
-                {
-                    BuildDir = display,
-                    MidsDir = mids,
-                    MidsDb = midsDb,
-                    Scenario = ChainReport.ParseTarget(chosen.Target),
-                    Move = chosen.Move,
-                    StandoffFt = chosen.Standoff,
-                };
-                ChainRun run = ChainRun.Plan(request, chosen.Stance, chosen.Form, display);
-                using JsonDocument plan = JsonDocument.Parse(run.Json());
-                return new ChainResult(DataVersion.Of([.. run.ReadFiles(request)]), run.ExitCode, plan.RootElement.Clone());
-            },
-            [buildDir, midsDir, midsDb]);
+        RequireChoice("stance", chosen.Stance, ChainRun.StanceChoices);
+        RequireChoice("move", chosen.Move, ChainReport.Moves);
+        string display = ChainPaths.Norm(buildDir);
+        ChainRequest request = new()
+        {
+            BuildDir = display,
+            MidsDir = mids,
+            MidsDb = midsDb,
+            Scenario = ChainReport.ParseTarget(chosen.Target),
+            Move = chosen.Move,
+            StandoffFt = chosen.Standoff,
+        };
+        ChainRun run = ChainRun.Plan(request, chosen.Stance, chosen.Form, display);
+        using JsonDocument plan = JsonDocument.Parse(run.Json());
+        return new ChainResult(DataVersion.Of([.. run.ReadFiles(request)]), run.ExitCode, plan.RootElement.Clone());
     }
 
     /// <summary>Names a per-type vector by its enum, as a percentage when asked.</summary>
@@ -266,30 +240,11 @@ public sealed class EngineTools
         return named;
     }
 
-    /// <summary>
-    /// Maps the engine's failures to tool errors: the one place every tool error passes. The message is worded by
-    /// <see cref="InputErrors"/>, then <see cref="ToolErrorPaths"/> replaces any path the client did not supply.
-    /// </summary>
-    /// <param name="run">The tool's work.</param>
-    /// <param name="paths">The client's path arguments: <c>buildDir</c> first, then <c>midsDir</c> and any other, null when left out.</param>
-    private static T Guard<T>(Func<T> run, string?[] paths)
-    {
-        try
-        {
-            return run();
-        }
-        catch (Exception exception) when (InputErrors.Handles(exception))
-        {
-            string given = paths is [{ } buildDir, { } midsDir, ..] ? $"buildDir '{buildDir}', midsDir '{midsDir}'" : $"buildDir '{paths[0]}'";
-            throw new McpException(ToolErrorPaths.Scrub(InputErrors.Message(exception, given), paths, ChainPaths.FindRepoRoot()), exception);
-        }
-    }
-
     private static void RequireChoice(string member, string value, IReadOnlyList<string> choices)
     {
         if (!choices.Contains(value, StringComparer.Ordinal))
         {
-            throw new EngineException($"{ErrorCodes.E231}: options.{member} is '{value}', not one of {string.Join(", ", choices)}; send one of them or leave it out");
+            throw new EngineException($"{ErrorCodes.E231}: options.{member} is '{value}', not one of {string.Join(", ", choices)}; send one of them or leave it out") { Argument = "options." + member, Expected = "one of " + string.Join(", ", choices) };
         }
     }
 
@@ -312,7 +267,7 @@ public sealed class EngineTools
         {
             // A .mbd sits beside no shared dumps, so the client names them.
             BuildPaths.RequireFile(buildDir, nameof(buildDir));
-            string mids = midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory");
+            string mids = midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory") { Argument = nameof(midsDir) };
             BuildPaths.RequireDirectory(mids, nameof(midsDir));
             diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(), buildDir, mids, checks);
             version = DataVersion.Of([buildDir, mids, .. ExtraFiles(mids, checks)]);

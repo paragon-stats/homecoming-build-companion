@@ -3,13 +3,13 @@ using System.Text.Json;
 
 using CohEngine.Core.Diagnostics;
 
-using ModelContextProtocol;
-
 namespace CohEngine.Mcp;
 
 /// <summary>The <see cref="EngineTools"/> as a list of specs; each spec is a call into the same method the MCP server runs.</summary>
 public static class EngineToolCatalog
 {
+    private const string OptionsPrefix = "options.";
+
     private const string NoArguments = """{"type":"object","properties":{}}""";
 
     private const string SetNameSchema = """{"type":"object","properties":{"setName":{"type":"string","description":"The set's UID, as the Mids database spells it."}},"required":["setName"]}""";
@@ -37,7 +37,7 @@ public static class EngineToolCatalog
     /// <param name="buildDirectory">The build's Mids dump directory.</param>
     /// <param name="arguments">The model's arguments by name.</param>
     /// <param name="midsDirectory">The shared dump directory, or null for the build directory's grandparent.</param>
-    /// <returns>The tool's JSON result, or <c>error: </c> and the engine's message.</returns>
+    /// <returns>The tool's JSON result, or <c>error: </c> and the tool error <see cref="ToolErrors"/> builds, as the MCP server sends it.</returns>
     public static string Call(EngineToolSpec spec, string buildDirectory, IReadOnlyDictionary<string, string> arguments, string? midsDirectory = null)
     {
         ArgumentNullException.ThrowIfNull(spec);
@@ -45,10 +45,17 @@ public static class EngineToolCatalog
         {
             return spec.Run(buildDirectory, midsDirectory, arguments);
         }
-        catch (Exception exception) when (exception is McpException or ArgumentException)
+        catch (Exception exception) when (InputErrors.Handles(exception))
         {
-            return "error: " + InputErrors.Message(exception);
+            return "error: " + ToolErrors.Describe(exception, name => ArgumentOf(arguments, name));
         }
+    }
+
+    // The model sends the planning options flat, so options.stance is its stance; the build paths are the command line's, not the model's.
+    private static ToolArgument ArgumentOf(IReadOnlyDictionary<string, string> arguments, string name)
+    {
+        string flat = name.StartsWith(OptionsPrefix, StringComparison.Ordinal) ? name[OptionsPrefix.Length..] : name;
+        return new ToolArgument(flat, arguments.GetValueOrDefault(flat));
     }
 
     private static string? Optional(IReadOnlyDictionary<string, string> arguments, string name)
@@ -72,11 +79,11 @@ public static class EngineToolCatalog
 
         return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double feet)
             ? feet
-            : throw new ArgumentException($"{ErrorCodes.E231}: the argument standoff is '{text}', not a number; give the standoff in feet, such as 30", nameof(arguments));
+            : throw new EngineException($"{ErrorCodes.E231}: the argument standoff is '{text}', not a number; give the standoff in feet, such as 30") { Argument = "standoff" };
     }
 
     private static string Required(IReadOnlyDictionary<string, string> arguments, string name)
     {
-        return arguments.TryGetValue(name, out string? value) ? value : throw new ArgumentException($"{ErrorCodes.E231}: the tool needs the argument {name}; call it again with {name} set", nameof(arguments));
+        return arguments.TryGetValue(name, out string? value) ? value : throw new EngineException($"{ErrorCodes.E231}: the tool needs the argument {name}; call it again with {name} set") { Argument = name };
     }
 }

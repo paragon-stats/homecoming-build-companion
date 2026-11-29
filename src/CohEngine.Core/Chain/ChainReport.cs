@@ -565,7 +565,7 @@ public static class ChainReport
 
     private static string RequiredFile(string path, string what)
     {
-        return File.Exists(path) ? path : throw new EngineException($"{ErrorCodes.E65}: {what} {path} not found; point the argument at a Mids dump directory");
+        return File.Exists(path) ? path : throw new EngineException($"{ErrorCodes.E65}: {what} {path} not found; point the argument at a Mids dump directory") { Expected = Path.GetFileName(path) };
     }
 
     private static double Speed(TotalStatistics capped, string move)

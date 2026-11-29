@@ -221,7 +221,8 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_11"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("error: E231: options.stance is ", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("; argument stance ", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("; expected one of melee, ranged, hybrid, all; send every argument", handler.Sent[1], StringComparison.Ordinal);
     }
 
     [Fact]
@@ -233,7 +234,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("openai", "COH_ASK_HARD_KEY_12"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("the tool was not run", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("error: E231: an argument is missing", handler.Sent[1], StringComparison.Ordinal);
         Assert.DoesNotContain("Class_Scrapper", handler.Sent[1], StringComparison.Ordinal);
     }
 

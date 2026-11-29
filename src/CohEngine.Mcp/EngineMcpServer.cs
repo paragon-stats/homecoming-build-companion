@@ -19,9 +19,11 @@ public static class EngineMcpServer
         ServiceCollection services = new();
 
         // Tools are registered by type with source-generated JSON metadata: nothing is discovered by reflection.
+        // One filter turns every tool failure into a tool error built from fixed text; see ToolErrorFilter.
         IMcpServerBuilder builder = services
             .AddMcpServer(options => options.ServerInfo = new() { Name = "coh-engine", Version = EngineInfo.Version })
-            .WithTools<EngineTools>(McpJsonContext.Default.Options);
+            .WithTools<EngineTools>(McpJsonContext.Default.Options)
+            .WithRequestFilters(filters => filters.AddCallToolFilter(ToolErrorFilter.Wrap));
         _ = input is null || output is null ? builder.WithStdioServerTransport() : builder.WithStreamServerTransport(input, output);
         ServiceProvider provider = services.BuildServiceProvider();
         await using (provider.ConfigureAwait(false))

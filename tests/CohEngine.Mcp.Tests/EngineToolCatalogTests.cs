@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
 
 namespace CohEngine.Mcp.Tests;
@@ -44,7 +45,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(chain, McpHarness.BuildDir(Slotted), arguments);
 
-        Assert.StartsWith("error: E231: the argument standoff is 'far', not a number", result, StringComparison.Ordinal);
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E231, "standoff", "far"), result);
     }
 
     [Fact]
@@ -65,7 +66,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(lookup, McpHarness.BuildDir(Slotted), None);
 
-        Assert.StartsWith("error: E231: the tool needs the argument fullName", result, StringComparison.Ordinal);
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E231, "fullName"), result);
     }
 
     [Fact]
@@ -75,7 +76,8 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(totals, Path.Join(McpHarness.Store.Root, "no-such-build"), None);
 
-        Assert.StartsWith("error: E164", result, StringComparison.Ordinal);
+        // The build path is the command line's, not the model's, so the model is not sent it.
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E164, "buildDir"), result);
     }
 
     [Fact]

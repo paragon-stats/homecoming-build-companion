@@ -39,15 +39,24 @@ public static partial class InputErrors
         return Coded.IsMatch(message);
     }
 
+    /// <summary>The code of an input failure: the one its message starts with, or <c>E72</c> for an uncoded read or shape failure.</summary>
+    /// <param name="exception">The failure.</param>
+    /// <returns>The code, or null for a failure <see cref="Handles"/> does not accept.</returns>
+    public static string? Code(Exception exception)
+    {
+        if (!Handles(exception))
+        {
+            return null;
+        }
+
+        Match coded = Coded.Match(exception.Message);
+        return coded.Success ? coded.Value[..^2] : ErrorCodes.E72;
+    }
+
     /// <summary>The coded message for an input failure.</summary>
     /// <param name="exception">A failure <see cref="Handles"/> accepts.</param>
-    /// <param name="given">
-    /// Null on the command line, where a file is named by its path and the system's reason is kept. For a tool, the
-    /// client's own arguments: a file is then named by its file name only and no system text is added, so the message
-    /// carries no path the client did not supply.
-    /// </param>
     /// <returns>The message, starting with its code.</returns>
-    public static string Message(Exception exception, string? given = null)
+    public static string Message(Exception exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
         string text = exception is ArgumentException { ParamName: { } name }
@@ -57,38 +66,23 @@ public static partial class InputErrors
         {
             _ when IsCoded(text) => text,
             EngineException => text,
-            IOException or UnauthorizedAccessException => Unreadable(exception, given),
-            DecoderFallbackException => WrongShape("not valid UTF-8", given),
-            MissingKeyException => WrongShape("no key " + text, given),
-            _ => WrongShape(text, given),
+            IOException or UnauthorizedAccessException => Unreadable(exception),
+            DecoderFallbackException => WrongShape("not valid UTF-8"),
+            MissingKeyException => WrongShape("no key " + text),
+            _ => WrongShape(text),
         };
     }
 
-    private static string Unreadable(Exception exception, string? given)
+    private static string Unreadable(Exception exception)
     {
-        string? file = (exception as FileNotFoundException)?.FileName;
-        string where = (file, given) switch
-        {
-            (null, null) => "an input file",
-            (_, null) => file,
-            (null, _) => $"an input file (from {given})",
-            _ => $"'{Path.GetFileName(file)}' (from {given})",
-        };
-
-        // On the command line the system's own text names the path, as for a missing folder; a tool never passes it on.
-        string reason = (exception, given) switch
-        {
-            (FileNotFoundException, _) => "No such file or directory",
-            (_, null) => exception.Message.TrimEnd('.'),
-            (DirectoryNotFoundException, _) => "No such file or directory",
-            _ => "the file could not be opened",
-        };
+        // The system's own text names the path, as for a missing folder; a missing file is named by its path.
+        string where = (exception as FileNotFoundException)?.FileName ?? "an input file";
+        string reason = exception is FileNotFoundException ? "No such file or directory" : exception.Message.TrimEnd('.');
         return $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable";
     }
 
-    private static string WrongShape(string detail, string? given)
+    private static string WrongShape(string detail)
     {
-        string where = given is null ? $" ({detail})" : $" (from {given})";
-        return $"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape{where}; re-dump the build or check the data matches its schema";
+        return $"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({detail}); re-dump the build or check the data matches its schema";
     }
 }

@@ -352,4 +352,7 @@ public static class ErrorCodes
 
     /// <summary>A tool argument is missing, or is not a value the tool takes.</summary>
     public const string E231 = "E231";
+
+    /// <summary>An MCP tool failed for a reason the server does not describe to the client: not an input the client can change.</summary>
+    public const string E232 = "E232";
 }

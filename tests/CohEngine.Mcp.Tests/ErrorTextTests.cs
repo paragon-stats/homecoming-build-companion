@@ -8,7 +8,7 @@ public sealed class ErrorTextTests
     private const string Slotted = "shield_scrapper_set_bonuses";
 
     [Fact]
-    public async Task A_missing_dump_file_is_reported_by_file_name_and_the_clients_own_argument()
+    public async Task A_missing_dump_file_is_reported_by_its_fixed_name_and_no_path()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string empty = NewDirectory();
@@ -16,12 +16,8 @@ public sealed class ErrorTextTests
         {
             string error = await harness.CallErrorAsync("score", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", empty), ("attribModPath", Path.Join(McpHarness.Store.Root, "attribmod", "AttribMod.json")), ("mathsPath", Path.Join(McpHarness.Store.Root, "Maths.mhd"))).ConfigureAwait(true);
 
-            Assert.Equal($"E72: cannot read 'archetypes.json' (from buildDir '{McpHarness.BuildDir(Slotted)}', midsDir '{empty}'): No such file or directory; check that the path exists and is readable", error);
-
-            // Nothing but the file name and the client's own arguments: no drive letter or path of the server's own.
-            string stripped = error.Replace(McpHarness.BuildDir(Slotted), string.Empty, StringComparison.Ordinal).Replace(empty, string.Empty, StringComparison.Ordinal);
-            Assert.DoesNotContain(":\\", stripped, StringComparison.Ordinal);
-            Assert.DoesNotContain(":/", stripped, StringComparison.Ordinal);
+            Assert.Equal(McpHarness.Error(ErrorCodes.E72, expected: "archetypes.json"), error);
+            Assert.DoesNotContain(empty, error, StringComparison.Ordinal);
         }
         finally
         {
@@ -30,7 +26,7 @@ public sealed class ErrorTextTests
     }
 
     [Fact]
-    public async Task A_dump_file_of_the_wrong_shape_is_a_shape_error_without_the_file_path()
+    public async Task A_dump_file_of_the_wrong_shape_is_an_e72_without_any_path()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string bad = NewDirectory();
@@ -39,7 +35,7 @@ public sealed class ErrorTextTests
         {
             string error = await harness.CallErrorAsync("check_hard_limits", ("buildDir", bad)).ConfigureAwait(true);
 
-            Assert.Equal($"E72: an input is missing a key or holds the wrong shape (from buildDir '{bad}'); re-dump the build or check the data matches its schema", error);
+            Assert.Equal(McpHarness.Error(ErrorCodes.E72), error);
         }
         finally
         {
@@ -56,7 +52,7 @@ public sealed class ErrorTextTests
 
         string error = await harness.CallErrorAsync("check_legality", ("buildDir", root)).ConfigureAwait(true);
 
-        Assert.StartsWith($"E164: cannot derive the shared dump directory from '{root}'", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164), error);
     }
 
     [Fact]
@@ -67,7 +63,7 @@ public sealed class ErrorTextTests
 
         string error = await harness.CallErrorAsync("score", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", root)).ConfigureAwait(true);
 
-        Assert.StartsWith($"E164: cannot find the files that sit beside the shared dump directory '{root}'", error, StringComparison.Ordinal);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164), error);
     }
 
     [Fact]
@@ -98,9 +94,12 @@ public sealed class ErrorTextTests
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string missing = Path.Join(McpHarness.Store.Root, "no-such-file");
 
-        string error = await harness.CallErrorAsync(tool, ("setName", "Thunderstrike"), ("buildDir", McpHarness.BuildDir(Slotted)), (parameter, missing)).ConfigureAwait(true);
+        (string, object)[] arguments = [("buildDir", McpHarness.BuildDir(Slotted)), (parameter, missing)];
 
-        Assert.Equal($"E164: {parameter} '{missing}' does not exist; give an existing file", error);
+        // Only the set lookup takes setName; any other tool refuses an argument it does not take.
+        string error = await harness.CallErrorAsync(tool, string.Equals(tool, "set_bonus_lookup", StringComparison.Ordinal) ? [("setName", "Thunderstrike"), .. arguments] : arguments).ConfigureAwait(true);
+
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, parameter, missing), error);
     }
 
     [Fact]
