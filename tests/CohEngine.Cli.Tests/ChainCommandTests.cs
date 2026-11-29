@@ -2,6 +2,7 @@ using System.Globalization;
 
 using CohEngine.Core;
 using CohEngine.Core.Chain;
+using CohEngine.Core.Registry;
 using CohEngine.TestSupport;
 
 namespace CohEngine.Cli.Tests;
@@ -133,6 +134,21 @@ public sealed class ChainCommandTests
         File.WriteAllText(Path.Join(build, "totals.json"), File.ReadAllText(Path.Join(build, "totals.json")).Replace("\"Class\"", "\"Klass\"", StringComparison.Ordinal));
 
         Assert.Equal("1 error: E72: an input is missing a key or holds the wrong shape (no key 'Class'); re-dump the build or check the data matches its schema\n", string.Create(CultureInfo.InvariantCulture, $"{Run(build, "--mids-dir", Store.MidsDirectory).Code} {Run(build, "--mids-dir", Store.MidsDirectory).Error}"));
+    }
+
+    [Fact]
+    public void Without_a_mids_dir_the_shared_directory_is_the_one_validate_uses()
+    {
+        using TempTree tree = new();
+        string build = Path.GetRelativePath(Directory.GetCurrentDirectory(), tree.CopyFiles(Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses"), Path.Join("shared", "builds", "b")));
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run([build], output, error);
+
+        Assert.Equal(
+            $"1 error: E65: archetype table {Path.Join(DumpScoring.DefaultMidsDirectory(build), "archetypes.json")} not found; point the argument at a Mids dump directory\n",
+            string.Create(CultureInfo.InvariantCulture, $"{code} {error}"));
     }
 
     [Fact]

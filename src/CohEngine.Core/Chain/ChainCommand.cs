@@ -1,7 +1,7 @@
 using System.Globalization;
 
-using CohEngine.Core.Damage;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.Chain;
 
@@ -50,10 +50,10 @@ public static class ChainCommand
         }
 
         string buildDir = Resolve(display);
-        ChainSetup setup = ChainReport.BuildChainSetup(new ChainRequest
+        ChainRequest request = new()
         {
             BuildDir = buildDir,
-            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : Path.GetDirectoryName(Path.GetDirectoryName(buildDir)) ?? ".",
+            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : DumpScoring.DefaultMidsDirectory(buildDir),
             ClicksOffDir = options.ClicksOffDir is not null ? Resolve(options.ClicksOffDir) : null,
             Canonical = options.Canonical is not null ? Resolve(options.Canonical) : null,
             MidsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null,
@@ -61,12 +61,10 @@ public static class ChainCommand
             Move = options.Move,
             StandoffFt = options.Standoff,
             Assumptions = ChainReport.ParseAssumptions(options.Assume),
-        });
-        Stance[] stances = EnumText.TryParseStance(options.Stance, out Stance chosen) ? [chosen] : [Stance.Melee, Stance.Ranged, Stance.Hybrid];
-        IReadOnlyList<StanceReport> results = ChainReport.RunChain(setup, stances, display, options.Form is null ? null : [options.Form]);
-        output.Write((string.Equals(options.Format, "json", StringComparison.Ordinal) ? PyJson.Dumps(results.Select(result => (object?)ChainReport.StanceToJson(setup, result)).ToList()) : string.Join("\n\n", results.Select(result => ChainReport.StanceToText(setup, result)))) + "\n");
-        IEnumerable<string> severities = results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.Severity);
-        return severities.Contains("error", StringComparer.Ordinal) ? 1 : WarningExitCode(severities);
+        };
+        ChainRun run = ChainRun.Plan(request, options.Stance, options.Form, display);
+        output.Write((string.Equals(options.Format, "json", StringComparison.Ordinal) ? run.Json() : run.Text()) + "\n");
+        return run.ExitCode;
     }
 
     private static Options? Parse(IReadOnlyList<string> args, TextWriter error)
@@ -115,11 +113,6 @@ public static class ChainCommand
         return options with { BuildDir = build, Assume = assume };
     }
 
-    private static int WarningExitCode(IEnumerable<string> severities)
-    {
-        return severities.Contains("warning", StringComparer.Ordinal) ? 2 : 0;
-    }
-
     /// <summary>An option written as <c>--name=value</c> split into name and value; any other token has no inline value.</summary>
     private static (string Token, string? Inline) SplitInline(string token)
     {
@@ -164,7 +157,7 @@ public static class ChainCommand
                 return null;
             case "--stance":
                 options.Stance = value;
-                return new[] { "melee", "ranged", "hybrid", "all" }.Contains(value) ? null : $"argument --stance: invalid choice: '{value}'";
+                return ChainRun.StanceChoices.Contains(value, StringComparer.Ordinal) ? null : $"argument --stance: invalid choice: '{value}'";
             case "--move":
                 options.Move = value;
                 return ChainReport.Moves.Contains(value, StringComparer.Ordinal) ? null : $"argument --move: invalid choice: '{value}'";
