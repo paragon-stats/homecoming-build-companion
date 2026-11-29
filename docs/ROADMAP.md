@@ -47,4 +47,4 @@ Until they are taken, each report on v1 names them as not verified.
 2. **v2.0.0, graphical UI**: parity with the [PRD feature inventory](PRD.md#feature-inventory) in the graphical UI.
     Every v1 row's acceptance criteria pass there, demonstrated by running the published binary.
 
-The later rows of the inventory (F-30 to F-33, and #41, #70 to #73, #115 to #125, #35 to #37) have no checkpoint yet; PRD open question 5 asks which release takes them.
+The later rows of the inventory (F-30 to F-33, and #41, #70 to #73, #115 to #125, #35 to #37) have no checkpoint yet; PRD open question 4 asks which release takes them.

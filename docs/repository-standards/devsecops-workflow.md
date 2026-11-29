@@ -72,7 +72,7 @@ See [`docs/ci/github-rulesets/README.md`](../ci/github-rulesets/README.md) for t
 
 Code scanning gates merges (see [`docs/ci/github-rulesets/README.md`](../ci/github-rulesets/README.md)); the gate is in force.
 A pull request waits for CodeQL and cannot merge while it carries an alert.
-Fix the alert, or dismiss it on the Security tab with a reason when the construct is deliberate.
+Fix the alert in code; a dismissal is a suppression, and the one exception is described in [the C# style guide](../style-guides/csharp.md#the-one-exception).
 
 ## Roles
 
