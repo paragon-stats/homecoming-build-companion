@@ -7,10 +7,12 @@ namespace CohEngine.Mcp;
 /// <summary>The <c>coh-engine mcp</c> command: serves the engine over MCP until the client disconnects.</summary>
 public static class McpCommand
 {
-    private const string Usage = "usage: coh-engine mcp";
+    private const string Usage = "usage: coh-engine mcp [--log-detail]";
+
+    private const string LogDetail = "--log-detail";
 
     /// <summary>Runs the command.</summary>
-    /// <param name="args">The arguments after <c>mcp</c>; none are accepted.</param>
+    /// <param name="args">The arguments after <c>mcp</c>: none, or <c>--log-detail</c> to log each tool failure's full exception to standard error as well.</param>
     /// <param name="input">The stream to read requests from; null reads standard input.</param>
     /// <param name="output">The stream to write responses, or the usage line for <c>--help</c>, to; null writes standard output.</param>
     /// <param name="error">Where a usage error goes.</param>
@@ -26,13 +28,14 @@ public static class McpCommand
             return 0;
         }
 
-        if (args.Count != 0)
+        bool detail = args is [LogDetail];
+        if (args.Count != 0 && !detail)
         {
-            await error.WriteAsync(UsageError.Text(Usage, "coh-engine mcp", $"unrecognized arguments: {string.Join(' ', args)}; run coh-engine mcp with no arguments, from an MCP client")).ConfigureAwait(false);
+            await error.WriteAsync(UsageError.Text(Usage, "coh-engine mcp", UsageError.Unrecognized(string.Join(' ', args), [LogDetail]))).ConfigureAwait(false);
             return UsageError.ExitCode;
         }
 
-        await EngineMcpServer.RunAsync(input, output, cancellationToken).ConfigureAwait(false);
+        await EngineMcpServer.RunAsync(input, output, detail, cancellationToken).ConfigureAwait(false);
         return 0;
     }
 

@@ -13,5 +13,6 @@
   "required": [
     "fullName",
     "buildDir"
-  ]
+  ],
+  "additionalProperties": false
 }

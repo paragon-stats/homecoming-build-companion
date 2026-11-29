@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
 
@@ -10,11 +11,12 @@ internal static class StdioServer
     /// <summary>Starts the server, sends the handshake and one <c>tools/call</c> per entry, and reads until every call is answered.</summary>
     /// <param name="executable">The CLI executable.</param>
     /// <param name="workingDirectory">The server's working directory.</param>
-    /// <param name="calls">The tool name and arguments of each call; call <c>i</c> has id <c>i + 1</c>.</param>
+    /// <param name="calls">The JSON text of each call's <c>params</c>; call <c>i</c> has id <c>i + 1</c>.</param>
+    /// <param name="options">The options after <c>mcp</c>.</param>
     /// <returns>Every line the server wrote to standard output, and all it wrote to standard error.</returns>
-    public static async Task<(List<string> Lines, string Error)> RunAsync(string executable, string workingDirectory, IReadOnlyList<(string Tool, JsonObject Arguments)> calls)
+    public static async Task<(List<string> Lines, string Error)> RunAsync(string executable, string workingDirectory, IReadOnlyList<string> calls, params string[] options)
     {
-        ProcessStartInfo start = new(executable, ["mcp"])
+        ProcessStartInfo start = new(executable, ["mcp", .. options])
         {
             WorkingDirectory = workingDirectory,
             UseShellExecute = false,
@@ -22,6 +24,7 @@ internal static class StdioServer
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8,
         };
         using Process server = Process.Start(start) ?? throw new InvalidOperationException("the server did not start");
         Task<string> error = server.StandardError.ReadToEndAsync(TestContext.Current.CancellationToken);
@@ -29,14 +32,7 @@ internal static class StdioServer
         await server.StandardInput.WriteAsync("""{"jsonrpc":"2.0","method":"notifications/initialized"}""" + "\n").ConfigureAwait(false);
         for (int index = 0; index < calls.Count; index++)
         {
-            JsonObject request = new()
-            {
-                ["jsonrpc"] = "2.0",
-                ["id"] = index + 1,
-                ["method"] = "tools/call",
-                ["params"] = new JsonObject { ["name"] = calls[index].Tool, ["arguments"] = calls[index].Arguments.DeepClone() },
-            };
-            await server.StandardInput.WriteAsync(request.ToJsonString() + "\n").ConfigureAwait(false);
+            await server.StandardInput.WriteAsync($$"""{"jsonrpc":"2.0","id":{{(index + 1).ToString(CultureInfo.InvariantCulture)}},"method":"tools/call","params":{{calls[index]}}}""" + "\n").ConfigureAwait(false);
         }
 
         await server.StandardInput.FlushAsync(TestContext.Current.CancellationToken).ConfigureAwait(false);

@@ -106,9 +106,10 @@ public sealed class AskCommandTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_B", Dump));
 
         Assert.Equal(0, exit);
-        Assert.Contains("error: E231: an argument is missing", handler.Sent[1], StringComparison.Ordinal);
-        Assert.Contains("gives; send every argument", handler.Sent[1], StringComparison.Ordinal);
-        Assert.Contains("gives; argument fullName; send every argument", handler.Sent[1], StringComparison.Ordinal);
+        string sent = handler.Sent[1].Replace("\\" + "u0022", "\"", StringComparison.Ordinal).Replace("\\\"", "\"", StringComparison.Ordinal);
+        Assert.Contains("error: E231: an argument is missing", sent, StringComparison.Ordinal);
+        Assert.Contains("gives; argument \"name\" is \"no_such_tool\"; expected the name of a tool on offer; send every argument", sent, StringComparison.Ordinal);
+        Assert.Contains("gives; argument \"fullName\"; expected a value, because the argument is required; send every argument", sent, StringComparison.Ordinal);
     }
 
     [Fact]

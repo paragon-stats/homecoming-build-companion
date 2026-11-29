@@ -4,6 +4,9 @@ using System.Text.Json.Nodes;
 using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
 
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -18,7 +21,7 @@ public sealed class ToolErrorTextTests
 
     private const string E164 = "E164: a path the tool needs was not given, does not exist, or is a directory where a file is needed";
 
-    private const string E164Fix = "give an existing directory for buildDir, midsDir and midsDb and an existing file for a .mbd buildDir, attribModPath and mathsPath, give midsDir with a .mbd buildDir or a buildDir at or next to the filesystem root, and give attribModPath and mathsPath when midsDir is a filesystem root";
+    private const string BuildDirFix = "give buildDir as an existing Mids dump directory not at the filesystem root, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting";
 
     private const string E231 = "E231: an argument is missing, is not one the tool takes, or is not of the type or value the tool's input schema gives";
 
@@ -27,13 +30,13 @@ public sealed class ToolErrorTextTests
     private const string E72Fix = "give buildDir as a complete Mids dump directory and midsDir, by default two levels above buildDir, as the directory holding the shared dumps, and re-dump the build if a file is damaged";
 
     [Fact]
-    public async Task A_missing_build_directory_names_the_argument_and_the_value_as_sent()
+    public async Task A_missing_build_directory_names_the_argument_and_the_value_as_sent_with_the_fix_for_build_dir()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
 
         string error = await harness.CallErrorAsync("check_legality", ("buildDir", "no-such-build")).ConfigureAwait(true);
 
-        Assert.Equal($"{E164}; argument buildDir 'no-such-build'; {E164Fix}", error);
+        Assert.Equal($"{E164}; argument \"buildDir\" is \"no-such-build\"; {BuildDirFix}", error);
     }
 
     [Fact]
@@ -44,7 +47,7 @@ public sealed class ToolErrorTextTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", mbd)).ConfigureAwait(true);
 
-        Assert.Equal($"E180: the tool computes from a Mids dump and was given a .mbd file, which holds no power effects; argument buildDir '{mbd}'; give the build's Mids dump directory as buildDir, or call check_legality, check_hard_limits or check_slotting, which take a .mbd", error);
+        Assert.Equal($"E180: the tool computes from a Mids dump and was given a .mbd file, which holds no power effects; argument \"buildDir\" is {JsonSerializer.Serialize(mbd)}; give the build's Mids dump directory as buildDir, or call check_legality, check_hard_limits or check_slotting, which take a .mbd", error);
     }
 
     [Fact]
@@ -68,7 +71,17 @@ public sealed class ToolErrorTextTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", buildDir), ("options", new JsonObject { ["stance"] = "melee" })).ConfigureAwait(true);
 
-        Assert.Equal("E65: a file the attack-chain planner reads is missing, or the form asked for is not one of the build's; expected file archetypes.json; give buildDir as a Mids dump directory holding totals.json and midsDir, by default two levels above buildDir, as the shared dump directory holding archetypes.json, and send options.form as one of the build's forms or leave it out", error);
+        Assert.Equal("E65: a file the attack-chain planner reads is missing, or the form asked for is not one of the build's; expected file archetypes.json; give buildDir as a Mids dump directory holding totals.json, and midsDir, by default two levels above buildDir, as the shared dump directory holding archetypes.json", error);
+    }
+
+    [Fact]
+    public async Task An_unknown_form_is_e65_naming_options_form_and_what_it_must_be()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["form"] = "Nope" })).ConfigureAwait(true);
+
+        Assert.Equal("E65: a file the attack-chain planner reads is missing, or the form asked for is not one of the build's; argument \"options.form\" is \"Nope\"; expected one of the build's forms, or nothing for its own; send options.form as one of the build's forms, or leave it out to plan the build's own", error);
     }
 
     [Fact]
@@ -78,7 +91,7 @@ public sealed class ToolErrorTextTests
 
         string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(Slotted)), ("options", new JsonObject { ["standoff"] = 0 })).ConfigureAwait(true);
 
-        Assert.Equal("E70: the ranged standoff is not a positive number of feet; argument options.standoff '0'; send options.standoff as a number of feet above 0, or leave it out", error);
+        Assert.Equal("E70: the ranged standoff is not a positive number of feet; argument \"options.standoff\" is \"0\"; send options.standoff as a number of feet above 0, or leave it out", error);
     }
 
     [Fact]
@@ -94,14 +107,16 @@ public sealed class ToolErrorTextTests
     }
 
     [Theory]
-    [InlineData("missing", "check_legality", """{}""", "buildDir", ErrorCodeTable.Required)]
-    [InlineData("wrong type", "chain", """{"buildDir":42}""", "buildDir '42'", "a JSON string")]
-    [InlineData("unknown", "chain", """{"buildDir":"b","stance":"melee"}""", "stance 'melee'", ErrorCodeTable.NoSuchArgument)]
-    [InlineData("options not an object", "chain", """{"buildDir":"b","options":"ranged"}""", "options 'ranged'", "a JSON object or null")]
-    [InlineData("member of the wrong type", "chain", """{"buildDir":"b","options":{"standoff":"30"}}""", "options.standoff '30'", "a JSON number or null")]
-    [InlineData("number too large", "chain", """{"buildDir":"b","options":{"standoff":1e400}}""", "options.standoff '1e400'", "a JSON number or null")]
-    [InlineData("unknown member", "chain", """{"buildDir":"b","options":{"Stance":"melee"}}""", "options.Stance 'melee'", ErrorCodeTable.NoSuchArgument)]
-    [InlineData("choice", "chain", """{"buildDir":"B","options":{"stance":"side"}}""", "options.stance 'side'", "one of melee, ranged, hybrid, all")]
+    [InlineData("missing", "check_legality", """{}""", "\"buildDir\"", ErrorCodeTable.Required)]
+    [InlineData("wrong type", "chain", """{"buildDir":42}""", "\"buildDir\" is \"42\"", "a JSON string")]
+    [InlineData("unknown", "chain", """{"buildDir":"b","bogus":"melee"}""", "\"bogus\" is \"melee\"", ErrorCodeTable.NoSuchArgument)]
+    [InlineData("an option given flat", "chain", """{"buildDir":"b","stance":"melee"}""", "\"stance\" is \"melee\"", ErrorCodeTable.MemberOfOptions)]
+    [InlineData("unknown to a tool with no arguments", "rules", """{"buildDir":"b"}""", "\"buildDir\" is \"b\"", ErrorCodeTable.NoSuchArgument)]
+    [InlineData("options not an object", "chain", """{"buildDir":"b","options":"ranged"}""", "\"options\" is \"ranged\"", "a JSON object or null")]
+    [InlineData("member of the wrong type", "chain", """{"buildDir":"b","options":{"standoff":"30"}}""", "\"options.standoff\" is \"30\"", "a JSON number or null")]
+    [InlineData("number too large", "chain", """{"buildDir":"b","options":{"standoff":1e400}}""", "\"options.standoff\" is \"1e400\"", "a JSON number or null")]
+    [InlineData("unknown member", "chain", """{"buildDir":"b","options":{"Stance":"melee"}}""", "\"options.Stance\" is \"melee\"", ErrorCodeTable.NoSuchArgument)]
+    [InlineData("choice", "chain", """{"buildDir":"B","options":{"stance":"side"}}""", "\"options.stance\" is \"side\"", "one of melee, ranged, hybrid, all")]
     public async Task An_argument_the_schema_refuses_is_e231_naming_it_and_what_was_expected(string kind, string tool, string arguments, string named, string expected)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
@@ -122,15 +137,56 @@ public sealed class ToolErrorTextTests
     }
 
     [Theory]
-    [InlineData("a\0b", "a\uFFFDb")]
-    [InlineData("a\nb\r\u2028c\u202Ed", "a\uFFFDb\uFFFD\uFFFDc\uFFFDd")]
-    public async Task A_control_character_in_an_argument_is_replaced_so_the_error_stays_one_line(string value, string shown)
+    [InlineData("a\0b", "a\\u0000b")]
+    [InlineData("a\nb\r\tc", "a\\nb\\r\\tc")]
+    [InlineData("a\"b\\c", "a\\u0022b\\\\c")]
+    public async Task A_control_character_quote_or_backslash_in_an_argument_is_escaped_so_the_error_stays_one_line(string value, string shown)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
 
         string error = await harness.CallErrorAsync("totals", ("buildDir", value)).ConfigureAwait(true);
 
-        Assert.Equal($"{E164}; argument buildDir '{shown}'; {E164Fix}", error);
+        Assert.Equal($"{E164}; argument \"buildDir\" is \"{shown}\"; {BuildDirFix}", error);
+    }
+
+    [Theory]
+    [InlineData("a'; expected file totals.json; give nothing")]
+    [InlineData("a\"; expected file totals.json; give nothing")]
+    [InlineData("x\n; argument \"midsDir\"")]
+    public async Task A_value_that_imitates_the_servers_clauses_stays_inside_its_quoting(string value)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        string error = await harness.CallErrorAsync("totals", ("buildDir", value)).ConfigureAwait(true);
+
+        // The echo is one JSON string literal: parsed back, it is the value, and what is left is the server's own text.
+        string literal = error[(E164.Length + "; argument \"buildDir\" is ".Length)..^(BuildDirFix.Length + 2)];
+        Assert.Equal((value, $"{E164}; argument \"buildDir\" is {literal}; {BuildDirFix}"), (JsonSerializer.Deserialize<string>(literal), error));
+        Assert.All(literal, character => Assert.InRange(character, ' ', '~'));
+    }
+
+    [Fact]
+    public void An_echo_is_printable_ascii_with_every_other_character_escaped()
+    {
+        string value = "caf" + (char)0xE9 + (char)0x2028 + (char)0x202E + "'<&>" + char.ConvertFromUtf32(0x1F600);
+
+        string error = ToolErrorText.Compose(ErrorCodes.E164, new ToolArgument("buildDir", value), expected: null);
+
+        Assert.Contains("is \"caf" + Escaped(0xE9, 0x2028, 0x202E, 0x27, 0x3C, 0x26, 0x3E, 0xD83D, 0xDE00) + "\";", error, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(0xDC00, "", "")]
+    [InlineData(0xD83D, "ok", "")]
+    [InlineData(0xD800, "", "x")]
+    public void A_lone_surrogate_in_a_name_or_a_value_is_sent_as_the_replacement_character(int unit, string before, string after)
+    {
+        string text = before + (char)unit + after;
+
+        string error = ToolErrorText.Compose(ErrorCodes.E231, new ToolArgument(text, text), ErrorCodeTable.NoSuchArgument);
+
+        string shown = '"' + before + Escaped(0xFFFD) + after + '"';
+        Assert.Equal($"{E231}; argument {shown} is {shown}; expected {ErrorCodeTable.NoSuchArgument}; {E231Fix}", error);
     }
 
     [Fact]
@@ -140,17 +196,17 @@ public sealed class ToolErrorTextTests
 
         string error = await harness.CallErrorAsync("totals", ("buildDir", new string('x', 40_000))).ConfigureAwait(true);
 
-        Assert.Equal($"{E164}; argument buildDir '{new string('x', 200)}' (cut to 200 of 40000 characters); {E164Fix}", error);
+        Assert.Equal($"{E164}; argument \"buildDir\" is \"{new string('x', 200)}\" (cut to 200 of 40000 characters); {BuildDirFix}", error);
     }
 
     [Fact]
     public void A_cut_never_splits_a_surrogate_pair()
     {
-        string value = new string('x', 199) + "\U0001F600" + "y";
+        string value = new string('x', 199) + char.ConvertFromUtf32(0x1F600) + "y";
 
         string error = ToolErrorText.Compose(ErrorCodes.E164, new ToolArgument("buildDir", value), expected: null);
 
-        Assert.Contains($"'{new string('x', 199)}' (cut to 199 of 202 characters)", error, StringComparison.Ordinal);
+        Assert.Contains($"\"{new string('x', 199)}\" (cut to 199 of 202 characters)", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -158,13 +214,13 @@ public sealed class ToolErrorTextTests
     {
         string error = ToolErrorText.Compose("E999", argument: null, expected: "C:\\Users\\someone\\totals.json");
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E232), error);
+        Assert.Equal(ToolErrorText.LastResort, error);
     }
 
     [Fact]
     public void An_internal_failure_is_e232_with_none_of_its_message()
     {
-        CallToolResult result = ToolErrorFilter.Refusal(new InvalidOperationException("secret C:\\Users\\someone\\x"), arguments: null);
+        CallToolResult result = ToolErrorFilter.Refusal(new InvalidOperationException("secret C:\\Users\\someone\\x"), arguments: null, NullLogger.Instance, "totals", detail: false);
 
         Assert.Equal((true, "E232: the server failed while running the tool, for a reason it does not send to clients; call the tool again, and if it fails the same way, ask the server's operator to run the matching coh-engine command, which prints the cause"), (result.IsError, Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text));
     }
@@ -172,13 +228,43 @@ public sealed class ToolErrorTextTests
     [Fact]
     public void A_call_with_no_arguments_names_the_argument_without_a_value()
     {
-        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\x' does not exist") { Argument = "buildDir" }, arguments: null);
+        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\x' does not exist") { Argument = "buildDir" }, arguments: null, NullLogger.Instance, "totals", detail: false);
 
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir"), Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
     }
 
     [Fact]
-    public void Only_a_protocol_error_and_a_cancellation_the_client_asked_for_keep_the_sdks_handling()
+    public void A_failure_while_composing_or_logging_is_answered_with_the_fixed_e232_text()
+    {
+        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: x") { Argument = "buildDir" }, arguments: null, new LogLines(fail: true), "totals", detail: false);
+
+        Assert.Equal((true, ToolErrorText.LastResort), (result.IsError, Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text));
+    }
+
+    [Fact]
+    public void By_default_a_failure_logs_one_line_with_the_tool_the_code_and_the_exception_type_only()
+    {
+        LogLines log = new(fail: false);
+
+        _ = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\Users\\someone\\b' does not exist") { Argument = "buildDir" }, arguments: null, log, "totals", detail: false);
+
+        Assert.Equal(["tool totals failed with E164 (EngineException)"], log.Lines);
+    }
+
+    [Fact]
+    public void With_detail_switched_on_the_full_exception_is_logged_too_on_one_line()
+    {
+        LogLines log = new(fail: false);
+
+        _ = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\Users\\someone\\a\nb' does not exist"), arguments: null, log, "totals", detail: true);
+
+        Assert.Equal(
+            ["tool totals failed with E164 (EngineException)", "tool totals failure in detail: CohEngine.Core.Diagnostics.EngineException: E164: buildDir 'C:\\\\Users\\\\someone\\\\a\\nb' does not exist"],
+            log.Lines);
+    }
+
+    [Fact]
+    public void Only_a_protocol_error_input_required_and_a_cancellation_the_client_asked_for_keep_the_sdks_handling()
     {
         using CancellationTokenSource cancelled = new();
         cancelled.Cancel();
@@ -186,19 +272,20 @@ public sealed class ToolErrorTextTests
         bool[] mapped =
         [
             ToolErrorFilter.IsToolFailure(new McpProtocolException("bad"), CancellationToken.None),
+            ToolErrorFilter.IsToolFailure(new InputRequiredException(new InputRequiredResult()), CancellationToken.None),
             ToolErrorFilter.IsToolFailure(new OperationCanceledException(), cancelled.Token),
             ToolErrorFilter.IsToolFailure(new OperationCanceledException(), CancellationToken.None),
             ToolErrorFilter.IsToolFailure(new InvalidOperationException(), cancelled.Token),
         ];
 
-        Assert.Equal([false, false, true, true], mapped);
+        Assert.Equal([false, false, false, true, true], mapped);
     }
 
     [Theory]
     [InlineData("E110")]
     [InlineData("E15")]
     [InlineData("E89")]
-    public void A_coded_failure_of_any_type_keeps_its_code_and_none_of_its_message(string code)
+    public void A_coded_failure_of_any_type_keeps_its_code_when_the_table_has_it_and_none_of_its_message(string code)
     {
         Exception exception = code switch
         {
@@ -207,20 +294,10 @@ public sealed class ToolErrorTextTests
             _ => new NotSupportedException("E89: X needs powerset 3, which assembly_entities.json does not hold; C:\\Users\\someone"),
         };
 
-        string error = ToolErrors.Describe(exception, name => new ToolArgument(name, Value: null));
+        string error = ToolErrorText.Describe(exception, _ => null);
 
-        Assert.Equal(McpHarness.Error(code), error);
-    }
-
-    [Fact]
-    public void A_schema_type_the_check_does_not_know_is_refused()
-    {
-        using JsonDocument schema = JsonDocument.Parse("""{"type":"object","properties":{"flag":{"type":"boolean"}}}""");
-        using JsonDocument sent = JsonDocument.Parse("true");
-
-        EngineException refusal = Assert.Throws<EngineException>(() => ToolArgumentCheck.Require(schema.RootElement, new Dictionary<string, JsonElement>(StringComparer.Ordinal) { ["flag"] = sent.RootElement }));
-
-        Assert.Equal(("flag", "a JSON boolean"), (refusal.Argument, refusal.Expected));
+        // E110 and E15 no tool raises, so they have no row and fall back to E232.
+        Assert.Equal(McpHarness.Error(ErrorCodeTable.Rows.ContainsKey(code) ? code : ErrorCodes.E232), error);
     }
 
     [Fact]
@@ -232,6 +309,11 @@ public sealed class ToolErrorTextTests
         string[] phrases = [.. tools.SelectMany(tool => Types(tool.JsonSchema)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
         Assert.All(phrases, phrase => Assert.Contains(phrase, ErrorCodeTable.ExpectedValues));
+    }
+
+    private static string Escaped(params int[] units)
+    {
+        return string.Concat(units.Select(unit => "\\u" + unit.ToString("X4", System.Globalization.CultureInfo.InvariantCulture)));
     }
 
     private static IEnumerable<string> Types(JsonElement schema)
@@ -247,5 +329,32 @@ public sealed class ToolErrorTextTests
             string[] names = type.ValueKind == JsonValueKind.Array ? [.. type.EnumerateArray().Select(name => name.GetString()!)] : [type.GetString()!];
             return Types(property.Value).Append("a JSON " + string.Join(" or ", names));
         });
+    }
+
+    /// <summary>Keeps every formatted log line, or throws on every one.</summary>
+    private sealed class LogLines(bool fail) : ILogger
+    {
+        public List<string> Lines { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull
+        {
+            return null;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            if (fail)
+            {
+                throw new InvalidOperationException("the log is closed");
+            }
+
+            Lines.Add(formatter(state, exception));
+        }
     }
 }

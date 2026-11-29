@@ -7,11 +7,12 @@ namespace CohEngine.Core.Tests.Diagnostics;
 public sealed class ErrorCodeTableTests
 {
     [Fact]
-    public void Every_error_code_has_one_row_with_a_summary_and_a_fix_and_no_row_is_for_another_code()
+    public void Every_row_is_for_an_error_code_and_the_codes_no_tool_raises_have_none()
     {
-        string[] codes = [.. typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetRawConstantValue()!).Order(StringComparer.Ordinal)];
+        string[] codes = [.. typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetRawConstantValue()!)];
 
-        Assert.Equal(codes, ErrorCodeTable.Rows.Keys.Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        Assert.Subset(codes.ToHashSet(StringComparer.Ordinal), ErrorCodeTable.Rows.Keys.ToHashSet(StringComparer.Ordinal));
+        Assert.All([ErrorCodes.E10, ErrorCodes.E17, ErrorCodes.E57, ErrorCodes.E160, ErrorCodes.E190, ErrorCodes.E200, ErrorCodes.E210, ErrorCodes.E230, ErrorCodes.StreamTruncated], code => Assert.False(ErrorCodeTable.Rows.ContainsKey(code), code));
     }
 
     [Fact]
@@ -21,7 +22,7 @@ public sealed class ErrorCodeTableTests
         {
             Assert.False(string.IsNullOrWhiteSpace(row.Value.Summary), row.Key);
             Assert.False(string.IsNullOrWhiteSpace(row.Value.Fix), row.Key);
-            Assert.DoesNotContain(row.Value.Summary + row.Value.Fix, character => character is ';' or '\n' or '\r');
+            Assert.DoesNotContain(row.Value.Summary + row.Value.Fix + string.Concat(row.Value.Fixes?.Values ?? []), character => character is ';' or '\n' or '\r');
         });
     }
 

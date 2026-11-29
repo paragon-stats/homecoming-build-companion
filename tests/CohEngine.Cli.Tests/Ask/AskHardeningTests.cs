@@ -221,8 +221,8 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_11"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("; argument stance ", handler.Sent[1], StringComparison.Ordinal);
-        Assert.Contains("; expected one of melee, ranged, hybrid, all; send every argument", handler.Sent[1], StringComparison.Ordinal);
+        string sent = handler.Sent[1].Replace("\\" + "u0022", "\"", StringComparison.Ordinal).Replace("\\\"", "\"", StringComparison.Ordinal);
+        Assert.Contains("; argument \"stance\" is \"side\"; expected one of melee, ranged, hybrid, all; send every argument", sent, StringComparison.Ordinal);
     }
 
     [Fact]

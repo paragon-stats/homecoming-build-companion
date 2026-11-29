@@ -161,7 +161,7 @@ public static class ChainReport
         if (unknown is not null)
         {
             string names = string.Join(", ", known.Select(form => PyText.Repr(form.Length == 0 ? "base" : form)));
-            throw new EngineException($"{ErrorCodes.E65}: form {PyText.Repr(unknown)} is not a form of this build; choose one of {names} ('' is base)");
+            throw new EngineException($"{ErrorCodes.E65}: form {PyText.Repr(unknown)} is not a form of this build; choose one of {names} ('' is base)") { Argument = "options.form", Expected = ErrorCodeTable.BuildForm };
         }
 
         List<StanceReport> results = [];

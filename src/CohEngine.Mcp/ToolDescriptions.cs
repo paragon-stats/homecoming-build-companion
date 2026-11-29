@@ -4,7 +4,7 @@ namespace CohEngine.Mcp;
 /// The one description of each engine tool, used by the MCP server, by <c>ask</c> and, sentence by sentence, by the
 /// reference page <c>docs/engine/mcp-server.md</c>. Each says what the tool does, when to use it and when not to.
 /// </summary>
-public static class ToolDescriptions
+internal static class ToolDescriptions
 {
     /// <summary>The <c>rules</c> tool.</summary>
     public const string Rules =

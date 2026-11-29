@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Text.Json.Nodes;
 
+using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
 
 using ModelContextProtocol.Client;
@@ -83,6 +84,9 @@ internal sealed class McpHarness : IAsyncDisposable
         // The server answers every failure itself, so the SDK's own prefix and generic line never appear.
         string text = TextOf(result);
         Assert.DoesNotContain("An error occurred invoking", text, StringComparison.Ordinal);
+
+        // A code a tool raises with no row in ErrorCodeTable would arrive as E232; the calls that mean an E232 build it directly.
+        Assert.False(text.StartsWith(ErrorCodes.E232 + ":", StringComparison.Ordinal), text);
         return text;
     }
 

@@ -19,14 +19,14 @@ public sealed class HandshakeTests
     }
 
     [Fact]
-    public async Task The_mcp_command_takes_no_arguments()
+    public async Task The_mcp_command_takes_only_the_log_detail_switch()
     {
         using StringWriter error = new();
 
         int code = await McpCommand.RunAsync(["--port", "1"], input: null, output: null, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
         Assert.Equal(2, code);
-        Assert.Equal("usage: coh-engine mcp" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; run coh-engine mcp with no arguments, from an MCP client" + "\n", error.ToString());
+        Assert.Equal("usage: coh-engine mcp [--log-detail]" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; remove it, or use one of --log-detail" + "\n", error.ToString());
     }
 
     [Theory]
@@ -39,7 +39,7 @@ public sealed class HandshakeTests
 
         int code = await McpCommand.RunAsync([flag], input: null, output, error, TestContext.Current.CancellationToken).ConfigureAwait(true);
 
-        Assert.Equal((0, "usage: coh-engine mcp\n", string.Empty), (code, System.Text.Encoding.UTF8.GetString(output.ToArray()), error.ToString()));
+        Assert.Equal((0, "usage: coh-engine mcp [--log-detail]\n", string.Empty), (code, System.Text.Encoding.UTF8.GetString(output.ToArray()), error.ToString()));
     }
 
     [Fact]
