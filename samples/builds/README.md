@@ -65,7 +65,7 @@ Defender, Peacebringer and Warshade have no sample: the archive holds only `.mxd
 - `MbdTests` (`tests/CohEngine.Core.Tests/BuildFile/`) parses every `.mbd` under this folder and resolves the Arachnos Soldier build to powers and slots.
 - `RoundTripTests` round-trips every build through the `.mbd` writer and checks the format invariants.
 - `SampleBuildCapsTests` (`tests/CohEngine.Core.Tests/Totals/`) holds each curated build's capped totals to its archetype caps, and `MbdValidateTests` (`tests/CohEngine.Cli.Tests/`) runs both validator registries on every build that has a CLI capture.
-- `coh-engine validate "<file>.mbd"` (from a source checkout, `dotnet run --project src/CohEngine.Cli -- validate "<file>.mbd"`) validates one file against the committed dump tables.
+- `coh-engine validate "<file>.mbd" --mids-dir tests/fixtures/mids` (from a source checkout, `dotnet run --project src/CohEngine.Cli -- validate "<file>.mbd" --mids-dir tests/fixtures/mids`), run from the repository root, validates one file against the committed dump tables. Without `--mids-dir` the command looks for the shared dumps two levels above the file and stops with E72 when they are not there.
 
 Each build's reference files, CLI captures and Mids dump are named by its path here without `.mbd`, each `/` written `__`:
 `characters/account1/laser-nuke/main.mbd` has its Mids dump under `tests/fixtures/mids/builds/characters__account1__laser-nuke__main/`.
