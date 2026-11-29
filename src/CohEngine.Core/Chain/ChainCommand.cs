@@ -33,26 +33,11 @@ public static class ChainCommand
         {
             return Execute(options, output, workingDirectory);
         }
-        catch (EngineException failure)
+        catch (Exception failure) when (InputErrors.Handles(failure))
         {
-            return Fail(error, failure.Message);
+            error.Write($"error: {InputErrors.Message(failure)}\n");
+            return 1;
         }
-        catch (MissingKeyException failure)
-        {
-            return Fail(error, $"{ErrorCodes.E72}: an input is missing the key {failure.Message}; re-dump the build or check the data matches its schema");
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            string where = failure is FileNotFoundException { FileName: { } file } ? file : "an input file";
-            string reason = failure is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : failure.Message;
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable");
-        }
-    }
-
-    private static int Fail(TextWriter error, string message)
-    {
-        error.Write($"error: {message}\n");
-        return 1;
     }
 
     private static int Execute(Options options, TextWriter output, string? workingDirectory)

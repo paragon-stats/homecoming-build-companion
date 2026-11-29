@@ -16,7 +16,7 @@ public sealed class ErrorTextTests
         {
             string error = await harness.CallErrorAsync("score", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", empty), ("attribModPath", Path.Join(McpHarness.Store.Root, "attribmod", "AttribMod.json")), ("mathsPath", Path.Join(McpHarness.Store.Root, "Maths.mhd"))).ConfigureAwait(true);
 
-            Assert.Equal($"E72: cannot read 'archetypes.json' (from buildDir '{McpHarness.BuildDir(Slotted)}', midsDir '{empty}'); check that the path exists, is readable and holds a Mids dump", error);
+            Assert.Equal($"E72: cannot read 'archetypes.json' (from buildDir '{McpHarness.BuildDir(Slotted)}', midsDir '{empty}'): No such file or directory; check that the path exists and is readable", error);
 
             // Nothing but the file name and the client's own arguments: no drive letter or path of the server's own.
             string stripped = error.Replace(McpHarness.BuildDir(Slotted), string.Empty, StringComparison.Ordinal).Replace(empty, string.Empty, StringComparison.Ordinal);
@@ -39,7 +39,7 @@ public sealed class ErrorTextTests
         {
             string error = await harness.CallErrorAsync("check_hard_limits", ("buildDir", bad)).ConfigureAwait(true);
 
-            Assert.Equal($"E72: an input from buildDir '{bad}' is missing a key or holds the wrong shape; re-dump the build or check the data matches its schema", error);
+            Assert.Equal($"E72: an input is missing a key or holds the wrong shape (from buildDir '{bad}'); re-dump the build or check the data matches its schema", error);
         }
         finally
         {

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using CohEngine.Core.Chain;
 using CohEngine.Core.Data;
 using CohEngine.Core.Diagnostics;
@@ -168,36 +166,17 @@ public static class CliRunner
         return string.Equals(Path.GetExtension(parsed.BuildPath), ".mbd", StringComparison.Ordinal);
     }
 
-    /// <summary>
-    /// Runs a subcommand; an input error prints one <c>error:</c> line on stderr and exits 1, with no stack trace. An
-    /// exception already carrying its <c>E&lt;NN&gt;</c> message is printed as is; a missing or unreadable file, or a
-    /// dump whose shape is wrong, is E72.
-    /// </summary>
+    /// <summary>Runs a subcommand; an input error prints one <c>error:</c> line on stderr, worded by <see cref="InputErrors"/>, and exits 1, with no stack trace.</summary>
     private static int Guarded(Func<int> run, TextWriter error)
     {
-        string message;
         try
         {
             return run();
         }
-        catch (Exception exception) when (exception is EngineException or ArgumentException or InvalidDataException)
+        catch (Exception exception) when (InputErrors.Handles(exception))
         {
-            message = exception is ArgumentException { ParamName: { } name }
-                ? exception.Message.Replace($" (Parameter '{name}')", string.Empty, StringComparison.Ordinal)
-                : exception.Message;
+            error.WriteLine("error: " + InputErrors.Message(exception));
+            return 1;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            string where = exception is FileNotFoundException { FileName: { } file } ? file : "an input file";
-            string reason = exception is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : exception.Message;
-            message = $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable";
-        }
-        catch (Exception exception) when (exception is KeyNotFoundException or JsonException)
-        {
-            message = $"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({exception.Message}); re-dump the build or check the data matches its schema";
-        }
-
-        error.WriteLine("error: " + message);
-        return 1;
     }
 }

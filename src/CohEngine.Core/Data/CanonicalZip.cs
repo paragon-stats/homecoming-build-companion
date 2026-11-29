@@ -56,7 +56,15 @@ public static class CanonicalZip
             Clear(destination, SupplementDirectories(supplements, destination), top: true);
         }
 
-        Expand(zip, destination);
+        try
+        {
+            Expand(zip, destination);
+        }
+        catch (InvalidDataException failure)
+        {
+            throw new EngineException($"{ErrorCodes.E72}: cannot read {zipPath}: {failure.Message}; check that it is a City of Data raw-data zip", failure);
+        }
+
         WriteManifest(zip, destination, sha256, manifestPath, supplements);
         return (sha256, true);
     }

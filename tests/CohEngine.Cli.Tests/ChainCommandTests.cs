@@ -132,7 +132,7 @@ public sealed class ChainCommandTests
         string build = tree.CopyFiles(Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses"), "b");
         File.WriteAllText(Path.Join(build, "totals.json"), File.ReadAllText(Path.Join(build, "totals.json")).Replace("\"Class\"", "\"Klass\"", StringComparison.Ordinal));
 
-        Assert.Equal("1 error: E72: an input is missing the key 'Class'; re-dump the build or check the data matches its schema\n", string.Create(CultureInfo.InvariantCulture, $"{Run(build, "--mids-dir", Store.MidsDirectory).Code} {Run(build, "--mids-dir", Store.MidsDirectory).Error}"));
+        Assert.Equal("1 error: E72: an input is missing a key or holds the wrong shape (no key 'Class'); re-dump the build or check the data matches its schema\n", string.Create(CultureInfo.InvariantCulture, $"{Run(build, "--mids-dir", Store.MidsDirectory).Code} {Run(build, "--mids-dir", Store.MidsDirectory).Error}"));
     }
 
     [Fact]

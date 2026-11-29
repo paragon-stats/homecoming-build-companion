@@ -270,25 +270,16 @@ public sealed class EngineTools
         return named;
     }
 
-    /// <summary>Maps the engine's failures to tool errors; a message never carries a path the client did not supply.</summary>
+    /// <summary>Maps the engine's failures to tool errors, worded by <see cref="InputErrors"/> so a message never carries a path the client did not supply.</summary>
     private static T Guard<T>(Func<T> run, string given)
     {
         try
         {
             return run();
         }
-        catch (Exception exception) when (exception is EngineException or ArgumentException)
+        catch (Exception exception) when (InputErrors.Handles(exception))
         {
-            throw new McpException(exception.Message, exception);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            string file = exception is FileNotFoundException { FileName: { } path } ? $"'{Path.GetFileName(path)}'" : "an input file";
-            throw new McpException($"{ErrorCodes.E72}: cannot read {file} (from {given}); check that the path exists, is readable and holds a Mids dump", exception);
-        }
-        catch (Exception exception) when (exception is InvalidDataException or KeyNotFoundException or JsonException)
-        {
-            throw new McpException($"{ErrorCodes.E72}: an input from {given} is missing a key or holds the wrong shape; re-dump the build or check the data matches its schema", exception);
+            throw new McpException(InputErrors.Message(exception, given), exception);
         }
     }
 

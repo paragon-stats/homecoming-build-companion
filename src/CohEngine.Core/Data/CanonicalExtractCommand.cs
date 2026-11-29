@@ -37,19 +37,9 @@ public static class CanonicalExtractCommand
                 : $"{destination} already holds {zip} (SHA256 {sha256}, per manifest.json); pass --force to re-extract\n");
             return 0;
         }
-        catch (EngineException failure)
+        catch (Exception failure) when (InputErrors.Handles(failure))
         {
-            return Fail(error, failure.Message);
-        }
-        catch (InvalidDataException failure)
-        {
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {zip}: {failure.Message}; check that it is a City of Data raw-data zip");
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            string where = failure is FileNotFoundException { FileName: { } file } ? file : "an input file";
-            string reason = failure is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : failure.Message;
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable");
+            return Fail(error, InputErrors.Message(failure));
         }
     }
 
