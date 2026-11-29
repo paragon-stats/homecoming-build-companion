@@ -21,15 +21,15 @@ public static class EngineToolCatalog
     /// <summary>Gets the tools that work on a Mids dump directory.</summary>
     public static IReadOnlyList<EngineToolSpec> DumpTools { get; } =
     [
-        new("rules", "List the engine's rule registries: legality rules, hard-limit rules, enhancement aspect handlers and scoring metrics.", NoArguments, (_, _) => JsonSerializer.Serialize(EngineTools.Rules(), McpJsonContext.Default.RulesResult)),
-        new("check_legality", "Check the build's enhancement legality (placement, unique, mutex, lone set piece, duplicate set piece).", NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckLegality(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("check_hard_limits", "Check the build against the game's hard limits (slots, picks, pools, levels).", NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckHardLimits(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("check_slotting", "Check the build's slotting efficiency (over-slotting past Enhancement Diversification, Luck of the Gambler, resistance and survivability uniques, late quality-of-life picks, rarer sets).", NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckSlotting(build), McpJsonContext.Default.DiagnosticsResult)),
-        new("score", "Compute the registered scoring metrics (positional defense minimum, minimum resistance, perma-Hasten, perma-Domination) for the build.", NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Score(build), McpJsonContext.Default.ScoreResult)),
-        new("totals", "Compute the build's base totals (defense, resistance, recovery, recharge and the rest), uncapped and capped, with defense and resistance as percentages.", NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Totals(build), McpJsonContext.Default.TotalsResult)),
-        new("set_bonus_lookup", "Look up an enhancement set's bonuses by set name (UID), with every magnitude resolved.", SetNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.SetBonusLookup(Required(arguments, "setName"), build), McpJsonContext.Default.SetBonusResult)),
-        new("power_lookup", "Look up a power by full name in the build's powers data. Levels are game levels (1-based).", FullNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.PowerLookup(Required(arguments, "fullName"), build), McpJsonContext.Default.PowerResult)),
-        new("chain", "Plan the build's attack chains with the chain planner: one plan per stance. Every argument is optional.", ChainSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.Chain(build, options: ChainOptionsOf(arguments)), McpJsonContext.Default.ChainResult)),
+        new("rules", ToolDescriptions.Rules, NoArguments, (_, _) => JsonSerializer.Serialize(EngineTools.Rules(), McpJsonContext.Default.RulesResult)),
+        new("check_legality", ToolDescriptions.CheckLegality, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckLegality(build), McpJsonContext.Default.DiagnosticsResult)),
+        new("check_hard_limits", ToolDescriptions.CheckHardLimits, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckHardLimits(build), McpJsonContext.Default.DiagnosticsResult)),
+        new("check_slotting", ToolDescriptions.CheckSlotting, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.CheckSlotting(build), McpJsonContext.Default.DiagnosticsResult)),
+        new("score", ToolDescriptions.Score, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Score(build), McpJsonContext.Default.ScoreResult)),
+        new("totals", ToolDescriptions.Totals, NoArguments, (build, _) => JsonSerializer.Serialize(EngineTools.Totals(build), McpJsonContext.Default.TotalsResult)),
+        new("set_bonus_lookup", ToolDescriptions.SetBonusLookup, SetNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.SetBonusLookup(Required(arguments, "setName"), build), McpJsonContext.Default.SetBonusResult)),
+        new("power_lookup", ToolDescriptions.PowerLookup, FullNameSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.PowerLookup(Required(arguments, "fullName"), build), McpJsonContext.Default.PowerResult)),
+        new("chain", ToolDescriptions.Chain, ChainSchema, (build, arguments) => JsonSerializer.Serialize(EngineTools.Chain(build, options: ChainOptionsOf(arguments)), McpJsonContext.Default.ChainResult)),
     ];
 
     /// <summary>Runs a tool; an engine failure comes back as text for the model instead of an exception.</summary>

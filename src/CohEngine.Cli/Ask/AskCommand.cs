@@ -91,7 +91,7 @@ public static class AskCommand
         {
             // A .mbd holds no dump, so only the rules and the validation of the file itself are on offer.
             string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: .mbd validation is not available in this build; ask about a Mids dump directory instead"), buildPath, mbdSource.DefaultMidsDirectory)));
-            return [Wrap(rules, buildPath), new EngineAiFunction("validate", "Validate the build file against the legality, hard-limit and format rules.", """{"type":"object","properties":{}}""", _ => validation)];
+            return [Wrap(rules, buildPath), new EngineAiFunction("validate", ToolDescriptions.ValidateFile, """{"type":"object","properties":{}}""", _ => validation)];
         }
 
         // The loader validate uses: a directory that is not a dump fails here, before any model call.

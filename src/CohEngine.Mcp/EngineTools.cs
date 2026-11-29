@@ -31,7 +31,7 @@ public sealed class EngineTools
     /// <summary>Lists every registry.</summary>
     /// <returns>The legality rules, hard-limit rules, enhancement aspect handlers and scoring metrics.</returns>
     [McpServerTool(Name = "rules", ReadOnly = true)]
-    [Description("List the engine's rule registries: legality rules, hard-limit rules, enhancement aspect handlers and scoring metrics.")]
+    [Description(ToolDescriptions.Rules)]
     public static RulesResult Rules()
     {
         return new RulesResult(DataVersion.Unknown, View(RuleRegistry.Legality), View(RuleRegistry.HardLimits), View(RuleRegistry.EnhancementAspects), View(RuleRegistry.Metrics));
@@ -42,7 +42,7 @@ public sealed class EngineTools
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_legality", ReadOnly = true)]
-    [Description("Check a build's enhancement legality (placement, unique, mutex, lone set piece, duplicate set piece). Returns the diagnostics as validate --format json prints them.")]
+    [Description(ToolDescriptions.CheckLegality)]
     public static DiagnosticsResult CheckLegality(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
@@ -55,7 +55,7 @@ public sealed class EngineTools
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_hard_limits", ReadOnly = true)]
-    [Description("Check a build against the game's hard limits (slots, picks, pools, levels). Returns the diagnostics as validate --format json prints them.")]
+    [Description(ToolDescriptions.CheckHardLimits)]
     public static DiagnosticsResult CheckHardLimits(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
@@ -68,7 +68,7 @@ public sealed class EngineTools
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_slotting", ReadOnly = true)]
-    [Description("Check a build's slotting efficiency: enhancements that Enhancement Diversification makes nearly worthless, and slotting preferences (Luck of the Gambler pieces, resistance uniques, survivability uniques, late quality-of-life picks, rarer sets). Returns the diagnostics as validate --slotting --format json prints them, less the legality and hard-limit findings.")]
+    [Description(ToolDescriptions.CheckSlotting)]
     public static DiagnosticsResult CheckSlotting(
         [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
@@ -83,7 +83,7 @@ public sealed class EngineTools
     /// <param name="mathsPath">The Maths.mhd file; defaults to Maths.mhd beside the shared directory.</param>
     /// <returns>The metrics.</returns>
     [McpServerTool(Name = "score", ReadOnly = true)]
-    [Description("Compute the registered scoring metrics (positional defense minimum, minimum resistance, perma-Hasten, perma-Domination) for a build dump.")]
+    [Description(ToolDescriptions.Score)]
     public static ScoreResult Score(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent.")] string? midsDir = null,
@@ -109,7 +109,7 @@ public sealed class EngineTools
     /// <param name="mathsPath">The Maths.mhd file; defaults to Maths.mhd beside the shared directory.</param>
     /// <returns>The uncapped and capped totals.</returns>
     [McpServerTool(Name = "totals", ReadOnly = true)]
-    [Description("Compute a build dump's base totals (defense, resistance, recovery, recharge and the rest), uncapped and capped, with defense and resistance already as percentages.")]
+    [Description(ToolDescriptions.Totals)]
     public static TotalsResult Totals(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent.")] string? midsDir = null,
@@ -133,7 +133,7 @@ public sealed class EngineTools
     /// <param name="attribModPath">The AttribMod.json file; defaults to attribmod/AttribMod.json beside the shared directory.</param>
     /// <returns>The set's bonuses with every magnitude resolved.</returns>
     [McpServerTool(Name = "set_bonus_lookup", ReadOnly = true)]
-    [Description("Look up an enhancement set's bonuses by set name (UID). Magnitudes come back resolved through the modifier tables, with a percentage where the game shows one; no scale arithmetic is needed.")]
+    [Description(ToolDescriptions.SetBonusLookup)]
     public static SetBonusResult SetBonusLookup(
         [Description("The set's UID, for example the name as the Mids database spells it.")] string setName,
         [Description("Path to any build dump directory; its class picks the modifier column.")] string buildDir,
@@ -157,7 +157,7 @@ public sealed class EngineTools
     /// <param name="buildDir">The build's Mids dump directory.</param>
     /// <returns>The power's record.</returns>
     [McpServerTool(Name = "power_lookup", ReadOnly = true)]
-    [Description("Look up a power by full name in a build dump's powers data. available_level is the game level the power is first available at (the dump already holds it 1-based); pick_level is the game level the build took it at (the dump holds it 0-based, so 1 is added).")]
+    [Description(ToolDescriptions.PowerLookup)]
     public static PowerResult PowerLookup(
         [Description("The power's full name, for example Scrapper_Melee.Dark_Melee.Shadow_Punch.")] string fullName,
         [Description("Path to the build's Mids dump directory.")] string buildDir)
@@ -208,7 +208,7 @@ public sealed class EngineTools
     /// <param name="options">The planning options; omitted, every stance at a single target, running.</param>
     /// <returns>One plan per stance.</returns>
     [McpServerTool(Name = "chain", ReadOnly = true)]
-    [Description("Plan the build's attack chains (rotation, cycle time, damage per second, alternatives) with the engine's chain planner. Returns one plan per stance, as chain --format json prints them.")]
+    [Description(ToolDescriptions.Chain)]
     public static ChainResult Chain(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent.")] string? midsDir = null,
