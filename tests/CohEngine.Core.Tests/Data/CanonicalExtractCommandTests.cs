@@ -251,6 +251,27 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: {problem}\n", error);
     }
 
+    [Fact]
+    public void Options_take_their_value_after_an_equals_sign_and_the_last_one_wins()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        (int code, string output, string error) = Run("--zip=" + Path.Join(scratch, "no-such.zip"), $"--zip={zip}", $"--out-dir={OutDir}", "--force");
+
+        Assert.Equal((0, string.Empty, true), (code, error, output.StartsWith("extracted ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_manifest_is_written_whole_with_no_temporary_file_left_beside_it()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        Run("--zip", zip, "--out-dir", OutDir);
+
+        Assert.Equal(["manifest.json"], Directory.GetFiles(OutDir).Select(Path.GetFileName), StringComparer.Ordinal);
+        Assert.EndsWith("}\n", File.ReadAllText(Path.Join(OutDir, "manifest.json")), StringComparison.Ordinal);
+    }
+
     private static (int Code, string Output, string Error) CanonicalRun(string[] args, string? downloads, string? repoRoot)
     {
         using StringWriter output = new();

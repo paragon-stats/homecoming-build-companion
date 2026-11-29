@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Files;
 
 namespace CohEngine.Core.Data;
 
@@ -177,7 +179,7 @@ public static class CanonicalZip
                 }),
         ];
 
-        using FileStream stream = File.Create(manifestPath);
+        using MemoryStream stream = new();
         using (Utf8JsonWriter json = new(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
             json.WriteStartObject();
@@ -221,6 +223,6 @@ public static class CanonicalZip
             json.WriteEndObject();
         }
 
-        stream.WriteByte((byte)'\n');
+        TextFile.Write(manifestPath, Encoding.UTF8.GetString(stream.ToArray()) + "\n");
     }
 }
