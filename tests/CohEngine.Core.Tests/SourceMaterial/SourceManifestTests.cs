@@ -11,12 +11,6 @@ public sealed class SourceManifestTests
 {
     private static readonly string Captures = Path.Join(Fixtures.Store.Root, "source-material");
 
-    /// <summary>Runs the command; with no variables given, <c>COH_BANNED_NAMES</c> holds an invented name that no fixture carries.</summary>
-    private static (int Code, string Output, string Error) Run(Dictionary<string, string>? variables, params string[] args)
-    {
-        return RunAs(gitUserName: null, variables ?? new(StringComparer.Ordinal) { ["COH_BANNED_NAMES"] = "Nobody Example" }, args);
-    }
-
     [Theory]
     [InlineData(null, null, "COH_BANNED_NAMES is unset and git has no user name")]
     [InlineData(" , ,", null, "COH_BANNED_NAMES holds only commas or spaces and git has no user name")]
@@ -41,14 +35,6 @@ public sealed class SourceManifestTests
         Assert.Equal(1, code);
         Assert.StartsWith($"error: E215: {reason}, so there is no name to keep out of the manifest and nothing was written; set COH_BANNED_NAMES", error, StringComparison.Ordinal);
         Assert.False(File.Exists(written));
-    }
-
-    private static (int Code, string Output, string Error) RunAs(string? gitUserName, Dictionary<string, string>? variables, params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int code = SourceManifest.Run(args, output, error, name => variables?.GetValueOrDefault(name), () => gitUserName);
-        return (code, output.ToString(), error.ToString());
     }
 
     [Theory]
@@ -272,5 +258,19 @@ public sealed class SourceManifestTests
 
         Assert.Equal(2, code);
         Assert.StartsWith(SourceManifest.Usage, error, StringComparison.Ordinal);
+    }
+
+    /// <summary>Runs the command; with no variables given, <c>COH_BANNED_NAMES</c> holds an invented name that no fixture carries.</summary>
+    private static (int Code, string Output, string Error) Run(Dictionary<string, string>? variables, params string[] args)
+    {
+        return RunAs(gitUserName: null, variables ?? new(StringComparer.Ordinal) { ["COH_BANNED_NAMES"] = "Nobody Example" }, args);
+    }
+
+    private static (int Code, string Output, string Error) RunAs(string? gitUserName, Dictionary<string, string>? variables, params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int code = SourceManifest.Run(args, output, error, name => variables?.GetValueOrDefault(name), () => gitUserName);
+        return (code, output.ToString(), error.ToString());
     }
 }

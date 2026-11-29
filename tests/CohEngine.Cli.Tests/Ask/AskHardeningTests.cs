@@ -24,30 +24,6 @@ public sealed class AskHardeningTests : IDisposable
         Directory.Delete(scratch, recursive: true);
     }
 
-    private static string Fixture(string name)
-    {
-        return File.ReadAllText(Path.Join(Store.Root, "ai", "ask", name));
-    }
-
-    private static async Task<(int Exit, string Output, string Error)> RunAsync(HttpMessageHandler handler, CancellationToken token, params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(Store.MidsDirectory), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
-        return (exit, output.ToString(), error.ToString());
-    }
-
-    private static string[] Args(string provider, string keyVariable, string? baseUrl = null, string build = "")
-    {
-        string[] args = [Question, "--provider", provider, "--build", build.Length == 0 ? Dump : build, "--api-key-env", keyVariable, "--model", "test-model"];
-        return baseUrl is null ? args : [.. args, "--base-url", baseUrl];
-    }
-
-    private static void WithKey(string variable)
-    {
-        Environment.SetEnvironmentVariable(variable, TestKey);
-    }
-
     [Theory]
     [InlineData("--model=")]
     [InlineData("--api-key-env=")]
@@ -257,5 +233,29 @@ public sealed class AskHardeningTests : IDisposable
         Assert.Equal(0, exit);
         Assert.Contains("the tool was not run", handler.Sent[1], StringComparison.Ordinal);
         Assert.DoesNotContain("Class_Scrapper", handler.Sent[1], StringComparison.Ordinal);
+    }
+
+    private static string Fixture(string name)
+    {
+        return File.ReadAllText(Path.Join(Store.Root, "ai", "ask", name));
+    }
+
+    private static async Task<(int Exit, string Output, string Error)> RunAsync(HttpMessageHandler handler, CancellationToken token, params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(Store.MidsDirectory), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
+        return (exit, output.ToString(), error.ToString());
+    }
+
+    private static string[] Args(string provider, string keyVariable, string? baseUrl = null, string build = "")
+    {
+        string[] args = [Question, "--provider", provider, "--build", build.Length == 0 ? Dump : build, "--api-key-env", keyVariable, "--model", "test-model"];
+        return baseUrl is null ? args : [.. args, "--base-url", baseUrl];
+    }
+
+    private static void WithKey(string variable)
+    {
+        Environment.SetEnvironmentVariable(variable, TestKey);
     }
 }

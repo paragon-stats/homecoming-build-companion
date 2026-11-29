@@ -4,17 +4,6 @@ namespace CohEngine.Core.Tests.Diagnostics;
 
 public sealed class DiagnosticTests
 {
-    private static Diagnostic Full()
-    {
-        return new("H-ENH-003", "error", "enhancement class not accepted by power")
-        {
-            Line = 42,
-            Fix = "remove the piece or move it to a power that accepts this class",
-            Expected = new[] { 18 },
-            Actual = new[] { 8, 11, 7, 19 },
-        };
-    }
-
     [Fact]
     public void Text_line_matches_the_error_output_format()
     {
@@ -151,5 +140,16 @@ public sealed class DiagnosticTests
         Assert.Equal("E99: x", new EngineException("E99: x").Message);
         Assert.Same(cause, new EngineException("E99: x", cause).InnerException);
         Assert.NotNull(new EngineException().Message);
+    }
+
+    private static Diagnostic Full()
+    {
+        return new("H-ENH-003", "error", "enhancement class not accepted by power")
+        {
+            Line = 42,
+            Fix = "remove the piece or move it to a power that accepts this class",
+            Expected = new[] { 18 },
+            Actual = new[] { 8, 11, 7, 19 },
+        };
     }
 }

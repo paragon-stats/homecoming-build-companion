@@ -11,22 +11,6 @@ public sealed class ChainRunTests
     private static readonly string Build = Path.Join(Fixtures.Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
     private static readonly Stance[] AllStances = [Stance.Melee, Stance.Ranged, Stance.Hybrid];
 
-    private static ChainSetup Setup(ChainHooks? hooks = null)
-    {
-        return ChainReport.BuildChainSetup(new ChainRequest { BuildDir = Build, MidsDir = Fixtures.Store.MidsDirectory, RepoRoot = Fixtures.Store.RepositoryRoot }, hooks);
-    }
-
-    private static ChainSetup Synthetic(IReadOnlyList<ChainAttack> attacks, Stance stance = Stance.Melee)
-    {
-        ChainSetup real = Setup();
-        return real with { Context = ChainFactory.Context(attacks, stance) with { Assumptions = new Dictionary<string, double>(StringComparer.Ordinal) { ["chain.min_cycles"] = 4.0 } } };
-    }
-
-    private static IEnumerable<string> Rules(ChainSetup setup, Stance stance = Stance.Melee)
-    {
-        return ChainReport.RunChain(setup, [stance]).SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.RuleId + " " + diagnostic.Severity);
-    }
-
     [Fact]
     public void Each_requested_stance_gets_a_report()
     {
@@ -168,5 +152,21 @@ public sealed class ChainRunTests
         string text = ChainReport.StanceToText(setup, ChainReport.RunChain(setup, [Stance.Melee]).Single());
 
         Assert.Contains("modifiers:\n  none\nendurance:", text, StringComparison.Ordinal);
+    }
+
+    private static ChainSetup Setup(ChainHooks? hooks = null)
+    {
+        return ChainReport.BuildChainSetup(new ChainRequest { BuildDir = Build, MidsDir = Fixtures.Store.MidsDirectory, RepoRoot = Fixtures.Store.RepositoryRoot }, hooks);
+    }
+
+    private static ChainSetup Synthetic(IReadOnlyList<ChainAttack> attacks, Stance stance = Stance.Melee)
+    {
+        ChainSetup real = Setup();
+        return real with { Context = ChainFactory.Context(attacks, stance) with { Assumptions = new Dictionary<string, double>(StringComparer.Ordinal) { ["chain.min_cycles"] = 4.0 } } };
+    }
+
+    private static IEnumerable<string> Rules(ChainSetup setup, Stance stance = Stance.Melee)
+    {
+        return ChainReport.RunChain(setup, [stance]).SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.RuleId + " " + diagnostic.Severity);
     }
 }

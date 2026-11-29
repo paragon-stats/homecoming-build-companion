@@ -12,9 +12,9 @@ namespace CohEngine.Core.Tests.Parity;
 [Trait("Category", "Parity")]
 public sealed class MidsParityTests
 {
-    private static MathTables Tables => Fixtures.Store.Maths;
-
     public static TheoryData<string> GradeTables => ["MultTO", "MultDO", "MultSO", "MultHO"];
+
+    private static MathTables Tables => Fixtures.Store.Maths;
 
     [Fact]
     public void Mult_ed_matches_mids()

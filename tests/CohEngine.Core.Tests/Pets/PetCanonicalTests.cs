@@ -38,166 +38,6 @@ public sealed class PetCanonicalTests
 
     public static TheoryData<string> NoAttackNames => ["[]", "[\"Tst.Set.Aura\"]"];
 
-    private static string Create(string overrides)
-    {
-        JsonObject template = Template(["Create_Entity"]);
-        foreach (KeyValuePair<string, JsonNode?> pair in JsonNode.Parse(overrides)!.AsObject())
-        {
-            template[pair.Key] = pair.Value?.DeepClone();
-        }
-
-        return Effect(template).ToJsonString();
-    }
-
-    private static JsonObject Template(string[] attribs, string aspect = "Current", string target = "AnyAffected", string table = "Ranged_Ones", double scale = 1.0, double magnitude = 1.0, string duration = "UntilKilled")
-    {
-        JsonObject template = new()
-        {
-            ["attribs"] = new JsonArray([.. attribs.Select(attrib => (JsonNode?)attrib)]),
-            ["aspect"] = aspect,
-            ["target"] = target,
-            ["table"] = table,
-            ["scale"] = scale,
-            ["magnitude"] = magnitude,
-            ["duration"] = duration,
-            ["application_period"] = 0.0,
-            ["params"] = new JsonObject { ["entity_def"] = "Tst_Pet" },
-        };
-        return template;
-    }
-
-    // A template that summons no entity: params is null, as the dump writes it.
-    private static JsonObject NoEntity(JsonObject template)
-    {
-        template["params"] = null;
-        return template;
-    }
-
-    private static JsonObject Effect(JsonObject template, double chance = 1.0, double ppm = 0.0, string requires = "", string pvp = "EITHER", JsonArray? children = null)
-    {
-        return new JsonObject
-        {
-            ["chance"] = chance,
-            ["ppm"] = ppm,
-            ["requires_expression"] = requires,
-            ["is_pvp"] = pvp,
-            ["templates"] = new JsonArray(template),
-            ["child_effects"] = children ?? [],
-        };
-    }
-
-    private static JsonObject Damage(string duration = "UntilKilled", double period = 0.0, double scale = 1.0, double magnitude = 1.0, string target = "AnyAffected", string table = "Ranged_Damage")
-    {
-        JsonObject damage = NoEntity(Template(["Smashing_Dmg"], "Absolute", target, table, scale, magnitude, duration));
-        damage["application_period"] = period;
-        return damage;
-    }
-
-    private static JsonObject PowerJson(string name, IEnumerable<JsonObject> effects, string type = "Click", string area = "SingleTarget", double range = 7.0)
-    {
-        return new JsonObject
-        {
-            ["full_name"] = name,
-            ["type"] = type,
-            ["effect_area"] = area,
-            ["range"] = range,
-            ["radius"] = 0.0,
-            ["arc"] = 0.0,
-            ["max_targets_hit"] = 0,
-            ["allowed_boostset_cats"] = new JsonArray("Pet Damage"),
-            ["activation_time"] = 1.0,
-            ["recharge_time"] = 2.0,
-            ["activate_period"] = 0.0,
-            ["endurance_cost"] = 5.0,
-            ["effects"] = new JsonArray([.. effects.Cast<JsonNode?>()]),
-        };
-    }
-
-    private static void WritePower(TempTree tree, string name, JsonObject power)
-    {
-        tree.Write("powers/" + name.ToLowerInvariant().Replace('.', '/') + ".json", power.ToJsonString());
-    }
-
-    private static ChainAttack RealSummon(string name)
-    {
-        JsonElement power = CanonicalJson.LoadCanonicalPowers(Path.Join(Canonical, "powers"), [name])[name];
-        return new ChainAttack { FullName = name, Damage = 0.0, CastTime = power.ReqNum("activation_time"), RechargeTime = power.ReqNum("recharge_time"), EndCost = power.ReqNum("endurance_cost"), Profile = AttackProfiles.Classify(power) };
-    }
-
-    private static IReadOnlyList<PetSummon> Build(string name, int casterLevel = 50, IReadOnlyDictionary<string, double>? enhancement = null)
-    {
-        return PetDamage.BuildPetSummons([RealSummon(name)], Canonical, Fixtures.Store.AttribMods, Fixtures.Store.Archetypes, casterLevel, enhancement);
-    }
-
-    private static Dictionary<string, double> NoEnhancement(string name)
-    {
-        return new Dictionary<string, double>(StringComparer.Ordinal) { [name] = 0.0 };
-    }
-
-    private static ChainAttack SyntheticSummon(TempTree tree, IEnumerable<JsonObject> summonEffects, bool entity = true, bool pets = true)
-    {
-        WritePower(tree, Summon, PowerJson(Summon, summonEffects, area: "Location", range: 60.0));
-        if (entity)
-        {
-            tree.Write("entities/tst_pet.json", """{"name":"Tst_Pet","defaults":{"character_class_name":"minion_pets","power_full_names":["Tst.Set.Zap","Tst.Set.Aura"]},"levels":[]}""");
-        }
-
-        if (pets)
-        {
-            JsonObject[] zap =
-            [
-                Effect(Damage("1 seconds", 0.5)),
-                Effect(Damage(), requires: "Source.Mode?(x)"),
-                Effect(Damage(), ppm: 3.5),
-                Effect(Damage(), pvp: "PVP_ONLY"),
-                Effect(Damage("UntilKilled", 0.5)),
-                Effect(Damage(), children: [Effect(Damage(), pvp: "PVP_ONLY")]),
-                Effect(NoEntity(Template(["Smashing_Dmg"], "Absolute", "Self"))),
-            ];
-            WritePower(tree, "Tst.Set.Zap", PowerJson("Tst.Set.Zap", zap));
-            WritePower(tree, "Tst.Set.Aura", PowerJson("Tst.Set.Aura", [Effect(Damage())], "Toggle"));
-        }
-
-        AttackProfile profile = new(Summon, Delivery.Ranged, Shape.Location, Role.PetSummon, 60.0, 0.0, 0.0, 0, [], []);
-        return new ChainAttack { FullName = Summon, Damage = 0.0, CastTime = 1.0, RechargeTime = 100.0, EndCost = 5.0, Profile = profile };
-    }
-
-    private static IReadOnlyList<PetSummon> BuildSynthetic(TempTree tree, ChainAttack summon, AttribMods? mods = null, ArchetypeDb? classes = null, int casterLevel = 50, IReadOnlyDictionary<string, double>? enhancement = null)
-    {
-        return PetDamage.BuildPetSummons([summon], tree.Root, mods ?? Fixtures.Store.AttribMods, classes ?? Fixtures.Store.Archetypes, casterLevel, enhancement);
-    }
-
-    private static JsonObject CreateEntity(string table = "Ranged_Ones", string duration = "UntilKilled")
-    {
-        return Template(["Create_Entity"], table: table, duration: duration);
-    }
-
-    private static DamageContext Context(Scenario? scenario = null, params PetSummon[] pets)
-    {
-        return new DamageContext { Attacks = [], Budget = Unlimited, Stance = Stance.Melee, Scenario = scenario ?? new Scenario(1), Movement = Walk, ArchetypeClass = "Class_Test", Pets = pets };
-    }
-
-    private static ChainAttack PetAttack(string name, double damage, double cast, double recharge, Shape shape = Shape.SingleTarget)
-    {
-        AttackProfile profile = new(name, Delivery.Melee, shape, Role.Chain, 7.0, 0.0, 0.0, 0, [], []);
-        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = 0.0, Profile = profile };
-    }
-
-    private static PetSummon Pet(double duration, int count = 2, double cast = 2.03, double recharge = 100.0, double end = 26.0)
-    {
-        return new PetSummon { SummonName = "S", PetName = "P", PetAttacks = [PetAttack("P.Hit", 100.0, 1.0, 1.0)], PetCount = count, Duration = duration, SummonCastTime = cast, SummonRecharge = recharge, SummonEndCost = end, DamageBuffBaseline = 1.95 };
-    }
-
-    private static double SingleDps(PetSummon pet)
-    {
-        return AttackChains.Plan(pet.PetAttacks, Stance.Melee, Walk, new Scenario(), Unlimited).BestOverall!.Dps;
-    }
-
-    private static string Message(Action action)
-    {
-        return Assert.Throws<EngineException>(action).Message;
-    }
-
     [Fact]
     public void Spiderlings_resolve_from_canonical_data()
     {
@@ -592,5 +432,165 @@ public sealed class PetCanonicalTests
 
         Assert.Equal(5 * one, five, 5 * one * 1e-5);
         Assert.Equal(100.0 / 2.188, one, 100.0 / 2.188 * 1e-5);
+    }
+
+    private static string Create(string overrides)
+    {
+        JsonObject template = Template(["Create_Entity"]);
+        foreach (KeyValuePair<string, JsonNode?> pair in JsonNode.Parse(overrides)!.AsObject())
+        {
+            template[pair.Key] = pair.Value?.DeepClone();
+        }
+
+        return Effect(template).ToJsonString();
+    }
+
+    private static JsonObject Template(string[] attribs, string aspect = "Current", string target = "AnyAffected", string table = "Ranged_Ones", double scale = 1.0, double magnitude = 1.0, string duration = "UntilKilled")
+    {
+        JsonObject template = new()
+        {
+            ["attribs"] = new JsonArray([.. attribs.Select(attrib => (JsonNode?)attrib)]),
+            ["aspect"] = aspect,
+            ["target"] = target,
+            ["table"] = table,
+            ["scale"] = scale,
+            ["magnitude"] = magnitude,
+            ["duration"] = duration,
+            ["application_period"] = 0.0,
+            ["params"] = new JsonObject { ["entity_def"] = "Tst_Pet" },
+        };
+        return template;
+    }
+
+    // A template that summons no entity: params is null, as the dump writes it.
+    private static JsonObject NoEntity(JsonObject template)
+    {
+        template["params"] = null;
+        return template;
+    }
+
+    private static JsonObject Effect(JsonObject template, double chance = 1.0, double ppm = 0.0, string requires = "", string pvp = "EITHER", JsonArray? children = null)
+    {
+        return new JsonObject
+        {
+            ["chance"] = chance,
+            ["ppm"] = ppm,
+            ["requires_expression"] = requires,
+            ["is_pvp"] = pvp,
+            ["templates"] = new JsonArray(template),
+            ["child_effects"] = children ?? [],
+        };
+    }
+
+    private static JsonObject Damage(string duration = "UntilKilled", double period = 0.0, double scale = 1.0, double magnitude = 1.0, string target = "AnyAffected", string table = "Ranged_Damage")
+    {
+        JsonObject damage = NoEntity(Template(["Smashing_Dmg"], "Absolute", target, table, scale, magnitude, duration));
+        damage["application_period"] = period;
+        return damage;
+    }
+
+    private static JsonObject PowerJson(string name, IEnumerable<JsonObject> effects, string type = "Click", string area = "SingleTarget", double range = 7.0)
+    {
+        return new JsonObject
+        {
+            ["full_name"] = name,
+            ["type"] = type,
+            ["effect_area"] = area,
+            ["range"] = range,
+            ["radius"] = 0.0,
+            ["arc"] = 0.0,
+            ["max_targets_hit"] = 0,
+            ["allowed_boostset_cats"] = new JsonArray("Pet Damage"),
+            ["activation_time"] = 1.0,
+            ["recharge_time"] = 2.0,
+            ["activate_period"] = 0.0,
+            ["endurance_cost"] = 5.0,
+            ["effects"] = new JsonArray([.. effects.Cast<JsonNode?>()]),
+        };
+    }
+
+    private static void WritePower(TempTree tree, string name, JsonObject power)
+    {
+        tree.Write("powers/" + name.ToLowerInvariant().Replace('.', '/') + ".json", power.ToJsonString());
+    }
+
+    private static ChainAttack RealSummon(string name)
+    {
+        JsonElement power = CanonicalJson.LoadCanonicalPowers(Path.Join(Canonical, "powers"), [name])[name];
+        return new ChainAttack { FullName = name, Damage = 0.0, CastTime = power.ReqNum("activation_time"), RechargeTime = power.ReqNum("recharge_time"), EndCost = power.ReqNum("endurance_cost"), Profile = AttackProfiles.Classify(power) };
+    }
+
+    private static IReadOnlyList<PetSummon> Build(string name, int casterLevel = 50, IReadOnlyDictionary<string, double>? enhancement = null)
+    {
+        return PetDamage.BuildPetSummons([RealSummon(name)], Canonical, Fixtures.Store.AttribMods, Fixtures.Store.Archetypes, casterLevel, enhancement);
+    }
+
+    private static Dictionary<string, double> NoEnhancement(string name)
+    {
+        return new Dictionary<string, double>(StringComparer.Ordinal) { [name] = 0.0 };
+    }
+
+    private static ChainAttack SyntheticSummon(TempTree tree, IEnumerable<JsonObject> summonEffects, bool entity = true, bool pets = true)
+    {
+        WritePower(tree, Summon, PowerJson(Summon, summonEffects, area: "Location", range: 60.0));
+        if (entity)
+        {
+            tree.Write("entities/tst_pet.json", """{"name":"Tst_Pet","defaults":{"character_class_name":"minion_pets","power_full_names":["Tst.Set.Zap","Tst.Set.Aura"]},"levels":[]}""");
+        }
+
+        if (pets)
+        {
+            JsonObject[] zap =
+            [
+                Effect(Damage("1 seconds", 0.5)),
+                Effect(Damage(), requires: "Source.Mode?(x)"),
+                Effect(Damage(), ppm: 3.5),
+                Effect(Damage(), pvp: "PVP_ONLY"),
+                Effect(Damage("UntilKilled", 0.5)),
+                Effect(Damage(), children: [Effect(Damage(), pvp: "PVP_ONLY")]),
+                Effect(NoEntity(Template(["Smashing_Dmg"], "Absolute", "Self"))),
+            ];
+            WritePower(tree, "Tst.Set.Zap", PowerJson("Tst.Set.Zap", zap));
+            WritePower(tree, "Tst.Set.Aura", PowerJson("Tst.Set.Aura", [Effect(Damage())], "Toggle"));
+        }
+
+        AttackProfile profile = new(Summon, Delivery.Ranged, Shape.Location, Role.PetSummon, 60.0, 0.0, 0.0, 0, [], []);
+        return new ChainAttack { FullName = Summon, Damage = 0.0, CastTime = 1.0, RechargeTime = 100.0, EndCost = 5.0, Profile = profile };
+    }
+
+    private static IReadOnlyList<PetSummon> BuildSynthetic(TempTree tree, ChainAttack summon, AttribMods? mods = null, ArchetypeDb? classes = null, int casterLevel = 50, IReadOnlyDictionary<string, double>? enhancement = null)
+    {
+        return PetDamage.BuildPetSummons([summon], tree.Root, mods ?? Fixtures.Store.AttribMods, classes ?? Fixtures.Store.Archetypes, casterLevel, enhancement);
+    }
+
+    private static JsonObject CreateEntity(string table = "Ranged_Ones", string duration = "UntilKilled")
+    {
+        return Template(["Create_Entity"], table: table, duration: duration);
+    }
+
+    private static DamageContext Context(Scenario? scenario = null, params PetSummon[] pets)
+    {
+        return new DamageContext { Attacks = [], Budget = Unlimited, Stance = Stance.Melee, Scenario = scenario ?? new Scenario(1), Movement = Walk, ArchetypeClass = "Class_Test", Pets = pets };
+    }
+
+    private static ChainAttack PetAttack(string name, double damage, double cast, double recharge, Shape shape = Shape.SingleTarget)
+    {
+        AttackProfile profile = new(name, Delivery.Melee, shape, Role.Chain, 7.0, 0.0, 0.0, 0, [], []);
+        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = 0.0, Profile = profile };
+    }
+
+    private static PetSummon Pet(double duration, int count = 2, double cast = 2.03, double recharge = 100.0, double end = 26.0)
+    {
+        return new PetSummon { SummonName = "S", PetName = "P", PetAttacks = [PetAttack("P.Hit", 100.0, 1.0, 1.0)], PetCount = count, Duration = duration, SummonCastTime = cast, SummonRecharge = recharge, SummonEndCost = end, DamageBuffBaseline = 1.95 };
+    }
+
+    private static double SingleDps(PetSummon pet)
+    {
+        return AttackChains.Plan(pet.PetAttacks, Stance.Melee, Walk, new Scenario(), Unlimited).BestOverall!.Dps;
+    }
+
+    private static string Message(Action action)
+    {
+        return Assert.Throws<EngineException>(action).Message;
     }
 }

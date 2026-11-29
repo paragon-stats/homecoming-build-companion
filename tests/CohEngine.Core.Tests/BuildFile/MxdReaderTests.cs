@@ -21,22 +21,6 @@ public sealed class MxdReaderTests
         [8] = new("Enh_Special", "SpecialO"),
     };
 
-    private static Buf Header(double version, bool qualified, bool hasSub)
-    {
-        Buf buf = new Buf().Raw(Mxd.Magic).Single(version).Boolean(qualified).Boolean(hasSub).Text("Class_Scrapper").Text("Magic");
-        if (version > 1)
-        {
-            buf.Int32(0);
-        }
-
-        return buf.Text("Synthetic").Int32(0).Text("Test.Set").Int32(0);
-    }
-
-    private static MxdBuild Read(Buf buf, ArchetypeDb? archetypes = null)
-    {
-        return Mxd.ReadMxdBuild(buf.ToArray(), PowerIndex, EnhIndex, archetypes);
-    }
-
     [Fact]
     public void Format_follows_the_version()
     {
@@ -238,6 +222,22 @@ public sealed class MxdReaderTests
         Buf buf = Header(F32.Round(3.20), qualified: false, hasSub: false).Int32(-1);
 
         Assert.Equal("Synthetic", Mxd.ReadMxd(MxdTests.MakeShare(buf.ToArray()), PowerIndex, EnhIndex).Name);
+    }
+
+    private static Buf Header(double version, bool qualified, bool hasSub)
+    {
+        Buf buf = new Buf().Raw(Mxd.Magic).Single(version).Boolean(qualified).Boolean(hasSub).Text("Class_Scrapper").Text("Magic");
+        if (version > 1)
+        {
+            buf.Int32(0);
+        }
+
+        return buf.Text("Synthetic").Int32(0).Text("Test.Set").Int32(0);
+    }
+
+    private static MxdBuild Read(Buf buf, ArchetypeDb? archetypes = null)
+    {
+        return Mxd.ReadMxdBuild(buf.ToArray(), PowerIndex, EnhIndex, archetypes);
     }
 
     private sealed class Buf

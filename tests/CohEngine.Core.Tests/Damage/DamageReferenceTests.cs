@@ -11,32 +11,6 @@ public sealed class DamageReferenceTests
 {
     private static readonly string[] CoreTypes = ["Smashing", "Lethal", "Fire", "Cold", "Energy", "Negative", "Toxic", "Psionic"];
 
-    private static string Structural(string name, int index, params string[] effects)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{{\"BuildIndex\":{index},\"FullName\":\"{name}\",\"ActivatePeriod\":0.0,\"PowerType\":\"Click\",\"StatInclude\":true,\"Effects\":[{string.Join(',', effects)}]}}");
-    }
-
-    private static string Enhanced(int index, params string[] effects)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{{\"BuildIndex\":{index},\"DamagePerActivation\":10.5,\"CastTime\":1.0,\"RechargeTime\":2.0,\"EndCost\":3.0,\"Effects\":[{string.Join(',', effects)}]}}");
-    }
-
-    private static string Structure(int index, string kind, string who, string type)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{{\"Index\":{index},\"EffectType\":\"{kind}\",\"ToWho\":\"{who}\",\"DamageType\":\"{type}\"}}");
-    }
-
-    private static string Magnitude(int index, double mag, double duration)
-    {
-        return string.Create(CultureInfo.InvariantCulture, $"{{\"Index\":{index},\"Math_Mag\":{mag.ToString("R", CultureInfo.InvariantCulture)},\"Math_Duration\":{duration.ToString("R", CultureInfo.InvariantCulture)}}}");
-    }
-
-    private static void Seed(TempTree tree, string enhanced, string structural)
-    {
-        tree.Write("enhanced_powers.json", $"[{enhanced}]");
-        tree.Write("powers_effects.json", $"[{structural}]");
-    }
-
     [Fact]
     public void A_missing_file_is_e40()
     {
@@ -150,5 +124,31 @@ public sealed class DamageReferenceTests
         Seed(tree, Enhanced(1), Structural("A.B.C", 1, Structure(0, "DamageBuff", "Self", "Melee"), Structure(1, "Defense", "Self", "Fire")));
 
         Assert.Equal(0.0, DamageReference.LoadDamageRefs(tree.Root)["A.B.C"].SelfDamageBuff);
+    }
+
+    private static string Structural(string name, int index, params string[] effects)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{{\"BuildIndex\":{index},\"FullName\":\"{name}\",\"ActivatePeriod\":0.0,\"PowerType\":\"Click\",\"StatInclude\":true,\"Effects\":[{string.Join(',', effects)}]}}");
+    }
+
+    private static string Enhanced(int index, params string[] effects)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{{\"BuildIndex\":{index},\"DamagePerActivation\":10.5,\"CastTime\":1.0,\"RechargeTime\":2.0,\"EndCost\":3.0,\"Effects\":[{string.Join(',', effects)}]}}");
+    }
+
+    private static string Structure(int index, string kind, string who, string type)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{{\"Index\":{index},\"EffectType\":\"{kind}\",\"ToWho\":\"{who}\",\"DamageType\":\"{type}\"}}");
+    }
+
+    private static string Magnitude(int index, double mag, double duration)
+    {
+        return string.Create(CultureInfo.InvariantCulture, $"{{\"Index\":{index},\"Math_Mag\":{mag.ToString("R", CultureInfo.InvariantCulture)},\"Math_Duration\":{duration.ToString("R", CultureInfo.InvariantCulture)}}}");
+    }
+
+    private static void Seed(TempTree tree, string enhanced, string structural)
+    {
+        tree.Write("enhanced_powers.json", $"[{enhanced}]");
+        tree.Write("powers_effects.json", $"[{structural}]");
     }
 }

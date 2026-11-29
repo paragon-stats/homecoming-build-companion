@@ -20,26 +20,6 @@ public sealed class LegalityTests
         return [.. Enumerable.Range(0, RegistryMake.Probe().Count)];
     }
 
-    private static IReadOnlyList<Diagnostic> One(Power power, params SlotRef[] slots)
-    {
-        return RegistryMake.Legal([power], RegistryMake.Slots((0, slots)));
-    }
-
-    private static IReadOnlyList<Diagnostic> Two(Power first, int firstEnh, Power second, int secondEnh)
-    {
-        return RegistryMake.Legal([first, second], RegistryMake.Slots((0, [RegistryMake.Slot(firstEnh)]), (1, [RegistryMake.Slot(secondEnh)])));
-    }
-
-    private static Power ForSet(int index, int enh)
-    {
-        return RegistryMake.Power(index, "p" + index.ToString(CultureInfo.InvariantCulture), setTypes: [RegistryMake.SetType(enh)]);
-    }
-
-    private static int[] Ints(JsonElement element)
-    {
-        return [.. element.EnumerateArray().Select(item => item.GetInt32())];
-    }
-
     [Fact]
     public void The_loader_reads_the_class_and_uniqueness_fields()
     {
@@ -265,5 +245,25 @@ public sealed class LegalityTests
         Assert.Throws<ArgumentNullException>(() => LegalityRunner.Check([], null!, none, SetDb));
         Assert.Throws<ArgumentNullException>(() => LegalityRunner.Check([], RegistryMake.Slots(), null!, SetDb));
         Assert.Throws<ArgumentNullException>(() => LegalityRunner.Check([], RegistryMake.Slots(), none, null!));
+    }
+
+    private static IReadOnlyList<Diagnostic> One(Power power, params SlotRef[] slots)
+    {
+        return RegistryMake.Legal([power], RegistryMake.Slots((0, slots)));
+    }
+
+    private static IReadOnlyList<Diagnostic> Two(Power first, int firstEnh, Power second, int secondEnh)
+    {
+        return RegistryMake.Legal([first, second], RegistryMake.Slots((0, [RegistryMake.Slot(firstEnh)]), (1, [RegistryMake.Slot(secondEnh)])));
+    }
+
+    private static Power ForSet(int index, int enh)
+    {
+        return RegistryMake.Power(index, "p" + index.ToString(CultureInfo.InvariantCulture), setTypes: [RegistryMake.SetType(enh)]);
+    }
+
+    private static int[] Ints(JsonElement element)
+    {
+        return [.. element.EnumerateArray().Select(item => item.GetInt32())];
     }
 }

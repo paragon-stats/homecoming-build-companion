@@ -20,17 +20,6 @@ public sealed class EnduranceBudgetsTests
 
     private static Archetype Scrapper => Fixtures.Store.Archetypes.Classes.Single(item => string.Equals(item.ClassName, "Class_Scrapper", StringComparison.Ordinal));
 
-    private static double Recovery(TotalStatistics capped)
-    {
-        double factor = F32.Round((capped.EndRec + 1.0) * F32.Round(Scrapper.BaseRecovery * F32.Round(1.666667)));
-        return F32.Round(factor * F32.Round((capped.EndMax / 100.0) + 1.0));
-    }
-
-    private static JsonElement Raw(string section)
-    {
-        return CanonicalJson.ReadJson(Totals, ErrorCodes.E33).Req(section);
-    }
-
     [Fact]
     public void The_loader_round_trips_the_endurance_fields()
     {
@@ -182,5 +171,16 @@ public sealed class EnduranceBudgetsTests
     public void The_totals_reader_returns_the_class()
     {
         Assert.Equal("Class_Scrapper", EnduranceBudgets.LoadMidsTotals(Totals).ClassName);
+    }
+
+    private static double Recovery(TotalStatistics capped)
+    {
+        double factor = F32.Round((capped.EndRec + 1.0) * F32.Round(Scrapper.BaseRecovery * F32.Round(1.666667)));
+        return F32.Round(factor * F32.Round((capped.EndMax / 100.0) + 1.0));
+    }
+
+    private static JsonElement Raw(string section)
+    {
+        return CanonicalJson.ReadJson(Totals, ErrorCodes.E33).Req(section);
     }
 }

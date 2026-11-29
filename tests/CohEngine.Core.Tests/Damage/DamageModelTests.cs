@@ -24,40 +24,6 @@ public sealed class DamageModelTests
         { 0, 0, Shape.Location, 1 },
     };
 
-    private static AttackProfile Profile(Shape shape = Shape.SingleTarget, Delivery delivery = Delivery.Ranged, int targets = 0)
-    {
-        return new AttackProfile("X", delivery, shape, Role.Chain, 80.0, 0.0, 0.0, targets, [], []);
-    }
-
-    private static DamageContext Context(double baseline = 1.0, params ChainAttack[] attacks)
-    {
-        return new DamageContext
-        {
-            Attacks = attacks,
-            Budget = new EnduranceBudget(100.0, 2.0, 0.5),
-            Stance = Stance.Melee,
-            Scenario = new Scenario(),
-            Movement = new Movement(20.0, 40.0),
-            ArchetypeClass = "Class_Test",
-            DamageBuffBaseline = baseline,
-        };
-    }
-
-    private static SourceRegistration Source(string name, double dps, double share = 0.0, double end = 0.0, bool remainder = false, double? baseline = null)
-    {
-        return new SourceRegistration(_ => new SourceResult { Source = name, Dps = dps, TimelineShare = share, EndPerSec = end, DamageBuffBaseline = baseline }, remainder);
-    }
-
-    private static Func<DamageContext, ModifierResult?> Modifier(string name, double multiplier, double uptime = 1.0, bool additive = false, string[]? appliesTo = null)
-    {
-        return _ => new ModifierResult { Modifier = name, Multiplier = multiplier, Uptime = uptime, Additive = additive, AppliesTo = appliesTo is null ? null : new HashSet<string>(appliesTo, StringComparer.Ordinal) };
-    }
-
-    private static double Scaled(DamageReport report, string source)
-    {
-        return report.ScaledDps.First(pair => string.Equals(pair.Key, source, StringComparison.Ordinal)).Value;
-    }
-
     [Fact]
     public void Melee_delivery_and_self_centred_areas_need_the_melee_position_and_ranged_cones_do_not()
     {
@@ -241,5 +207,39 @@ public sealed class DamageModelTests
         DamageContext context = Context() with { Assumptions = new Dictionary<string, double>(StringComparer.Ordinal) { ["k"] = 3.0 } };
 
         Assert.Equal("3 9", string.Create(CultureInfo.InvariantCulture, $"{context.Assume("k", 9.0)} {context.Assume("none", 9.0)}"));
+    }
+
+    private static AttackProfile Profile(Shape shape = Shape.SingleTarget, Delivery delivery = Delivery.Ranged, int targets = 0)
+    {
+        return new AttackProfile("X", delivery, shape, Role.Chain, 80.0, 0.0, 0.0, targets, [], []);
+    }
+
+    private static DamageContext Context(double baseline = 1.0, params ChainAttack[] attacks)
+    {
+        return new DamageContext
+        {
+            Attacks = attacks,
+            Budget = new EnduranceBudget(100.0, 2.0, 0.5),
+            Stance = Stance.Melee,
+            Scenario = new Scenario(),
+            Movement = new Movement(20.0, 40.0),
+            ArchetypeClass = "Class_Test",
+            DamageBuffBaseline = baseline,
+        };
+    }
+
+    private static SourceRegistration Source(string name, double dps, double share = 0.0, double end = 0.0, bool remainder = false, double? baseline = null)
+    {
+        return new SourceRegistration(_ => new SourceResult { Source = name, Dps = dps, TimelineShare = share, EndPerSec = end, DamageBuffBaseline = baseline }, remainder);
+    }
+
+    private static Func<DamageContext, ModifierResult?> Modifier(string name, double multiplier, double uptime = 1.0, bool additive = false, string[]? appliesTo = null)
+    {
+        return _ => new ModifierResult { Modifier = name, Multiplier = multiplier, Uptime = uptime, Additive = additive, AppliesTo = appliesTo is null ? null : new HashSet<string>(appliesTo, StringComparer.Ordinal) };
+    }
+
+    private static double Scaled(DamageReport report, string source)
+    {
+        return report.ScaledDps.First(pair => string.Equals(pair.Key, source, StringComparison.Ordinal)).Value;
     }
 }

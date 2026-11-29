@@ -25,26 +25,6 @@ public sealed class MbdTests : IDisposable
         Directory.Delete(directory, recursive: true);
     }
 
-    internal static MbdDocument Document(params MbdPowerEntryDoc[] entries)
-    {
-        return new MbdDocument
-        {
-            BuiltWith = new MbdBuiltWithDoc { App = "x", Version = "1.0.0", Database = "Homecoming", DatabaseVersion = "1.0.0" },
-            Level = "50",
-            Class = "Class_Blaster",
-            Origin = "Magic",
-            Alignment = "Hero",
-            Name = "T",
-            PowerSets = ["A"],
-            PowerEntries = entries,
-        };
-    }
-
-    private static MbdPowerEntryDoc Entry(string name, int level, params MbdSlotDoc[] slots)
-    {
-        return new MbdPowerEntryDoc { PowerName = name, Level = level, SlotEntries = slots };
-    }
-
     [Theory]
     [MemberData(nameof(Samples))]
     public void Every_sample_build_parses(string path)
@@ -342,5 +322,25 @@ public sealed class MbdTests : IDisposable
 
         Assert.Equal(build, Mbd.ParseMbd(Mbd.DumpMbd(build)));
         Assert.Equal(7, Mbd.DumpMbd(build).PowerEntries[0].Level);
+    }
+
+    internal static MbdDocument Document(params MbdPowerEntryDoc[] entries)
+    {
+        return new MbdDocument
+        {
+            BuiltWith = new MbdBuiltWithDoc { App = "x", Version = "1.0.0", Database = "Homecoming", DatabaseVersion = "1.0.0" },
+            Level = "50",
+            Class = "Class_Blaster",
+            Origin = "Magic",
+            Alignment = "Hero",
+            Name = "T",
+            PowerSets = ["A"],
+            PowerEntries = entries,
+        };
+    }
+
+    private static MbdPowerEntryDoc Entry(string name, int level, params MbdSlotDoc[] slots)
+    {
+        return new MbdPowerEntryDoc { PowerName = name, Level = level, SlotEntries = slots };
     }
 }

@@ -16,48 +16,6 @@ public sealed class DamageModifiersTests
 
     public static TheoryData<Stance> Stances => [Stance.Melee, Stance.Ranged, Stance.Hybrid];
 
-    private static ChainAttack Attack(string name, Role role, double buff = 0.0, double buffDuration = 0.0, double debuff = 0.0, double debuffDuration = 0.0)
-    {
-        AttackProfile profile = new(name, Delivery.Ranged, Shape.SingleTarget, role, 80.0, 0.0, 0.0, 0, [], []);
-        return new ChainAttack { FullName = name, Damage = 100.0, CastTime = 1.0, RechargeTime = 9.0, EndCost = 5.0, Profile = profile, SelfDamageBuff = buff, SelfDamageBuffDuration = buffDuration, TargetResDebuff = debuff, TargetResDebuffDuration = debuffDuration };
-    }
-
-    private static ChainAttack Pbaoe(string name, Role role, double debuff)
-    {
-        AttackProfile profile = new(name, Delivery.Ranged, Shape.Pbaoe, role, 0.0, 15.0, 0.0, 16, [], []);
-        return new ChainAttack { FullName = name, Damage = 0.0, CastTime = 1.0, RechargeTime = 1.0, EndCost = 0.0, Profile = profile, TargetResDebuff = debuff };
-    }
-
-    private static ChainAttack Melt()
-    {
-        return Attack("Melt", Role.Support, debuff: 0.3, debuffDuration: 40.0) with { Damage = 0.0, CastTime = 1.5, RechargeTime = 100.0, EndCost = 10.0 };
-    }
-
-    private static DamageContext Context(Stance stance = Stance.Melee, IReadOnlyDictionary<string, double>? assumptions = null, double timeline = 1.0, ChainAttack[]? attacks = null)
-    {
-        return new DamageContext
-        {
-            Attacks = attacks ?? [],
-            Budget = new EnduranceBudget(100.0, 10.0, 0.0),
-            Stance = stance,
-            Scenario = new Scenario(),
-            Movement = new Movement(20.0, 40.0),
-            ArchetypeClass = "Class_Test",
-            Assumptions = assumptions ?? new Dictionary<string, double>(StringComparer.Ordinal),
-            TimelineAvailable = timeline,
-        };
-    }
-
-    private static DamageContext Of(params ChainAttack[] attacks)
-    {
-        return Context(attacks: attacks);
-    }
-
-    private static Dictionary<string, double> Assume(string key, double value)
-    {
-        return new Dictionary<string, double>(StringComparer.Ordinal) { [key] = value };
-    }
-
     [Fact]
     public void Zero_strength_riders_make_no_modifier()
     {
@@ -206,5 +164,47 @@ public sealed class DamageModifiersTests
         Assert.Equal(1.0 - share, report.RemainderContext.TimelineAvailable, (1.0 - share) * 1e-5);
         Assert.Equal(expectedChainDps, chainDps, expectedChainDps * 1e-4);
         Assert.Equal(expectedScaled, report.ScaledDps.First(pair => string.Equals(pair.Key, "chain", StringComparison.Ordinal)).Value, expectedScaled * 1e-4);
+    }
+
+    private static ChainAttack Attack(string name, Role role, double buff = 0.0, double buffDuration = 0.0, double debuff = 0.0, double debuffDuration = 0.0)
+    {
+        AttackProfile profile = new(name, Delivery.Ranged, Shape.SingleTarget, role, 80.0, 0.0, 0.0, 0, [], []);
+        return new ChainAttack { FullName = name, Damage = 100.0, CastTime = 1.0, RechargeTime = 9.0, EndCost = 5.0, Profile = profile, SelfDamageBuff = buff, SelfDamageBuffDuration = buffDuration, TargetResDebuff = debuff, TargetResDebuffDuration = debuffDuration };
+    }
+
+    private static ChainAttack Pbaoe(string name, Role role, double debuff)
+    {
+        AttackProfile profile = new(name, Delivery.Ranged, Shape.Pbaoe, role, 0.0, 15.0, 0.0, 16, [], []);
+        return new ChainAttack { FullName = name, Damage = 0.0, CastTime = 1.0, RechargeTime = 1.0, EndCost = 0.0, Profile = profile, TargetResDebuff = debuff };
+    }
+
+    private static ChainAttack Melt()
+    {
+        return Attack("Melt", Role.Support, debuff: 0.3, debuffDuration: 40.0) with { Damage = 0.0, CastTime = 1.5, RechargeTime = 100.0, EndCost = 10.0 };
+    }
+
+    private static DamageContext Context(Stance stance = Stance.Melee, IReadOnlyDictionary<string, double>? assumptions = null, double timeline = 1.0, ChainAttack[]? attacks = null)
+    {
+        return new DamageContext
+        {
+            Attacks = attacks ?? [],
+            Budget = new EnduranceBudget(100.0, 10.0, 0.0),
+            Stance = stance,
+            Scenario = new Scenario(),
+            Movement = new Movement(20.0, 40.0),
+            ArchetypeClass = "Class_Test",
+            Assumptions = assumptions ?? new Dictionary<string, double>(StringComparer.Ordinal),
+            TimelineAvailable = timeline,
+        };
+    }
+
+    private static DamageContext Of(params ChainAttack[] attacks)
+    {
+        return Context(attacks: attacks);
+    }
+
+    private static Dictionary<string, double> Assume(string key, double value)
+    {
+        return new Dictionary<string, double>(StringComparer.Ordinal) { [key] = value };
     }
 }

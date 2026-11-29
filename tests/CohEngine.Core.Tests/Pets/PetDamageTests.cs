@@ -14,16 +14,6 @@ public sealed class PetDamageTests
 {
     private static readonly ChainAttack Spawn = ChainFactory.Attack("Mm.Summon.Spawn", Role.PetSummon, damage: 0.0, cast: 1.0, recharge: 60.0, end: 10.0);
 
-    private static IReadOnlyList<PetSummon> Build(TempTree tree, double level = 49.0, IReadOnlyDictionary<string, double>? enhancement = null, ChainAttack? summon = null)
-    {
-        return PetDamage.BuildPetSummons([summon ?? Spawn], tree.Root, PetWorld.Mods(level), PetWorld.Classes(), damageEnhancement: enhancement);
-    }
-
-    private static void Seed(TempTree tree, string table = "Pet_Levelminus1", string duration = "60 seconds", string effectExtra = "")
-    {
-        PetWorld.Write(tree, table, duration, effectExtra);
-    }
-
     [Fact]
     public void A_summon_becomes_a_pet_with_its_attacks_at_the_pets_level()
     {
@@ -194,5 +184,15 @@ public sealed class PetDamageTests
     public void The_modifier_table_lookup_names_the_missing_table()
     {
         Assert.StartsWith("E61: Power uses modifier table 'Nope'", Assert.Throws<EngineException>(() => PetDamage.ModifierTable(PetWorld.Mods(), "Nope", "Power")).Message, StringComparison.Ordinal);
+    }
+
+    private static IReadOnlyList<PetSummon> Build(TempTree tree, double level = 49.0, IReadOnlyDictionary<string, double>? enhancement = null, ChainAttack? summon = null)
+    {
+        return PetDamage.BuildPetSummons([summon ?? Spawn], tree.Root, PetWorld.Mods(level), PetWorld.Classes(), damageEnhancement: enhancement);
+    }
+
+    private static void Seed(TempTree tree, string table = "Pet_Levelminus1", string duration = "60 seconds", string effectExtra = "")
+    {
+        PetWorld.Write(tree, table, duration, effectExtra);
     }
 }

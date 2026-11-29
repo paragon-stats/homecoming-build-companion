@@ -29,12 +29,6 @@ public sealed class AtModifiersTests
         { "Class_Arachnos_Widow", 1.0, false },
     };
 
-    private static ModifierResult? Run(string className, IReadOnlyDictionary<string, double>? assumptions = null)
-    {
-        DamageContext context = ChainFactory.Context([], archetypeClass: className, assumptions: assumptions);
-        return AtModifiers.Functions.Select(rule => rule(context)).SingleOrDefault(result => result is not null);
-    }
-
     [Theory]
     [MemberData(nameof(Defaults))]
     public void Each_playable_class_has_one_rule_with_its_default_multiplier(string className, double multiplier, bool additive)
@@ -82,5 +76,11 @@ public sealed class AtModifiersTests
     public void A_neutral_rule_says_why_it_changes_nothing()
     {
         Assert.StartsWith("Class_Tanker: neutral, Gauntlet only grants/revokes the taunt power", Run("Class_Tanker")!.Assumption, StringComparison.Ordinal);
+    }
+
+    private static ModifierResult? Run(string className, IReadOnlyDictionary<string, double>? assumptions = null)
+    {
+        DamageContext context = ChainFactory.Context([], archetypeClass: className, assumptions: assumptions);
+        return AtModifiers.Functions.Select(rule => rule(context)).SingleOrDefault(result => result is not null);
     }
 }

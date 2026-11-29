@@ -17,24 +17,6 @@ public sealed class ValidateCommandTests
 
     private static string BuildDirectory => Path.Join(Store.MidsDirectory, "builds", Build);
 
-    private static (int Code, string Output, string Error) Run(IMbdBuildSource? source, params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int code = CliRunner.Run(args, output, error, source);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
-    }
-
-    private static (int Code, string Output, string Error) Run(params string[] args)
-    {
-        return Run(source: null, args);
-    }
-
-    private static (int Code, string Output, string Error) RunThrowing(Exception exception)
-    {
-        return Run(new ThrowingSource(exception), "validate", "x.mbd", "--mids-dir", Store.MidsDirectory);
-    }
-
     public static TheoryData<string[], string> BadCommandLines()
     {
         return new()
@@ -207,11 +189,6 @@ public sealed class ValidateCommandTests
         Assert.Throws<ArgumentNullException>(() => ValidateCommand.RunMbd(null!, "x.mbd", Store.MidsDirectory));
     }
 
-    private static string[] Lines(string output)
-    {
-        return [.. output.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
-    }
-
     [Fact]
     public void Validate_slotting_reports_the_widow_build()
     {
@@ -258,6 +235,29 @@ public sealed class ValidateCommandTests
 
         string kept = string.Concat(Lines(output).Where(line => !line.Contains(": info: ", StringComparison.Ordinal)).Select(line => line + "\n"));
         Assert.Equal((capture.Output("validate", name, "txt"), capture.ExitCode("validate", name)), (kept, code));
+    }
+
+    private static (int Code, string Output, string Error) Run(IMbdBuildSource? source, params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int code = CliRunner.Run(args, output, error, source);
+        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+    }
+
+    private static (int Code, string Output, string Error) Run(params string[] args)
+    {
+        return Run(source: null, args);
+    }
+
+    private static (int Code, string Output, string Error) RunThrowing(Exception exception)
+    {
+        return Run(new ThrowingSource(exception), "validate", "x.mbd", "--mids-dir", Store.MidsDirectory);
+    }
+
+    private static string[] Lines(string output)
+    {
+        return [.. output.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
     }
 
     private static ArgumentException NamedArgument(string path)

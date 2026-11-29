@@ -32,14 +32,6 @@ public sealed class ChainCommandTests
         { [Build, "--mids-dir", "tests/fixtures/mids", "--canonical", "data/canonical", "--clicksoff-dir", Build, "--stance", "melee"], 0, "== melee stance ==" },
     };
 
-    private static (int Code, string Output, string Error) Run(params string[] args)
-    {
-        using StringWriter output = new();
-        using StringWriter error = new();
-        int code = ChainCommand.Run(args, output, error, Store.RepositoryRoot);
-        return (code, output.ToString(), error.ToString());
-    }
-
     [Theory]
     [MemberData(nameof(UsageErrors))]
     public void A_bad_command_line_prints_usage_and_exits_2(string[] args, string problem)
@@ -64,18 +56,6 @@ public sealed class ChainCommandTests
         (_, string output, _) = Run(Build);
 
         Assert.Contains("\n\n== ranged stance ==", output, StringComparison.Ordinal);
-    }
-
-    private static System.Text.Json.JsonElement Melee(params string[] flags)
-    {
-        (int code, string output, _) = Run([Build, "--stance", "melee", "--format", "json", .. flags]);
-        Assert.Equal(0, code);
-        return CanonicalPowers.Parse(output).EnumerateArray().Single();
-    }
-
-    private static double CritFactor(System.Text.Json.JsonElement report)
-    {
-        return report.Req("modifiers").EnumerateArray().Single(modifier => string.Equals(modifier.ReqStr("name"), "scrapper_critical_hit", StringComparison.Ordinal)).ReqNum("factor");
     }
 
     [Fact]
@@ -195,5 +175,25 @@ public sealed class ChainCommandTests
     public void The_repository_root_is_found_from_the_binary()
     {
         Assert.Equal(Store.RepositoryRoot, ChainPaths.RepoRoot());
+    }
+
+    private static (int Code, string Output, string Error) Run(params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+        int code = ChainCommand.Run(args, output, error, Store.RepositoryRoot);
+        return (code, output.ToString(), error.ToString());
+    }
+
+    private static System.Text.Json.JsonElement Melee(params string[] flags)
+    {
+        (int code, string output, _) = Run([Build, "--stance", "melee", "--format", "json", .. flags]);
+        Assert.Equal(0, code);
+        return CanonicalPowers.Parse(output).EnumerateArray().Single();
+    }
+
+    private static double CritFactor(System.Text.Json.JsonElement report)
+    {
+        return report.Req("modifiers").EnumerateArray().Single(modifier => string.Equals(modifier.ReqStr("name"), "scrapper_critical_hit", StringComparison.Ordinal)).ReqNum("factor");
     }
 }

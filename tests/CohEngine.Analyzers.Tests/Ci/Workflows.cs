@@ -64,27 +64,6 @@ internal static partial class Workflows
         return [.. steps.Where(item => IsPython(item.Step, item.Shell)).Select(item => Scalar(item.Step, "name") ?? Scalar(item.Step, "uses") ?? Scalar(item.Step, "run")!)];
     }
 
-    private static YamlMappingNode Parse(TextReader reader)
-    {
-        YamlStream stream = [];
-        stream.Load(reader);
-        return (YamlMappingNode)stream.Documents[0].RootNode;
-    }
-
-    private static string? DefaultShell(YamlNode node) =>
-        Child(node, "defaults") is { } defaults && Child(defaults, "run") is { } run ? Scalar(run, "shell") : null;
-
-    private static bool IsPython(YamlMappingNode step, string? defaultShell)
-    {
-        string uses = Scalar(step, "uses") ?? string.Empty;
-        string? run = Scalar(step, "run");
-        string shell = Scalar(step, "shell") ?? (run is null ? null : defaultShell) ?? string.Empty;
-        return uses.StartsWith("actions/setup-python@", StringComparison.Ordinal)
-            || uses.StartsWith("astral-sh/setup-uv@", StringComparison.Ordinal)
-            || PythonShell.IsMatch(shell)
-            || PythonCommand.IsMatch(ShellComment.Replace(run ?? string.Empty, string.Empty));
-    }
-
     public static YamlMappingNode LoadWorkflow(string fileName) => Load(Path.Join(WorkflowDirectory, fileName));
 
     public static string? Scalar(YamlNode node, string key) =>
@@ -154,6 +133,27 @@ internal static partial class Workflows
         }
 
         return found;
+    }
+
+    private static YamlMappingNode Parse(TextReader reader)
+    {
+        YamlStream stream = [];
+        stream.Load(reader);
+        return (YamlMappingNode)stream.Documents[0].RootNode;
+    }
+
+    private static string? DefaultShell(YamlNode node) =>
+        Child(node, "defaults") is { } defaults && Child(defaults, "run") is { } run ? Scalar(run, "shell") : null;
+
+    private static bool IsPython(YamlMappingNode step, string? defaultShell)
+    {
+        string uses = Scalar(step, "uses") ?? string.Empty;
+        string? run = Scalar(step, "run");
+        string shell = Scalar(step, "shell") ?? (run is null ? null : defaultShell) ?? string.Empty;
+        return uses.StartsWith("actions/setup-python@", StringComparison.Ordinal)
+            || uses.StartsWith("astral-sh/setup-uv@", StringComparison.Ordinal)
+            || PythonShell.IsMatch(shell)
+            || PythonCommand.IsMatch(ShellComment.Replace(run ?? string.Empty, string.Empty));
     }
 
     private static string DefaultName(string jobId, Dictionary<string, string> combination) =>

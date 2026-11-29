@@ -10,54 +10,6 @@ namespace CohEngine.Core.Tests.BuildFile;
 /// <summary>Port of <c>test_mxd.py</c>: the share wrapper and payload decode layer.</summary>
 public sealed class MxdTests
 {
-    internal static string MakeShare(byte[] buffer)
-    {
-        using MemoryStream output = new();
-        using (ZLibStream zlib = new(output, CompressionLevel.SmallestSize, leaveOpen: true))
-        {
-            zlib.Write(buffer);
-        }
-
-        byte[] compressed = output.ToArray();
-        string encoded = Convert.ToHexString(compressed);
-        return $"|MxDz;{buffer.Length};{compressed.Length};{encoded.Length};HEX;|\r\n" + BreakString(encoded);
-    }
-
-    private static string BreakString(string payload)
-    {
-        const int Width = 67;
-        StringBuilder builder = new();
-        for (int start = 0; start < payload.Length; start += Width)
-        {
-            builder.Append('|').Append(payload.AsSpan(start, Math.Min(Width, payload.Length - start))).Append("|\r\n");
-        }
-
-        return builder.ToString().TrimEnd('\r', '\n');
-    }
-
-    private static (byte[] Raw, int UncompressedSize) FixturePayload()
-    {
-        string text = File.ReadAllText(Path.Join(BuildFileFixtures.Root, "mxd", "characters__account1__laser-accretion__incarnate.mxd"));
-        ShareBlock block = Mxd.DecodeShareBlock(text);
-        return (Mxd.HexDecode(block.Payload), block.UncompressedSize);
-    }
-
-    private static string Reshare(byte[] raw, int uncompressedSize)
-    {
-        string encoded = Convert.ToHexString(raw);
-        return string.Create(CultureInfo.InvariantCulture, $"|MxDz;{uncompressedSize};{raw.Length};{encoded.Length};HEX;|\r\n") + BreakString(encoded);
-    }
-
-    private static string[] HeaderItems(string share)
-    {
-        return share[..share.IndexOf('\r', StringComparison.Ordinal)].Split(';');
-    }
-
-    private static byte[] Kilobyte()
-    {
-        return [.. Enumerable.Range(0, 1024).Select(value => (byte)value)];
-    }
-
     [Fact]
     public void Classify_recognizes_the_formats()
     {
@@ -188,5 +140,53 @@ public sealed class MxdTests
         string resized = share.Replace($"|MxDz;{items[1]};", string.Create(CultureInfo.InvariantCulture, $"|MxDz;{declared};"), StringComparison.Ordinal);
 
         Assert.Equal(expected, Mxd.DecodeMxd(resized).Length);
+    }
+
+    internal static string MakeShare(byte[] buffer)
+    {
+        using MemoryStream output = new();
+        using (ZLibStream zlib = new(output, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            zlib.Write(buffer);
+        }
+
+        byte[] compressed = output.ToArray();
+        string encoded = Convert.ToHexString(compressed);
+        return $"|MxDz;{buffer.Length};{compressed.Length};{encoded.Length};HEX;|\r\n" + BreakString(encoded);
+    }
+
+    private static string BreakString(string payload)
+    {
+        const int Width = 67;
+        StringBuilder builder = new();
+        for (int start = 0; start < payload.Length; start += Width)
+        {
+            builder.Append('|').Append(payload.AsSpan(start, Math.Min(Width, payload.Length - start))).Append("|\r\n");
+        }
+
+        return builder.ToString().TrimEnd('\r', '\n');
+    }
+
+    private static (byte[] Raw, int UncompressedSize) FixturePayload()
+    {
+        string text = File.ReadAllText(Path.Join(BuildFileFixtures.Root, "mxd", "characters__account1__laser-accretion__incarnate.mxd"));
+        ShareBlock block = Mxd.DecodeShareBlock(text);
+        return (Mxd.HexDecode(block.Payload), block.UncompressedSize);
+    }
+
+    private static string Reshare(byte[] raw, int uncompressedSize)
+    {
+        string encoded = Convert.ToHexString(raw);
+        return string.Create(CultureInfo.InvariantCulture, $"|MxDz;{uncompressedSize};{raw.Length};{encoded.Length};HEX;|\r\n") + BreakString(encoded);
+    }
+
+    private static string[] HeaderItems(string share)
+    {
+        return share[..share.IndexOf('\r', StringComparison.Ordinal)].Split(';');
+    }
+
+    private static byte[] Kilobyte()
+    {
+        return [.. Enumerable.Range(0, 1024).Select(value => (byte)value)];
     }
 }

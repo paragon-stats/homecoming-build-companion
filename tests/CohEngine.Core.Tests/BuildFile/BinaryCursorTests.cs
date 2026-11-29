@@ -9,34 +9,6 @@ namespace CohEngine.Core.Tests.BuildFile;
 /// <summary>Port of <c>test_binary.py</c>: the .NET <c>BinaryReader</c> primitives.</summary>
 public sealed class BinaryCursorTests
 {
-    private static byte[] DotnetString(string text)
-    {
-        byte[] raw = Encoding.UTF8.GetBytes(text);
-        List<byte> output = [];
-        int length = raw.Length;
-        while (true)
-        {
-            byte group = (byte)(length & 0x7F);
-            length >>= 7;
-            if (length == 0)
-            {
-                output.Add(group);
-                break;
-            }
-
-            output.Add((byte)(group | 0x80));
-        }
-
-        return [.. output, .. raw];
-    }
-
-    private static byte[] Int32Bytes(int value)
-    {
-        byte[] bytes = new byte[4];
-        BinaryPrimitives.WriteInt32LittleEndian(bytes, value);
-        return bytes;
-    }
-
     [Fact]
     public void Scalars_round_trip()
     {
@@ -139,5 +111,33 @@ public sealed class BinaryCursorTests
     public void A_start_position_skips_the_head()
     {
         Assert.Equal(7, new BinaryCursor([1, 2, 7], 2).ReadSByte());
+    }
+
+    private static byte[] DotnetString(string text)
+    {
+        byte[] raw = Encoding.UTF8.GetBytes(text);
+        List<byte> output = [];
+        int length = raw.Length;
+        while (true)
+        {
+            byte group = (byte)(length & 0x7F);
+            length >>= 7;
+            if (length == 0)
+            {
+                output.Add(group);
+                break;
+            }
+
+            output.Add((byte)(group | 0x80));
+        }
+
+        return [.. output, .. raw];
+    }
+
+    private static byte[] Int32Bytes(int value)
+    {
+        byte[] bytes = new byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, value);
+        return bytes;
     }
 }

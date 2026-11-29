@@ -19,50 +19,6 @@ public sealed class HardLimitTests
         return [.. BuildFileFixtures.SampleMbd().Select(BuildFileFixtures.SamplePath)];
     }
 
-    private static Power Pick(
-        int buildIndex,
-        string fullName,
-        int level = 1,
-        int pickLevel = 0,
-        string[][]? requires = null,
-        string[][]? requiresNot = null,
-        bool chosen = true)
-    {
-        return Make.Power() with
-        {
-            BuildIndex = buildIndex,
-            NidPower = buildIndex,
-            FullName = fullName,
-            StaticIndex = buildIndex,
-            PowerType = "Click",
-            Level = level,
-            PickLevel = pickLevel,
-            RequiresPowers = requires?.Cast<IReadOnlyList<string>>().ToArray() ?? [],
-            RequiresPowersNot = requiresNot?.Cast<IReadOnlyList<string>>().ToArray() ?? [],
-            Chosen = chosen,
-        };
-    }
-
-    private static HashSet<string> Ids(IEnumerable<Diagnostic> diagnostics)
-    {
-        return [.. diagnostics.Select(diagnostic => diagnostic.RuleId)];
-    }
-
-    private static IReadOnlyList<Diagnostic> Check(IReadOnlyList<Power> powers, IReadOnlyDictionary<int, IReadOnlyList<SlotRef>>? slots = null, MbdFormat? format = null)
-    {
-        return HardLimitRunner.Check(powers, slots ?? RegistryMake.Slots(), Schedule, MaxSlots, format);
-    }
-
-    private static Power[] Numbered(int count, string prefix, int pickLevel = 0)
-    {
-        return [.. Enumerable.Range(0, count).Select(index => Pick(index, string.Create(CultureInfo.InvariantCulture, $"{prefix}.P{index}"), pickLevel: pickLevel))];
-    }
-
-    private static SlotRef[] AddedAt(int count)
-    {
-        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels.Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
-    }
-
     [Fact]
     public void The_registry_lists_the_fifteen_rules_without_duplicates()
     {
@@ -213,21 +169,6 @@ public sealed class HardLimitTests
         Power[] powers = [.. Schedule.PowerPickLevels.Select((level, index) => Pick(index, string.Create(CultureInfo.InvariantCulture, $"Tanker_Melee.Super_Strength.P{index}"), pickLevel: level))];
 
         Assert.DoesNotContain("H-POWER-003", Ids(Check(powers)));
-    }
-
-    private static MbdFormat PowerSetsFormat(string primary, string secondary)
-    {
-        return new MbdFormat([primary, secondary, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty], "49", new Dictionary<int, (int Min, int Max)>());
-    }
-
-    private static Diagnostic[] LevelOneOrder(MbdFormat? format, params string[] levelOnePicks)
-    {
-        return LevelOneOrder([.. levelOnePicks.Select((name, index) => Pick(index, name))], format);
-    }
-
-    private static Diagnostic[] LevelOneOrder(IReadOnlyList<Power> powers, MbdFormat? format)
-    {
-        return [.. Check(powers, slots: null, format).Where(diagnostic => string.Equals(diagnostic.RuleId, "H-POWER-006", StringComparison.Ordinal))];
     }
 
     [Fact]
@@ -382,22 +323,6 @@ public sealed class HardLimitTests
         Assert.Equal("Scrapper_Melee.Dark_Melee.Smite", Assert.Single(HardLimitRunner.BuildContext(powers, RegistryMake.Slots(), Schedule, MaxSlots, format: null).Picks).FullName);
     }
 
-    private static MbdFormat Format(int powerSets = 8)
-    {
-        return FormatWith(powerSets, "49");
-    }
-
-    private static MbdFormat FormatWith(int powerSets, object? levelText)
-    {
-        return new MbdFormat([.. new string[powerSets].Select(_ => "a")], levelText, new Dictionary<int, (int Min, int Max)> { [1] = (9, 29) });
-    }
-
-    private static HashSet<string> FormatIds(MbdFormat? format, int ioLevel = 29)
-    {
-        IReadOnlyDictionary<int, IReadOnlyList<SlotRef>> slots = RegistryMake.Slots((0, [RegistryMake.Slot(1, 0, inherent: true, ioLevel: ioLevel)]));
-        return Ids(Check([Pick(0, "Scrapper_Melee.Dark_Melee.Smite")], slots, format));
-    }
-
     [Fact]
     public void The_format_rules_are_silent_without_a_format()
     {
@@ -467,5 +392,80 @@ public sealed class HardLimitTests
         Assert.Throws<ArgumentNullException>(() => HardLimitRunner.Check(null!, RegistryMake.Slots(), Schedule, MaxSlots));
         Assert.Throws<ArgumentNullException>(() => HardLimitRunner.Check([], null!, Schedule, MaxSlots));
         Assert.Throws<ArgumentNullException>(() => HardLimitRunner.Check([], RegistryMake.Slots(), null!, MaxSlots));
+    }
+
+    private static Power Pick(
+        int buildIndex,
+        string fullName,
+        int level = 1,
+        int pickLevel = 0,
+        string[][]? requires = null,
+        string[][]? requiresNot = null,
+        bool chosen = true)
+    {
+        return Make.Power() with
+        {
+            BuildIndex = buildIndex,
+            NidPower = buildIndex,
+            FullName = fullName,
+            StaticIndex = buildIndex,
+            PowerType = "Click",
+            Level = level,
+            PickLevel = pickLevel,
+            RequiresPowers = requires?.Cast<IReadOnlyList<string>>().ToArray() ?? [],
+            RequiresPowersNot = requiresNot?.Cast<IReadOnlyList<string>>().ToArray() ?? [],
+            Chosen = chosen,
+        };
+    }
+
+    private static HashSet<string> Ids(IEnumerable<Diagnostic> diagnostics)
+    {
+        return [.. diagnostics.Select(diagnostic => diagnostic.RuleId)];
+    }
+
+    private static IReadOnlyList<Diagnostic> Check(IReadOnlyList<Power> powers, IReadOnlyDictionary<int, IReadOnlyList<SlotRef>>? slots = null, MbdFormat? format = null)
+    {
+        return HardLimitRunner.Check(powers, slots ?? RegistryMake.Slots(), Schedule, MaxSlots, format);
+    }
+
+    private static Power[] Numbered(int count, string prefix, int pickLevel = 0)
+    {
+        return [.. Enumerable.Range(0, count).Select(index => Pick(index, string.Create(CultureInfo.InvariantCulture, $"{prefix}.P{index}"), pickLevel: pickLevel))];
+    }
+
+    private static SlotRef[] AddedAt(int count)
+    {
+        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels.Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
+    }
+
+    private static MbdFormat PowerSetsFormat(string primary, string secondary)
+    {
+        return new MbdFormat([primary, secondary, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty], "49", new Dictionary<int, (int Min, int Max)>());
+    }
+
+    private static Diagnostic[] LevelOneOrder(MbdFormat? format, params string[] levelOnePicks)
+    {
+        return LevelOneOrder([.. levelOnePicks.Select((name, index) => Pick(index, name))], format);
+    }
+
+    private static Diagnostic[] LevelOneOrder(IReadOnlyList<Power> powers, MbdFormat? format)
+    {
+        return [.. Check(powers, slots: null, format).Where(diagnostic => string.Equals(diagnostic.RuleId, "H-POWER-006", StringComparison.Ordinal))];
+    }
+
+    private static MbdFormat Format(int powerSets = 8)
+    {
+        return FormatWith(powerSets, "49");
+    }
+
+    private static MbdFormat FormatWith(int powerSets, object? levelText)
+    {
+        return new MbdFormat([.. new string[powerSets].Select(_ => "a")], levelText, new Dictionary<int, (int Min, int Max)> { [1] = (9, 29) });
+    }
+
+    private static HashSet<string> FormatIds(MbdFormat? format, int ioLevel = 29)
+    {
+        IReadOnlyDictionary<int, IReadOnlyList<SlotRef>> slots = RegistryMake.Slots((0, [RegistryMake.Slot(1, 0, inherent: true, ioLevel: ioLevel)]));
+        return Ids(Check([Pick(0, "Scrapper_Melee.Dark_Melee.Smite")], slots, format));
     }
 }

@@ -12,11 +12,11 @@ internal static class EngineRun
     /// <summary>Gets the database every build is computed against.</summary>
     public static Pipeline.Database Data { get; } = new(Fixtures.Store.AttribMods, Fixtures.Store.Archetypes, Fixtures.Store.Enums, Fixtures.Store.Config, Fixtures.Store.ServerData);
 
-    /// <summary>Gets the shared dumps, loaded once for the run; no build writes to them.</summary>
-    private static Lazy<SharedDumps> Shared { get; } = new(() => DumpScoring.LoadShared(Fixtures.Store.MidsDirectory));
-
     /// <summary>Gets the fields the set-bonus, incarnate and sample-build tests leave out: speed caps, stealth and threat.</summary>
     public static IReadOnlySet<string> NotCompared { get; } = new HashSet<string>(["MaxFlySpd", "MaxJumpSpd", "StealthPvE", "StealthPvP", "ThreatLevel", "MaxRunSpd"], StringComparer.Ordinal);
+
+    /// <summary>Gets the shared dumps, loaded once for the run; no build writes to them.</summary>
+    private static Lazy<SharedDumps> Shared { get; } = new(() => DumpScoring.LoadShared(Fixtures.Store.MidsDirectory));
 
     /// <summary>Gets the slotted inputs without set bonuses or incarnates.</summary>
     /// <param name="inputs">The build.</param>

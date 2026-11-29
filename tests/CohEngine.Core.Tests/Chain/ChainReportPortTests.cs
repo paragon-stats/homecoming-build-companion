@@ -25,54 +25,6 @@ public sealed class ChainReportPortTests
 
     public static TheoryData<string> BadTargets => ["many", "spawn", "spawn:0", "spawn:x", "spawn:-1", "spawn:²", "spawn:٣"];
 
-    private static ChainSetup Setup(string? build = null, double? standoff = null, IReadOnlyDictionary<string, double>? assumptions = null, Scenario? scenario = null, ChainHooks? hooks = null)
-    {
-        return ChainReport.BuildChainSetup(
-            new ChainRequest { BuildDir = build ?? Build, MidsDir = Fixtures.Store.MidsDirectory, RepoRoot = Fixtures.Store.RepositoryRoot, StandoffFt = standoff, Assumptions = assumptions, Scenario = scenario },
-            hooks);
-    }
-
-    private static string Rules(params StanceReport[] results)
-    {
-        return string.Join(',', results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.RuleId));
-    }
-
-    private static ChainSetup WithoutMoonbeam(ChainSetup setup)
-    {
-        return setup with { Context = setup.Context with { Attacks = [.. setup.Context.Attacks.Where(attack => !string.Equals(attack.FullName, Moonbeam, StringComparison.Ordinal))] } };
-    }
-
-    private static ChainSetup Drained(ChainSetup setup)
-    {
-        return setup with { Context = setup.Context with { Budget = new EnduranceBudget(100.0, 0.0, 50.0) } };
-    }
-
-    private static ChainSetup SingleAttack(double maxEnd)
-    {
-        AttackProfile profile = new("Bolt", Delivery.Ranged, Shape.SingleTarget, Role.Chain, 80.0, 0.0, 0.0, 0, [], []);
-        ChainAttack bolt = new() { FullName = "Bolt", Damage = 100.0, CastTime = 1.0, RechargeTime = CohEngine.Core.Maths.F32.Round(10.0 - AttackChains.ArcanaCastTime(1.0)), EndCost = 5.0, Profile = profile };
-        ChainSetup setup = Setup();
-        return setup with { Context = setup.Context with { Attacks = [bolt], Budget = new EnduranceBudget(maxEnd, 0.0, 0.0) } };
-    }
-
-    private static ChainSetup TwoForms()
-    {
-        ChainSetup setup = Setup();
-        ChainAttack first = setup.Context.Attacks[0];
-        ChainAttack nova = first with { FullName = "Nova.Bolt", Profile = first.Profile with { ModesRequired = ["Nova"] } };
-        return setup with { Context = setup.Context with { Attacks = [.. setup.Context.Attacks, nova] } };
-    }
-
-    private static JsonElement Report(ChainSetup setup, StanceReport result)
-    {
-        return CanonicalPowers.Parse(PyJson.Dumps(ChainReport.StanceToJson(setup, result)));
-    }
-
-    private static string Source(StanceReport result, string name, Func<SourceResult, string> read)
-    {
-        return read(result.Report.Sources.Single(source => string.Equals(source.Source, name, StringComparison.Ordinal)));
-    }
-
     [Fact]
     public void A_real_dump_reports_every_stance_with_positive_dps()
     {
@@ -167,21 +119,6 @@ public sealed class ChainReportPortTests
         Setup(hooks: hooks);
 
         Assert.True(seen.Count > 0 && seen.TrueForAll(resolve => resolve is not null));
-    }
-
-    private static Diagnostic[] DiagnosticsOf(ChainSetup setup, Stance stance)
-    {
-        return [.. ChainReport.RunChain(setup, [stance])[0].Diagnostics];
-    }
-
-    private static PowerDamageRef Ref(string name, double damage = 0.0)
-    {
-        return new PowerDamageRef(name, damage, 1.0, 1.0, 1.0, 0.0, "Click", StatInclude: true, 0.0, 0.0, 0.0, 0.0);
-    }
-
-    private static void WritePower(TempTree tree, string name, string effects)
-    {
-        tree.Write("powers/" + string.Join('/', name.ToLowerInvariant().Split('.')) + ".json", $"{{\"full_name\":\"{name}\",\"effects\":{effects}}}");
     }
 
     [Fact]
@@ -504,5 +441,68 @@ public sealed class ChainReportPortTests
 
         Assert.True(found.Select(diagnostic => diagnostic.RuleId).SequenceEqual(["P-CHAIN-002", "P-CHAIN-002"], StringComparer.Ordinal) && found.All(diagnostic => string.Equals(diagnostic.Severity, "info", StringComparison.Ordinal) && diagnostic.Fix.Length > 0));
         Assert.Contains("A.B.Gone", found[0].Message, StringComparison.Ordinal);
+    }
+
+    private static ChainSetup Setup(string? build = null, double? standoff = null, IReadOnlyDictionary<string, double>? assumptions = null, Scenario? scenario = null, ChainHooks? hooks = null)
+    {
+        return ChainReport.BuildChainSetup(
+            new ChainRequest { BuildDir = build ?? Build, MidsDir = Fixtures.Store.MidsDirectory, RepoRoot = Fixtures.Store.RepositoryRoot, StandoffFt = standoff, Assumptions = assumptions, Scenario = scenario },
+            hooks);
+    }
+
+    private static string Rules(params StanceReport[] results)
+    {
+        return string.Join(',', results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.RuleId));
+    }
+
+    private static ChainSetup WithoutMoonbeam(ChainSetup setup)
+    {
+        return setup with { Context = setup.Context with { Attacks = [.. setup.Context.Attacks.Where(attack => !string.Equals(attack.FullName, Moonbeam, StringComparison.Ordinal))] } };
+    }
+
+    private static ChainSetup Drained(ChainSetup setup)
+    {
+        return setup with { Context = setup.Context with { Budget = new EnduranceBudget(100.0, 0.0, 50.0) } };
+    }
+
+    private static ChainSetup SingleAttack(double maxEnd)
+    {
+        AttackProfile profile = new("Bolt", Delivery.Ranged, Shape.SingleTarget, Role.Chain, 80.0, 0.0, 0.0, 0, [], []);
+        ChainAttack bolt = new() { FullName = "Bolt", Damage = 100.0, CastTime = 1.0, RechargeTime = CohEngine.Core.Maths.F32.Round(10.0 - AttackChains.ArcanaCastTime(1.0)), EndCost = 5.0, Profile = profile };
+        ChainSetup setup = Setup();
+        return setup with { Context = setup.Context with { Attacks = [bolt], Budget = new EnduranceBudget(maxEnd, 0.0, 0.0) } };
+    }
+
+    private static ChainSetup TwoForms()
+    {
+        ChainSetup setup = Setup();
+        ChainAttack first = setup.Context.Attacks[0];
+        ChainAttack nova = first with { FullName = "Nova.Bolt", Profile = first.Profile with { ModesRequired = ["Nova"] } };
+        return setup with { Context = setup.Context with { Attacks = [.. setup.Context.Attacks, nova] } };
+    }
+
+    private static JsonElement Report(ChainSetup setup, StanceReport result)
+    {
+        return CanonicalPowers.Parse(PyJson.Dumps(ChainReport.StanceToJson(setup, result)));
+    }
+
+    private static string Source(StanceReport result, string name, Func<SourceResult, string> read)
+    {
+        return read(result.Report.Sources.Single(source => string.Equals(source.Source, name, StringComparison.Ordinal)));
+    }
+
+    private static Diagnostic[] DiagnosticsOf(ChainSetup setup, Stance stance)
+    {
+        return [.. ChainReport.RunChain(setup, [stance])[0].Diagnostics];
+    }
+
+    private static PowerDamageRef Ref(string name, double damage = 0.0)
+    {
+        return new PowerDamageRef(name, damage, 1.0, 1.0, 1.0, 0.0, "Click", StatInclude: true, 0.0, 0.0, 0.0, 0.0);
+    }
+
+    private static void WritePower(TempTree tree, string name, string effects)
+    {
+        tree.Write("powers/" + string.Join('/', name.ToLowerInvariant().Split('.')) + ".json", $"{{\"full_name\":\"{name}\",\"effects\":{effects}}}");
     }
 }

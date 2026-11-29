@@ -10,60 +10,6 @@ public sealed class DamageSourcesTests
 {
     private const double AuraFull = 10.0 * 3 / 2.0;
 
-    // EndCost, ActivatePeriod, TargetResDebuff and the self buff are set with a with-expression where a test needs them.
-    private static ChainAttack Attack(string name, Role role = Role.Chain, Delivery delivery = Delivery.Ranged, Shape shape = Shape.SingleTarget, double damage = 100.0, double cast = 1.0, double recharge = 1.0)
-    {
-        AttackProfile profile = new(name, delivery, shape, role, 80.0, 0.0, 0.0, 0, [], []);
-        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = 5.0, Profile = profile };
-    }
-
-    private static DamageContext Context(Stance stance = Stance.Melee, IReadOnlyDictionary<string, double>? assumptions = null, double timeline = 1.0, string form = "", Scenario? scenario = null, EnduranceBudget? budget = null, ChainAttack[]? attacks = null)
-    {
-        return new DamageContext
-        {
-            Attacks = attacks ?? [],
-            Budget = budget ?? new EnduranceBudget(100.0, 10.0, 0.0),
-            Stance = stance,
-            Scenario = scenario ?? new Scenario(3),
-            Movement = new Movement(20.0, 40.0),
-            ArchetypeClass = "Class_Test",
-            Assumptions = assumptions ?? new Dictionary<string, double>(StringComparer.Ordinal),
-            TimelineAvailable = timeline,
-            Form = form,
-        };
-    }
-
-    private static DamageContext Of(Stance stance = Stance.Melee, params ChainAttack[] attacks)
-    {
-        return Context(stance, attacks: attacks);
-    }
-
-    private static ChainAttack Aura(double period = 2.0)
-    {
-        return Attack("Aura", Role.Aura, Delivery.Melee, Shape.Pbaoe, damage: 10.0) with { ActivatePeriod = period };
-    }
-
-    private static ChainAttack MeleeHit(string name = "M")
-    {
-        return Attack(name, delivery: Delivery.Melee, recharge: 10.0);
-    }
-
-    private static ChainAttack RangedHit(string name = "R")
-    {
-        return Attack(name, recharge: 10.0);
-    }
-
-    private static ChainAttack Patch(double damage = 50.0, string name = "Patch")
-    {
-        return Attack(name, Role.Patch, Delivery.Ranged, Shape.Location, damage, 1.0, 10.0) with { EndCost = 12.0 };
-    }
-
-    private static ChainAttack Form(string name, double damage, params string[] modes)
-    {
-        ChainAttack attack = Attack(name, damage: damage);
-        return attack with { Profile = attack.Profile with { ModesRequired = modes } };
-    }
-
     [Fact]
     public void Every_source_returns_none_when_its_role_is_absent()
     {
@@ -274,5 +220,59 @@ public sealed class DamageSourcesTests
         Near.Rel(100.0 * 1.2, Scaled("pet"), 1e-4);
         Assert.Equal(0.0, Scaled("buff_cast"));
         Near.Rel(report.Sources.Single(source => string.Equals(source.Source, "chain", StringComparison.Ordinal)).EndPerSec + ((12.0 + 8.0) / cycle), report.TotalDrainPerSec, 1e-4);
+    }
+
+    // EndCost, ActivatePeriod, TargetResDebuff and the self buff are set with a with-expression where a test needs them.
+    private static ChainAttack Attack(string name, Role role = Role.Chain, Delivery delivery = Delivery.Ranged, Shape shape = Shape.SingleTarget, double damage = 100.0, double cast = 1.0, double recharge = 1.0)
+    {
+        AttackProfile profile = new(name, delivery, shape, role, 80.0, 0.0, 0.0, 0, [], []);
+        return new ChainAttack { FullName = name, Damage = damage, CastTime = cast, RechargeTime = recharge, EndCost = 5.0, Profile = profile };
+    }
+
+    private static DamageContext Context(Stance stance = Stance.Melee, IReadOnlyDictionary<string, double>? assumptions = null, double timeline = 1.0, string form = "", Scenario? scenario = null, EnduranceBudget? budget = null, ChainAttack[]? attacks = null)
+    {
+        return new DamageContext
+        {
+            Attacks = attacks ?? [],
+            Budget = budget ?? new EnduranceBudget(100.0, 10.0, 0.0),
+            Stance = stance,
+            Scenario = scenario ?? new Scenario(3),
+            Movement = new Movement(20.0, 40.0),
+            ArchetypeClass = "Class_Test",
+            Assumptions = assumptions ?? new Dictionary<string, double>(StringComparer.Ordinal),
+            TimelineAvailable = timeline,
+            Form = form,
+        };
+    }
+
+    private static DamageContext Of(Stance stance = Stance.Melee, params ChainAttack[] attacks)
+    {
+        return Context(stance, attacks: attacks);
+    }
+
+    private static ChainAttack Aura(double period = 2.0)
+    {
+        return Attack("Aura", Role.Aura, Delivery.Melee, Shape.Pbaoe, damage: 10.0) with { ActivatePeriod = period };
+    }
+
+    private static ChainAttack MeleeHit(string name = "M")
+    {
+        return Attack(name, delivery: Delivery.Melee, recharge: 10.0);
+    }
+
+    private static ChainAttack RangedHit(string name = "R")
+    {
+        return Attack(name, recharge: 10.0);
+    }
+
+    private static ChainAttack Patch(double damage = 50.0, string name = "Patch")
+    {
+        return Attack(name, Role.Patch, Delivery.Ranged, Shape.Location, damage, 1.0, 10.0) with { EndCost = 12.0 };
+    }
+
+    private static ChainAttack Form(string name, double damage, params string[] modes)
+    {
+        ChainAttack attack = Attack(name, damage: damage);
+        return attack with { Profile = attack.Profile with { ModesRequired = modes } };
     }
 }

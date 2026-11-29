@@ -15,10 +15,6 @@ public sealed partial class NoSecretsTests
     [GeneratedRegex("(ANTHROPIC|OPENAI)" + "_API_KEY=\\S+", RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex KeyAssignment { get; }
 
-    private static bool IsBuildOutput(string file) =>
-        file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
-        || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
-
     [Fact]
     public void No_api_key_appears_in_source_tests_or_workflows()
     {
@@ -38,4 +34,8 @@ public sealed partial class NoSecretsTests
 
         Assert.Empty(hits);
     }
+
+    private static bool IsBuildOutput(string file) =>
+        file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+        || file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
 }

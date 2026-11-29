@@ -38,22 +38,6 @@ public sealed class ScoringTests
 
     private static Archetype Scrapper => Computed.Value.Scrapper;
 
-    private static BuildProfile Profile(string name)
-    {
-        JsonElement raw = ProfileResolver.LoadBuildProfiles(Path.Join(Strategy, "build_profiles.json"));
-        return ProfileResolver.Resolve(name, raw, ProfileResolver.LoadBreakpoints(Path.Join(Strategy, "breakpoints.json")), "Scrapper");
-    }
-
-    private static BuildProfile Custom(params Target[] targets)
-    {
-        return new BuildProfile("x", "X", [], targets);
-    }
-
-    private static ScoreResult Score(BuildProfile profile, TotalStatistics? totals = null, IReadOnlyList<PowerStats>? stats = null, double chainDrain = 0.0)
-    {
-        return Scoring.ScoreBuild(profile, totals ?? Base.Totals, Base.TotalsCapped, stats ?? Stats, Scrapper, chainDrain);
-    }
-
     [Fact]
     public void Positional_defense_min_is_the_lowest_of_melee_ranged_aoe()
     {
@@ -252,5 +236,21 @@ public sealed class ScoringTests
     public void Metric_values_print_and_box_as_python_does()
     {
         Assert.Equal(("True", "45.0", (object)true, (object)2.5), (MetricValue.Flag(flag: true).ToPython(), MetricValue.Of(45.0).ToPython(), MetricValue.Flag(flag: true).ToDiagnosticValue(), MetricValue.Of(2.5).ToDiagnosticValue()));
+    }
+
+    private static BuildProfile Profile(string name)
+    {
+        JsonElement raw = ProfileResolver.LoadBuildProfiles(Path.Join(Strategy, "build_profiles.json"));
+        return ProfileResolver.Resolve(name, raw, ProfileResolver.LoadBreakpoints(Path.Join(Strategy, "breakpoints.json")), "Scrapper");
+    }
+
+    private static BuildProfile Custom(params Target[] targets)
+    {
+        return new BuildProfile("x", "X", [], targets);
+    }
+
+    private static ScoreResult Score(BuildProfile profile, TotalStatistics? totals = null, IReadOnlyList<PowerStats>? stats = null, double chainDrain = 0.0)
+    {
+        return Scoring.ScoreBuild(profile, totals ?? Base.Totals, Base.TotalsCapped, stats ?? Stats, Scrapper, chainDrain);
     }
 }
