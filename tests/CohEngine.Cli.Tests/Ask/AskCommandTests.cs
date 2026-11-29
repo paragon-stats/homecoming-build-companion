@@ -199,9 +199,9 @@ public sealed class AskCommandTests : IDisposable
     }
 
     [Theory]
-    [InlineData("the following arguments are required: question; give question", "--build", "x", "--model", "m")]
-    [InlineData("the following arguments are required: --build; give --build", "q", "--model", "m")]
-    [InlineData("the following arguments are required: --model; give --model", "q", "--build", "x")]
+    [InlineData("the following arguments are required: question; give the question to ask as the last argument", "--build", "x", "--model", "m")]
+    [InlineData("the following arguments are required: --build; give --build with the build's Mids dump directory or .mbd file", "q", "--model", "m")]
+    [InlineData("the following arguments are required: --model; give --model with the name of the model to ask", "q", "--build", "x")]
     [InlineData("argument --provider: invalid choice: 'gemini'; choose one of anthropic, openai, mistral, local", "q", "--build", "x", "--model", "m", "--provider", "gemini")]
     [InlineData("unrecognized arguments: --stream; remove it, or use one of --build, --mids-dir, --provider, --model, --base-url, --api-key-env", "q", "--build", "x", "--model", "m", "--stream")]
     [InlineData("unrecognized arguments: second; remove it, or use one of --build, --mids-dir, --provider, --model, --base-url, --api-key-env", "q", "second", "--build", "x", "--model", "m")]

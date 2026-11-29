@@ -25,7 +25,7 @@ public sealed class ValidateCommandTests
     {
         return new()
         {
-            { ["validate"], "the following arguments are required: build_dir; give build_dir" },
+            { ["validate"], "the following arguments are required: build_dir; give the build directory or .mbd file" },
             { ["validate", "a", "b"], "unrecognized arguments: b; remove it, or use one of --mids-dir, --format, --slotting, --expect" },
             { ["validate", "a", "--bogus"], "unrecognized arguments: --bogus; remove it, or use one of --mids-dir, --format, --slotting, --expect" },
             { ["validate", "a", "--format"], "argument --format: expected one argument; give a value after --format" },

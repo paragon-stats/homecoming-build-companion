@@ -65,6 +65,14 @@ public sealed partial class ScoreCommandTests
     }
 
     [Fact]
+    public void A_missing_build_says_what_to_give()
+    {
+        Assert.Equal(
+            (2, string.Empty, "usage: coh-engine score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH]\ncoh-engine score: error: E230: the following arguments are required: build_dir; give the build's Mids dump directory\n"),
+            Run("score"));
+    }
+
+    [Fact]
     public void A_mbd_file_is_refused_because_it_holds_no_power_effects()
     {
         (int code, _, string error) = Run("score", "build.mbd");

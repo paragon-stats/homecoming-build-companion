@@ -46,10 +46,10 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
         };
         problem = (question, choice, values.GetValueOrDefault(BuildOption), values.GetValueOrDefault(ModelOption)) switch
         {
-            (null or "", _, _, _) => UsageError.Required("question"),
+            (null or "", _, _, _) => UsageError.Required("question", "give the question to ask as the last argument"),
             (_, null, _, _) => UsageError.InvalidChoice("--provider", provider, ["anthropic", "openai", "mistral", "local"]),
-            (_, _, null, _) => UsageError.Required(BuildOption),
-            (_, _, _, null) => UsageError.Required(ModelOption),
+            (_, _, null, _) => UsageError.Required(BuildOption, "give --build with the build's Mids dump directory or .mbd file"),
+            (_, _, _, null) => UsageError.Required(ModelOption, "give --model with the name of the model to ask"),
             _ => string.Empty,
         };
         if (problem.Length != 0)

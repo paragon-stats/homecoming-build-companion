@@ -127,7 +127,7 @@ public static class ChainCommand
 
         if (build is null)
         {
-            return Refuse(error, UsageError.Required("build_dir"));
+            return Refuse(error, UsageError.Required("build_dir", "give the build's Mids dump directory"));
         }
 
         return options with { BuildDir = build, Assume = assume };

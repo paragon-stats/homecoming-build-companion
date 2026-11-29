@@ -18,7 +18,7 @@ public sealed class ChainCommandTests
 
     public static TheoryData<string[], string> UsageErrors => new()
     {
-        { [], "the following arguments are required: build_dir; give build_dir" },
+        { [], "the following arguments are required: build_dir; give the build's Mids dump directory" },
         { [Build, "extra"], $"unrecognized arguments: extra; remove it, or use one of {Options}" },
         { [Build, "--bogus", "1"], $"unrecognized arguments: --bogus; remove it, or use one of {Options}" },
         { [Build, "--format"], "argument --format: expected one argument; give a value after --format" },

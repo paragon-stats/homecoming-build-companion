@@ -58,7 +58,7 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
 
         if (build is null)
         {
-            problem = UsageError.Required("build_dir");
+            problem = UsageError.Required("build_dir", "give the build's Mids dump directory");
             return false;
         }
 

@@ -58,10 +58,11 @@ public static class UsageError
 
     /// <summary>A required argument left out.</summary>
     /// <param name="argument">The argument, as the usage line names it.</param>
+    /// <param name="fix">What to give, in words: what the argument is and where it goes.</param>
     /// <returns>The problem and its fix.</returns>
-    public static string Required(string argument)
+    public static string Required(string argument, string fix)
     {
-        return $"the following arguments are required: {argument}; give {argument}";
+        return $"the following arguments are required: {argument}; {fix}";
     }
 
     /// <summary>A value an option takes as a number that is not one.</summary>

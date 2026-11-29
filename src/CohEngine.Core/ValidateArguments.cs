@@ -59,7 +59,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
 
         if (buildPath is null)
         {
-            problem = UsageError.Required("build_dir");
+            problem = UsageError.Required("build_dir", "give the build directory or .mbd file");
             return false;
         }
 
