@@ -361,7 +361,7 @@ public sealed class EngineTools
             RequireFile(buildDir, nameof(buildDir));
             string mids = midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory");
             RequireDirectory(mids, nameof(midsDir));
-            diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(mids), buildDir, mids, checks);
+            diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(), buildDir, mids, checks);
             version = DataVersion.Of([buildDir, mids, .. ExtraFiles(mids, checks)]);
         }
         else

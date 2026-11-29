@@ -159,11 +159,11 @@ public sealed class ValidateExpectTests
     public void A_mbd_file_cannot_be_checked_against_a_claim()
     {
         BuildFixture fixture = Store.Build(Clean);
-        FixedSource source = new(Store.MidsDirectory, new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
+        FixedSource source = new(new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
         using StringWriter output = new() { NewLine = "\r\n" };
         using StringWriter error = new() { NewLine = "\r\n" };
 
-        int code = CliRunner.Run(["validate", "x.mbd", "--expect", "resist_min=1"], output, error, source);
+        int code = CliRunner.Run(["validate", "x.mbd", "--expect", "resist_min=1", "--mids-dir", Store.MidsDirectory], output, error, source);
 
         Assert.Equal(1, code);
         Assert.Equal("error: E163: cannot compute metrics for x.mbd: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead\n", error.ToString());
@@ -193,10 +193,8 @@ public sealed class ValidateExpectTests
         return build.Metrics.Single(metric => string.Equals(metric.Name, name, StringComparison.Ordinal)).Value.ToPython();
     }
 
-    private sealed class FixedSource(string defaultMids, MbdValidationInput build) : IMbdBuildSource
+    private sealed class FixedSource(MbdValidationInput build) : IMbdBuildSource
     {
-        public string DefaultMidsDirectory => defaultMids;
-
         public MbdValidationInput Load(string path, string midsDirectory)
         {
             return build;

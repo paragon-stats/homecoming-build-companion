@@ -135,7 +135,17 @@ public static class CliRunner
 
         return mbdSource is null
             ? throw new EngineException($"{ErrorCodes.E72}: cannot read {parsed.BuildPath}: .mbd validation is not available in this build; validate a Mids dump directory instead")
-            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, parsed.MidsDirectory ?? mbdSource.DefaultMidsDirectory, ChecksOf(parsed));
+            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, parsed.MidsDirectory ?? DefaultMbdMidsDirectory(parsed.BuildPath), ChecksOf(parsed));
+    }
+
+    /// <summary>The shared dump directory of a <c>.mbd</c> without <c>--mids-dir</c>: two levels above it, as for a dump directory.</summary>
+    /// <exception cref="EngineException">E72: that directory holds no <c>powers.json</c>.</exception>
+    private static string DefaultMbdMidsDirectory(string buildPath)
+    {
+        string mids = DumpScoring.DefaultMidsDirectory(buildPath);
+        return File.Exists(Path.Join(mids, "powers.json"))
+            ? mids
+            : throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {mids}, two levels above {buildPath}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps");
     }
 
     private static ValidateChecks ChecksOf(ValidateArguments parsed)

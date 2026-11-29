@@ -81,7 +81,12 @@ public sealed class AskCommandTests : IDisposable
         WithKey("COH_ASK_TEST_KEY_MBD", TestKey);
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-tool-use-validate.json"), Fixture("anthropic-answer.json"));
 
-        (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(Store.MidsDirectory), Args("anthropic", "COH_ASK_TEST_KEY_MBD", Bane));
+        using TempTree tree = new();
+        tree.CopyFiles(Store.MidsDirectory, "shared");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_MBD", build));
 
         Assert.Equal((0, Answer + "\n"), (exit, output));
         Assert.Contains("\"name\":\"validate\"", handler.Sent[0], StringComparison.Ordinal);
@@ -178,7 +183,7 @@ public sealed class AskCommandTests : IDisposable
         string garbled = Path.Join(scratch, "broken.mbd");
         await File.WriteAllTextAsync(garbled, "not a build", TestContext.Current.CancellationToken);
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
-        MbdBuildSource source = new(Store.MidsDirectory);
+        MbdBuildSource source = new();
 
         (int missingExit, _, string missingError) = await RunAsync(handler, source, Args("anthropic", "COH_ASK_TEST_KEY_G", Path.Join(scratch, "no-such-build")));
         (int brokenExit, _, string brokenError) = await RunAsync(handler, source, Args("anthropic", "COH_ASK_TEST_KEY_G", garbled));

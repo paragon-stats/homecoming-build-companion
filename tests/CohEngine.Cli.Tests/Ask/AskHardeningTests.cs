@@ -135,7 +135,9 @@ public sealed class AskHardeningTests : IDisposable
     public async Task The_mbd_extension_is_matched_in_any_case()
     {
         WithKey("COH_ASK_HARD_KEY_5");
-        string upper = Path.Join(scratch, "BUILD.MBD");
+        using TempTree tree = new();
+        tree.CopyFiles(Store.MidsDirectory, "shared");
+        string upper = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "BUILD.MBD");
         File.Copy(Bane, upper);
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
 
@@ -244,7 +246,7 @@ public sealed class AskHardeningTests : IDisposable
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(Store.MidsDirectory), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
+        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
         return (exit, output.ToString(), error.ToString());
     }
 

@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.Json;
 
-using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.BuildFile;
@@ -12,40 +11,11 @@ namespace CohEngine.Core.BuildFile;
 /// <c>PowerSets</c> are passed as written, because the <c>H-FMT</c> rules judge them as written. A <c>.mbd</c> has no
 /// <c>Chosen</c> flag, so a granted pool sub-power counts as a pick (see <see cref="Mbd"/>).
 /// </summary>
-/// <param name="defaultMidsDirectory">The shared-dump directory used when <c>--mids-dir</c> is not given.</param>
-public sealed class MbdBuildSource(string defaultMidsDirectory) : IMbdBuildSource
+public sealed class MbdBuildSource : IMbdBuildSource
 {
-    private const string SolutionFile = "CohEngine.slnx";
-
     /// <inheritdoc/>
-    public string DefaultMidsDirectory { get; } = defaultMidsDirectory;
-
-    /// <summary>Finds the repository's <c>tests/fixtures/mids</c>, the only dump it ships, from a directory inside it.</summary>
-    /// <param name="startDirectory">The directory to search upward from.</param>
-    /// <returns>The directory beside the solution file, or under <paramref name="startDirectory"/> when no solution file is found above it.</returns>
-    public static string LocateDefaultMidsDirectory(string startDirectory)
-    {
-        ArgumentNullException.ThrowIfNull(startDirectory);
-        for (DirectoryInfo? directory = new(startDirectory); directory is not null; directory = directory.Parent)
-        {
-            if (File.Exists(Path.Join(directory.FullName, SolutionFile)))
-            {
-                return Path.Join(directory.FullName, "tests", "fixtures", "mids");
-            }
-        }
-
-        return Path.Join(startDirectory, "tests", "fixtures", "mids");
-    }
-
-    /// <inheritdoc/>
-    /// <exception cref="EngineException">E72: the default shared-dump directory holds no <c>powers.json</c>.</exception>
     public MbdValidationInput Load(string path, string midsDirectory)
     {
-        if (string.Equals(midsDirectory, DefaultMidsDirectory, StringComparison.Ordinal) && !File.Exists(Path.Join(midsDirectory, "powers.json")))
-        {
-            throw new EngineException($"{ErrorCodes.E72}: cannot read the default Mids dump directory {midsDirectory}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps");
-        }
-
         MbdDocument document = Mbd.ReadDocument(path);
         object? level = RawLevel(path);
 

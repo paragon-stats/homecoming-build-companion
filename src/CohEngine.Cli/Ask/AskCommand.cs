@@ -90,7 +90,7 @@ public static class AskCommand
         if (string.Equals(Path.GetExtension(buildPath), ".mbd", StringComparison.OrdinalIgnoreCase))
         {
             // A .mbd holds no dump, so only the rules and the validation of the file itself are on offer.
-            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: .mbd validation is not available in this build; ask about a Mids dump directory instead"), buildPath, mbdSource.DefaultMidsDirectory)));
+            string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: .mbd validation is not available in this build; ask about a Mids dump directory instead"), buildPath, DumpScoring.DefaultMidsDirectory(buildPath))));
             return [Wrap(rules, buildPath), new EngineAiFunction("validate", ToolDescriptions.ValidateFile, """{"type":"object","properties":{}}""", _ => validation)];
         }
 
