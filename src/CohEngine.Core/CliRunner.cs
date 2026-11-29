@@ -31,8 +31,8 @@ public static class CliRunner
         switch (args)
         {
             case []:
-                output.WriteLine("coh_engine: MidsReborn build-math port.");
-                output.WriteLine("Spec: docs/engine/mids-port-spec.md. Commands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask.");
+                output.WriteLine("coh-engine: the build engine for City of Heroes: Homecoming, with the build math of MidsReborn.");
+                output.WriteLine("Commands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask. Run coh-engine --help for the usage.");
                 return 0;
             case ["--version"]:
                 output.WriteLine("coh-engine " + EngineInfo.Version);
@@ -61,15 +61,15 @@ public static class CliRunner
         }
     }
 
-    /// <summary>Lists the registries with the headings and order <c>python -m coh_engine rules</c> prints.</summary>
+    /// <summary>Lists the registries under their headings, in registry order.</summary>
     private static void PrintRules(TextWriter output)
     {
         (string Heading, IReadOnlyList<RuleInfo> Rules)[] sections =
         [
-            ("legality rules (a new dimension is a new @legality_rule):", RuleRegistry.Legality),
-            ("hard-limit rules (a new limit is a new @hard_limit_rule):", RuleRegistry.HardLimits),
-            ("enhancement aspect handlers (a new aspect is a new @_register):", RuleRegistry.EnhancementAspects),
-            ("scoring metrics (a new metric is a new @metric):", RuleRegistry.Metrics),
+            ("legality rules:", RuleRegistry.Legality),
+            ("hard-limit rules:", RuleRegistry.HardLimits),
+            ("enhancement aspect handlers:", RuleRegistry.EnhancementAspects),
+            ("scoring metrics:", RuleRegistry.Metrics),
         ];
         foreach ((string heading, IReadOnlyList<RuleInfo> rules) in sections)
         {

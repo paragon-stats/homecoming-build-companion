@@ -119,7 +119,7 @@ public sealed class SetBonusParityTests
     {
         BuildInputs inputs = new(SetBonusBuild);
         ArgumentException error = Assert.Throws<ArgumentException>(() => EngineRun.Totals(inputs, new Pipeline.BuildOptions { SetDb = Fixtures.Store.SetBonuses }));
-        Assert.StartsWith("E14: set_db was supplied but slots and enh_db is None", error.Message, StringComparison.Ordinal);
+        Assert.StartsWith("E14: a set database was given without the slots and the enhancement database; ", error.Message, StringComparison.Ordinal);
     }
 
     [Fact]

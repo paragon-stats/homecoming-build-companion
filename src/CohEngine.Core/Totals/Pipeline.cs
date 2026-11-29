@@ -160,10 +160,10 @@ internal static class Pipeline
 
         if (build.Slots is null || build.EnhDb is null)
         {
-            string missing = string.Join(" and ", new[] { ("slots", build.Slots is null), ("enh_db", build.EnhDb is null) }.Where(item => item.Item2).Select(item => item.Item1));
+            string missing = string.Join(" and ", new[] { ("the slots", build.Slots is null), ("the enhancement database", build.EnhDb is null) }.Where(item => item.Item2).Select(item => item.Item1));
             throw new ArgumentException(
-                $"{ErrorCodes.E14}: set_db was supplied but {missing} is None; assembling the set-bonus "
-                + "virtual power requires slots and enh_db — pass them together with set_db",
+                $"{ErrorCodes.E14}: a set database was given without {missing}; assembling the set-bonus "
+                + "virtual power needs the slots and the enhancement database, so pass them together with the set database",
                 nameof(build));
         }
 

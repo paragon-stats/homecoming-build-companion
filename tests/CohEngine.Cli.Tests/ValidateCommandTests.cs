@@ -178,7 +178,7 @@ public sealed class ValidateCommandTests
     {
         (int code, string output, _) = Run();
 
-        Assert.Equal((0, "coh_engine: MidsReborn build-math port.\nSpec: docs/engine/mids-port-spec.md. Commands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask.\n"), (code, output));
+        Assert.Equal((0, "coh-engine: the build engine for City of Heroes: Homecoming, with the build math of MidsReborn.\nCommands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask. Run coh-engine --help for the usage.\n"), (code, output));
     }
 
     [Fact]
