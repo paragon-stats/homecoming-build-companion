@@ -13,7 +13,11 @@ public sealed class ValidateCommandTests
 {
     private const string Build = "shield_scrapper_set_bonuses";
 
+    private const string ValidateUsage = "usage: coh-engine validate <build> [--mids-dir DIR] [--format text|json] [--slotting] [--expect NAME=VALUE]... (a claim holds when the number, rounded half away from zero to the claim's own decimal places, equals it)";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
+
+    private static readonly string Mbd = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
 
     private static string BuildDirectory => Path.Join(Store.MidsDirectory, "builds", Build);
 
@@ -21,13 +25,13 @@ public sealed class ValidateCommandTests
     {
         return new()
         {
-            { ["validate"], "the following arguments are required: build_dir" },
-            { ["validate", "a", "b"], "unrecognized arguments: b" },
-            { ["validate", "a", "--bogus"], "unrecognized arguments: --bogus" },
-            { ["validate", "a", "--format"], "argument --format: expected one argument" },
-            { ["validate", "a", "--mids-dir"], "argument --mids-dir: expected one argument" },
-            { ["validate", "a", "--format", "xml"], "argument --format: invalid choice: 'xml' (choose from 'text', 'json')" },
-            { ["validate", "a", "--format=yaml"], "argument --format: invalid choice: 'yaml' (choose from 'text', 'json')" },
+            { ["validate"], "the following arguments are required: build_dir; give the build directory or .mbd file" },
+            { ["validate", "a", "b"], "unrecognized arguments: b; remove it, or use one of --mids-dir, --format, --slotting, --expect" },
+            { ["validate", "a", "--bogus"], "unrecognized arguments: --bogus; remove it, or use one of --mids-dir, --format, --slotting, --expect" },
+            { ["validate", "a", "--format"], "argument --format: expected one argument; give a value after --format" },
+            { ["validate", "a", "--mids-dir"], "argument --mids-dir: expected one argument; give a value after --mids-dir" },
+            { ["validate", "a", "--format", "xml"], "argument --format: invalid choice: 'xml'; choose one of text, json" },
+            { ["validate", "a", "--format=yaml"], "argument --format: invalid choice: 'yaml'; choose one of text, json" },
         };
     }
 
@@ -37,7 +41,15 @@ public sealed class ValidateCommandTests
     {
         (int code, string output, string error) = Run(args);
 
-        Assert.Equal((2, string.Empty, true), (code, output, error.EndsWith($"coh-engine validate: error: {problem}\n", StringComparison.Ordinal)));
+        Assert.Equal((2, string.Empty, $"{ValidateUsage}\ncoh-engine validate: error: E230: {problem}\n"), (code, output, error));
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public void Help_after_validate_prints_its_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, ValidateUsage + "\n", string.Empty), Run("validate", flag));
     }
 
     [Fact]
@@ -72,9 +84,9 @@ public sealed class ValidateCommandTests
     }
 
     [Fact]
-    public void A_missing_directory_is_e72_without_a_file_name()
+    public void A_missing_directory_is_e72_with_the_systems_reason_which_names_the_path()
     {
-        Assert.Equal("error: E72: cannot read an input file: No such file or directory; check that the path exists and is readable\n", RunThrowing(new DirectoryNotFoundException("gone")).Error);
+        Assert.Equal("error: E72: cannot read an input file: Could not find a part of the path 'C:\\x'; check that the path exists and is readable\n", RunThrowing(new DirectoryNotFoundException("Could not find a part of the path 'C:\\x'.")).Error);
     }
 
     [Fact]
@@ -132,11 +144,46 @@ public sealed class ValidateCommandTests
     }
 
     [Fact]
+    public void A_coded_unsupported_feature_is_one_line_and_exit_1_and_an_uncoded_one_is_not_an_input_error()
+    {
+        Assert.Equal((1, string.Empty, "error: E15: DPS for X requires a later port\n"), RunThrowing(new NotSupportedException("E15: DPS for X requires a later port")));
+        Assert.Throws<NotSupportedException>(() => RunThrowing(new NotSupportedException("A .mbd file is written by Mbd.Serialize, not by this converter.")));
+    }
+
+    [Fact]
     public void A_mbd_without_a_source_is_unavailable()
     {
-        (int code, string output, string error) = Run("validate", "build.mbd");
+        (int code, string output, string error) = Run("validate", Mbd);
 
-        Assert.Equal((1, string.Empty, "error: E72: cannot read build.mbd: .mbd validation is not available in this build; validate a Mids dump directory instead\n"), (code, output, error));
+        Assert.Equal((1, string.Empty, $"error: E72: cannot read {Mbd}: .mbd validation is not available in this build; validate a Mids dump directory instead\n"), (code, output, error));
+    }
+
+    [Fact]
+    public void A_mbd_path_is_known_by_its_extension_in_any_letter_case()
+    {
+        using TempTree tree = new();
+        string upper = Path.Join(tree.Root, "BUILD.MBD");
+        File.Copy(Mbd, upper);
+
+        (int code, string output, string error) = Run("validate", upper);
+
+        Assert.Equal((1, string.Empty, $"error: E72: cannot read {upper}: .mbd validation is not available in this build; validate a Mids dump directory instead\n"), (code, output, error));
+    }
+
+    [Theory]
+    [InlineData("no-such-build")]
+    [InlineData("no-such-build.mbd")]
+    public void A_build_that_does_not_exist_is_e164_naming_it(string build)
+    {
+        string kind = build.EndsWith(".mbd", StringComparison.Ordinal) ? "file" : "directory";
+
+        Assert.Equal((1, string.Empty, $"error: E164: build_dir '{build}' does not exist; give an existing {kind}\n"), Run("validate", build));
+    }
+
+    [Fact]
+    public void A_shared_directory_that_does_not_exist_is_e164_naming_it()
+    {
+        Assert.Equal((1, string.Empty, "error: E164: --mids-dir 'no-such-mids' does not exist; give an existing directory\n"), Run("validate", BuildDirectory, "--mids-dir", "no-such-mids"));
     }
 
     [Fact]
@@ -144,19 +191,19 @@ public sealed class ValidateCommandTests
     {
         BuildFixture fixture = Store.Build(Build);
         MbdFormat format = new(["a", "b"], "50", new Dictionary<int, (int Min, int Max)>());
-        FixedSource source = new(Store.MidsDirectory, new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), format));
+        FixedSource source = new(new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), format));
 
-        (int code, string output, _) = Run(source, "validate", "x.mbd", "--format", "json");
+        (int code, string output, _) = Run(source, "validate", Mbd, "--format", "json", "--mids-dir", Store.MidsDirectory);
 
         Assert.Equal((1, true, true), (code, output.Contains("H-FMT-001", StringComparison.Ordinal), output.Contains("H-FMT-003", StringComparison.Ordinal)));
     }
 
     [Fact]
-    public void A_mbd_uses_the_given_mids_directory_over_the_default()
+    public void A_mbd_uses_the_given_mids_directory()
     {
-        FixedSource source = new(Path.Join(Path.GetTempPath(), "coh-not-there"), new MbdValidationInput([], new Dictionary<int, IReadOnlyList<SlotRef>>(), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
+        FixedSource source = new(new MbdValidationInput([], new Dictionary<int, IReadOnlyList<SlotRef>>(), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
 
-        Assert.Equal((0, "no violations\n"), Run(source, "validate", "x.mbd", "--mids-dir", Store.MidsDirectory) is (var code, var output, _) ? (code, output) : default);
+        Assert.Equal((0, "no violations\n"), Run(source, "validate", Mbd, "--mids-dir", Store.MidsDirectory) is (var code, var output, _) ? (code, output) : default);
     }
 
     [Fact]
@@ -178,7 +225,7 @@ public sealed class ValidateCommandTests
     {
         (int code, string output, _) = Run();
 
-        Assert.Equal((0, "coh_engine: MidsReborn build-math port.\nSpec: docs/engine/mids-port-spec.md. Commands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask.\n"), (code, output));
+        Assert.Equal((0, "coh-engine: the build engine for City of Heroes: Homecoming, with the build math of MidsReborn.\nCommands: rules, validate, chain, score, extract-canonical, patch-notes, source-manifest, mcp, ask. Run coh-engine --help for the usage.\n"), (code, output));
     }
 
     [Fact]
@@ -218,7 +265,7 @@ public sealed class ValidateCommandTests
     {
         string mbd = BuildFileFixtures.Sample("community/arachnos-widow/general/unknown-melee.mbd");
 
-        (int code, string output, _) = Run(new MbdBuildSource(Store.MidsDirectory), "validate", mbd, "--slotting");
+        (int code, string output, _) = Run(new MbdBuildSource(), "validate", mbd, "--slotting", "--mids-dir", Store.MidsDirectory);
 
         Assert.Equal(2, code);
         Assert.Contains("warning: P-POWER-001:", output, StringComparison.Ordinal);
@@ -239,10 +286,10 @@ public sealed class ValidateCommandTests
 
     private static (int Code, string Output, string Error) Run(IMbdBuildSource? source, params string[] args)
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(args, output, error, source);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+        return (code, output.ToString(), error.ToString());
     }
 
     private static (int Code, string Output, string Error) Run(params string[] args)
@@ -252,7 +299,7 @@ public sealed class ValidateCommandTests
 
     private static (int Code, string Output, string Error) RunThrowing(Exception exception)
     {
-        return Run(new ThrowingSource(exception), "validate", "x.mbd", "--mids-dir", Store.MidsDirectory);
+        return Run(new ThrowingSource(exception), "validate", Mbd, "--mids-dir", Store.MidsDirectory);
     }
 
     private static string[] Lines(string output)
@@ -272,18 +319,14 @@ public sealed class ValidateCommandTests
 
     private sealed class ThrowingSource(Exception exception) : IMbdBuildSource
     {
-        public string DefaultMidsDirectory => string.Empty;
-
         public MbdValidationInput Load(string path, string midsDirectory)
         {
             throw exception;
         }
     }
 
-    private sealed class FixedSource(string defaultMids, MbdValidationInput build) : IMbdBuildSource
+    private sealed class FixedSource(MbdValidationInput build) : IMbdBuildSource
     {
-        public string DefaultMidsDirectory => defaultMids;
-
         public MbdValidationInput Load(string path, string midsDirectory)
         {
             return build;

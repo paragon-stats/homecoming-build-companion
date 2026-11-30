@@ -108,7 +108,8 @@ public sealed class IncarnateParityTests
     {
         BuildInputs inputs = new(Incarnate);
         ArgumentException error = Assert.Throws<ArgumentException>(() => EngineRun.Totals(inputs, new Pipeline.BuildOptions { Incarnates = inputs.Fixture.Incarnates }));
-        Assert.StartsWith("E21", error.Message, StringComparison.Ordinal);
+        Assert.Equal("E21: incarnates need the build's slots, the enhancement database and the modifier tables, because an incarnate's enhancement folds through the per-effect multiplier and per-power scalar path; load all three from the dump (Parameter 'build')", error.Message);
+        Assert.All(["Python", "decorator", "argparse", ".py"], word => Assert.DoesNotContain(word, error.Message, StringComparison.OrdinalIgnoreCase));
     }
 
     private static BaseTotals Compute(string name)

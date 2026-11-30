@@ -15,13 +15,19 @@ public sealed class MbdValidateTests : IDisposable
     private static readonly CliCapture Capture = new(FixtureStore.Locate(AppContext.BaseDirectory));
     private static readonly string Bane = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
     private static readonly string Tanker = Path.Join(Capture.Store.MidsDirectory, "builds", "wpss_tanker_leadership");
-    private static readonly MbdBuildSource Source = new(Capture.Store.MidsDirectory);
+    private static readonly MbdBuildSource Source = new();
+    private static readonly string SharedDumps = FixtureStore.Locate(AppContext.BaseDirectory).MidsDirectory;
 
     private readonly string scratch = Directory.CreateTempSubdirectory("coh-mbd-validate").FullName;
 
     public static TheoryData<string> Builds()
     {
         return [.. Capture.Names("validate-mbd")];
+    }
+
+    public static TheoryData<string> SharedFiles()
+    {
+        return [.. BuildPaths.MbdSharedFiles];
     }
 
     public static TheoryData<string> CuratedSamples()
@@ -38,14 +44,14 @@ public sealed class MbdValidateTests : IDisposable
     [MemberData(nameof(Builds))]
     public void Validate_text_matches_the_python_output(string name)
     {
-        Assert.Equal((Capture.Output("validate-mbd", name, "txt"), Capture.ExitCode("validate-mbd", name)), CliCapture.Run(Source, "validate", CliCapture.MbdPath(name), "--format", "text"));
+        Assert.Equal((Capture.Output("validate-mbd", name, "txt"), Capture.ExitCode("validate-mbd", name)), Validate(CliCapture.MbdPath(name), "--format", "text"));
     }
 
     [Theory]
     [MemberData(nameof(Builds))]
     public void Validate_json_matches_the_python_output(string name)
     {
-        Assert.Equal((Capture.Output("validate-mbd", name, "json"), Capture.ExitCode("validate-mbd", name)), CliCapture.Run(Source, "validate", CliCapture.MbdPath(name), "--format", "json"));
+        Assert.Equal((Capture.Output("validate-mbd", name, "json"), Capture.ExitCode("validate-mbd", name)), Validate(CliCapture.MbdPath(name), "--format", "json"));
     }
 
     [Fact]
@@ -59,7 +65,7 @@ public sealed class MbdValidateTests : IDisposable
     {
         string swapped = BuildFileFixtures.SwappedLevelOneCopy("reference/arachnos-soldier/bane-melee/4-star.mbd", scratch);
 
-        (string output, int code) = CliCapture.Run(Source, "validate", swapped);
+        (string output, int code) = Validate(swapped);
 
         Assert.Equal(1, code);
         Assert.Contains("error: H-POWER-006: 'Training_Gadgets.Bane_Spider_Training.Bane_Spider_Armor', the secondary pick, comes before 'Arachnos_Soldiers.Bane_Spider_Soldier.BS_Bash'", output, StringComparison.Ordinal);
@@ -68,8 +74,8 @@ public sealed class MbdValidateTests : IDisposable
     [Fact]
     public void A_bare_mbd_validates_without_a_harness_dump()
     {
-        (string json, int jsonCode) = CliCapture.Run(Source, "validate", Bane, "--format", "json");
-        (_, int textCode) = CliCapture.Run(Source, "validate", Bane);
+        (string json, int jsonCode) = Validate(Bane, "--format", "json");
+        (_, int textCode) = Validate(Bane);
 
         Assert.Equal((true, true, true), (jsonCode is 0 or 2, textCode is 0 or 2, Rules(json).TrueForAll(rule => !string.Equals(rule.Severity, "error", StringComparison.Ordinal))));
     }
@@ -79,7 +85,7 @@ public sealed class MbdValidateTests : IDisposable
     {
         string path = Mutated(document => document["PowerSets"]!.AsArray().RemoveAt(7));
 
-        Assert.Contains("H-FMT-001", Ids(CliCapture.Run(Source, "validate", path, "--format", "json").Output));
+        Assert.Contains("H-FMT-001", Ids(Validate(path, "--format", "json").Output));
     }
 
     [Fact]
@@ -96,7 +102,7 @@ public sealed class MbdValidateTests : IDisposable
             enhancement["IoLevel"] = 50;
         });
 
-        Assert.Contains("H-FMT-002", Ids(CliCapture.Run(Source, "validate", path, "--format", "json").Output));
+        Assert.Contains("H-FMT-002", Ids(Validate(path, "--format", "json").Output));
     }
 
     // Each message and exit code is the Python engine's output for the same file, captured once at commit 1adeb627.
@@ -113,7 +119,7 @@ public sealed class MbdValidateTests : IDisposable
     {
         string path = WithLevel(token);
 
-        (string output, int code) = CliCapture.Run(Source, "validate", path, "--format", "json");
+        (string output, int code) = Validate(path, "--format", "json");
 
         Assert.Equal((exitCode, $"the header Level {shown} is not a string of an integer from 0 to 49"), (code, Rules(output).Single(rule => string.Equals(rule.Id, "H-FMT-003", StringComparison.Ordinal)).Message));
     }
@@ -121,7 +127,7 @@ public sealed class MbdValidateTests : IDisposable
     [Fact]
     public void A_string_level_in_range_is_not_reported()
     {
-        Assert.DoesNotContain("H-FMT-003", Ids(CliCapture.Run(Source, "validate", WithLevel("\"5\""), "--format", "json").Output));
+        Assert.DoesNotContain("H-FMT-003", Ids(Validate(WithLevel("\"5\""), "--format", "json").Output));
     }
 
     [Theory]
@@ -150,16 +156,92 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
-    public void A_default_directory_without_dumps_names_the_directory_and_the_flag()
+    public void Without_the_flag_a_grandparent_without_dumps_is_e72_naming_the_directory_and_the_flag()
     {
-        string missing = Path.Join(scratch, "no-dumps");
-        MbdBuildSource source = new(missing);
+        string build = Path.Join(Directory.CreateDirectory(Path.Join(scratch, "a", "b")).FullName, "x.mbd");
+        File.Copy(Bane, build);
 
         using StringWriter output = new();
-        using StringWriter error = new() { NewLine = "\n" };
-        int code = CliRunner.Run(["validate", Bane], output, error, source);
+        using StringWriter error = new() { NewLine = "\r\n" };
+        int code = CliRunner.Run(["validate", build], output, error, Source);
 
-        Assert.Equal((1, $"error: E72: cannot read the default Mids dump directory {missing}, which holds no powers.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
+    }
+
+    [Fact]
+    public void Without_the_flag_a_grandparent_with_a_stray_powers_file_is_e72_naming_the_first_missing_file()
+    {
+        using TempTree tree = new();
+        tree.Write("a/powers.json", "[]");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("a/b")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        (int code, string text) = Refused("validate", build);
+
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+    }
+
+    [Fact]
+    public void Without_the_flag_a_dump_directory_whose_default_holds_no_dumps_is_e72_naming_it_and_the_flag()
+    {
+        using TempTree tree = new();
+        string build = tree.CopyFiles(Path.Join(SharedDumps, "builds", "shield_scrapper_set_bonuses"), "a/b/c");
+
+        (int code, string text) = Refused("validate", build);
+
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+    }
+
+    [Fact]
+    public void The_flag_beats_an_empty_default_for_a_dump_directory()
+    {
+        using TempTree tree = new();
+        string build = tree.CopyFiles(Path.Join(SharedDumps, "builds", "shield_scrapper_set_bonuses"), "a/b/c");
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = CliRunner.Run(["validate", build, "--mids-dir", SharedDumps], output, error, Source);
+
+        Assert.Equal((1, string.Empty), (code, error.ToString()));
+    }
+
+    [Fact]
+    public void A_shared_directory_holding_only_the_listed_files_validates_a_mbd_as_the_full_one_does()
+    {
+        using TempTree tree = new();
+        string shared = Directory.CreateDirectory(tree.FullPath("shared")).FullName;
+        foreach (string file in BuildPaths.MbdSharedFiles)
+        {
+            File.Copy(Path.Join(Capture.Store.MidsDirectory, file), Path.Join(shared, file));
+        }
+
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
+
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
+    }
+
+    [Theory]
+    [MemberData(nameof(SharedFiles))]
+    public void Each_listed_file_is_read_by_mbd_validation(string file)
+    {
+        using TempTree tree = new();
+        string shared = tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        File.Delete(Path.Join(shared, file));
+
+        (int code, string text) = Refused("validate", Bane, "--mids-dir", shared);
+
+        Assert.Equal((1, true), (code, text.StartsWith("error: E72: cannot read ", StringComparison.Ordinal) && text.Contains(file, StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void A_directory_named_like_a_mbd_is_e164_saying_it_is_a_directory()
+    {
+        string build = Directory.CreateDirectory(Path.Join(scratch, "x.mbd")).FullName;
+
+        (int code, string text) = Refused("validate", build, "--mids-dir", Capture.Store.MidsDirectory);
+
+        Assert.Equal((1, $"error: E164: build_dir '{build}' is a directory, not a file; give the file itself\n"), (code, text));
     }
 
     [Fact]
@@ -192,36 +274,37 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
-    public void The_default_mids_directory_is_the_repositorys_dump()
+    public void Without_the_flag_the_shared_directory_is_two_levels_above_the_mbd_as_for_a_dump()
     {
-        string nowhere = Directory.CreateDirectory(Path.Join(scratch, "empty")).FullName;
+        using TempTree tree = new();
+        tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
 
-        Assert.Equal(
-            (Capture.Store.MidsDirectory, Path.Join(nowhere, "tests", "fixtures", "mids")),
-            (MbdBuildSource.LocateDefaultMidsDirectory(AppContext.BaseDirectory), MbdBuildSource.LocateDefaultMidsDirectory(nowhere)));
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
     }
 
     [Fact]
-    public void The_default_mids_directory_is_used_without_the_flag()
+    public void The_mids_directory_flag_beats_the_derived_default_when_both_exist_and_differ()
     {
-        MbdBuildSource source = new(MbdBuildSource.LocateDefaultMidsDirectory(AppContext.BaseDirectory));
+        using TempTree tree = new();
+        tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        tree.Write("shared/powers.json", "[]");
+        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
+        File.Copy(Bane, build);
 
-        Assert.Equal(Source.DefaultMidsDirectory, source.DefaultMidsDirectory);
-        Assert.Equal(CliCapture.Run(Source, "validate", Bane), CliCapture.Run(source, "validate", Bane));
+        (string defaultOutput, int defaultCode) = CliCapture.Run(Source, "validate", build);
+
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build, "--mids-dir", Capture.Store.MidsDirectory));
+        Assert.NotEqual(Validate(Bane), (defaultOutput, defaultCode));
     }
 
     [Fact]
-    public void The_mids_directory_flag_overrides_the_default()
+    public void Without_the_flag_a_sample_build_outside_a_dump_tree_is_refused()
     {
-        MbdBuildSource source = new(Path.Join(scratch, "not-there"));
+        (_, int code) = CliCapture.Run(Source, "validate", Bane);
 
-        Assert.Equal(CliCapture.Run(Source, "validate", Bane), CliCapture.Run(source, "validate", Bane, "--mids-dir", Capture.Store.MidsDirectory));
-    }
-
-    [Fact]
-    public void The_locator_refuses_a_null_directory()
-    {
-        Assert.Throws<ArgumentNullException>(() => MbdBuildSource.LocateDefaultMidsDirectory(null!));
+        Assert.Equal(1, code);
     }
 
     [Theory]
@@ -258,11 +341,24 @@ public sealed class MbdValidateTests : IDisposable
         return new(Rules(json).Select(rule => rule.Id), StringComparer.Ordinal);
     }
 
+    private static (string Output, int ExitCode) Validate(params string[] args)
+    {
+        return CliCapture.Run(Source, ["validate", .. args, "--mids-dir", Capture.Store.MidsDirectory]);
+    }
+
+    private static (int Code, string Error) Refused(params string[] args)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new() { NewLine = "\r\n" };
+        int code = CliRunner.Run(args, output, error, Source);
+        return (code, error.ToString());
+    }
+
     private static (int Code, string Error) RunError(string path)
     {
         using StringWriter output = new();
-        using StringWriter error = new() { NewLine = "\n" };
-        int code = CliRunner.Run(["validate", path], output, error, Source);
+        using StringWriter error = new() { NewLine = "\r\n" };
+        int code = CliRunner.Run(["validate", path, "--mids-dir", Capture.Store.MidsDirectory], output, error, Source);
         return (code, error.ToString());
     }
 

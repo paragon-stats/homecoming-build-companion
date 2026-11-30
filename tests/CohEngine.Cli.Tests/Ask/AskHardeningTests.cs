@@ -13,6 +13,8 @@ public sealed class AskHardeningTests : IDisposable
     private const string Question = "Which class is this build?";
     private const string TestKey = "sk-test-secret-value";
 
+    private const string AskUsage = "usage: coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
     private static readonly string Dump = Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
     private static readonly string Bane = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
@@ -35,7 +37,8 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), TestContext.Current.CancellationToken, args);
 
         Assert.Equal((2, string.Empty), (exit, output));
-        Assert.Contains($"argument {option[..^1]}: expected a non-empty value", error, StringComparison.Ordinal);
+        string flag = option[..^1];
+        Assert.Equal($"{AskUsage}\ncoh-engine ask: error: E230: argument {flag}: expected a non-empty value; give a value after {flag}\n", error);
     }
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), TestContext.Current.CancellationToken, args);
 
         Assert.Equal(2, exit);
-        Assert.Contains("argument --api-key-env: takes the name of an environment variable, not a key", error, StringComparison.Ordinal);
+        Assert.Equal($"{AskUsage}\ncoh-engine ask: error: E230: argument --api-key-env: takes the name of an environment variable, not a key; give the variable's name, such as ANTHROPIC_API_KEY\n", error);
         Assert.DoesNotContain(TestKey, output + error, StringComparison.Ordinal);
     }
 
@@ -96,7 +99,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(handler, TestContext.Current.CancellationToken, Args(provider, "COH_ASK_HARD_KEY_2", url));
 
         Assert.Equal((1, string.Empty), (exit, output));
-        Assert.Equal($"error: E132: base URL '{new Uri(url)}' is http on a remote host, which would send the key unencrypted; use https, or a loopback address such as http://localhost" + Environment.NewLine, error);
+        Assert.Equal($"error: E132: base URL '{new Uri(url)}' is http on a remote host, which would send the key unencrypted; use https, or a loopback address such as http://localhost" + "\n", error);
         Assert.Empty(handler.Sent);
     }
 
@@ -124,7 +127,7 @@ public sealed class AskHardeningTests : IDisposable
         WithKey("COH_ASK_HARD_KEY_4");
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
 
-        (int exit, string output, string error) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_4", build: scratch));
+        (int exit, string output, string error) = await RunAsync(handler, TestContext.Current.CancellationToken, [.. Args("anthropic", "COH_ASK_HARD_KEY_4", build: scratch), "--mids-dir", Store.MidsDirectory]);
 
         Assert.Equal((1, string.Empty), (exit, output));
         Assert.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '", error, StringComparison.Ordinal);
@@ -135,7 +138,9 @@ public sealed class AskHardeningTests : IDisposable
     public async Task The_mbd_extension_is_matched_in_any_case()
     {
         WithKey("COH_ASK_HARD_KEY_5");
-        string upper = Path.Join(scratch, "BUILD.MBD");
+        using TempTree tree = new();
+        tree.CopyFiles(Store.MidsDirectory, "shared");
+        string upper = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "BUILD.MBD");
         File.Copy(Bane, upper);
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
 
@@ -206,7 +211,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(anthropic, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_10"));
 
         Assert.Equal(1, exit);
-        Assert.StartsWith("error: Anthropic API 401 authentication_error: invalid x-api-key", error, StringComparison.Ordinal);
+        Assert.StartsWith("error: E131: Anthropic API 401 authentication_error: invalid x-api-key", error, StringComparison.Ordinal);
         Assert.DoesNotContain(TestKey, output + error, StringComparison.Ordinal);
     }
 
@@ -219,7 +224,8 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_11"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("argument --stance: invalid choice", handler.Sent[1], StringComparison.Ordinal);
+        string sent = handler.Sent[1].Replace("\\" + "u0022", "\"", StringComparison.Ordinal).Replace("\\\"", "\"", StringComparison.Ordinal);
+        Assert.Contains("; argument \"stance\" is \"side\"; expected one of melee, ranged, hybrid, all; send every argument", sent, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -231,7 +237,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, _, _) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("openai", "COH_ASK_HARD_KEY_12"));
 
         Assert.Equal(0, exit);
-        Assert.Contains("the tool was not run", handler.Sent[1], StringComparison.Ordinal);
+        Assert.Contains("error: E231: an argument is missing", handler.Sent[1], StringComparison.Ordinal);
         Assert.DoesNotContain("Class_Scrapper", handler.Sent[1], StringComparison.Ordinal);
     }
 
@@ -244,7 +250,7 @@ public sealed class AskHardeningTests : IDisposable
     {
         using StringWriter output = new();
         using StringWriter error = new();
-        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(Store.MidsDirectory), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
+        int exit = await AskCommand.RunAsync(args, output, error, new MbdBuildSource(), handler, AskCommandTests.UnsetBaseUrlVariable, token).ConfigureAwait(false);
         return (exit, output.ToString(), error.ToString());
     }
 

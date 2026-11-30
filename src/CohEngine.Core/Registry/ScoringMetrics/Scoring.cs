@@ -143,8 +143,8 @@ internal static class Scoring
         {
             string known = PyText.List(RuleRegistry.ScoringMetrics.Select(candidate => candidate.Info.Id));
             throw new EngineException(
-                $"{ErrorCodes.E17}: unknown scoring metric {PyText.Repr(name)}; register it with @metric({PyText.Repr(name)}) before using it in a "
-                + $"profile (known metrics: {known})");
+                $"{ErrorCodes.E17}: unknown scoring metric {PyText.Repr(name)} (known metrics: {known}); "
+                + "name one of the known metrics in the profile's target, or add the metric to the engine's scoring registry first");
         }
 
         return metric.Evaluate(totals, powerStats);

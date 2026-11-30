@@ -136,7 +136,7 @@ public static class PetDamage
         string path = Path.Join(canonicalRoot, "entities", entity.Name.ToLowerInvariant() + ".json");
         if (!File.Exists(path) || new FileInfo(path).Length == 0)
         {
-            throw new EngineException($"{ErrorCodes.E60}: entity {entity.Name} (summoned by {summonName}) has no file {path}; restore the canonical entity");
+            throw new EngineException($"{ErrorCodes.E60}: entity {entity.Name} (summoned by {summonName}) has no entity file {Path.GetFileName(path)}; restore the canonical entity");
         }
 
         return CanonicalJson.ReadJson(path, ErrorCodes.E63);
@@ -151,7 +151,7 @@ public static class PetDamage
         }
         catch (EngineException error)
         {
-            throw new EngineException($"{ErrorCodes.E60}: pet powers of {entity.Name} missing ({error.Message}); restore the canonical files", error);
+            throw new EngineException($"{ErrorCodes.E60}: pet powers of {entity.Name} have no canonical power file; restore the canonical files", error);
         }
     }
 

@@ -13,6 +13,14 @@ namespace CohEngine.Core;
 /// <param name="MathsPath"><c>Maths.mhd</c>, or null for the default.</param>
 internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory, string? AttribModPath, string? MathsPath)
 {
+    private const string MidsDirOption = "--mids-dir";
+
+    private const string AttribModOption = "--attribmod";
+
+    private const string MathsOption = "--maths";
+
+    private static readonly string[] Options = [MidsDirOption, AttribModOption, MathsOption];
+
     /// <summary>Parses the arguments after <c>score</c>.</summary>
     /// <param name="args">The arguments after the command name.</param>
     /// <param name="parsed">The command, when parsing succeeded.</param>
@@ -27,11 +35,11 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
         for (int index = 0; index < args.Count; index++)
         {
             string arg = args[index];
-            if (arg.Split('=')[0] is "--mids-dir" or "--attribmod" or "--maths")
+            if (Options.Contains(arg.Split('=')[0], StringComparer.Ordinal))
             {
                 if (!ValidateArguments.TryTakeValue(args, ref index, out string name, out string value))
                 {
-                    problem = $"argument {name}: expected one argument";
+                    problem = UsageError.MissingValue(name);
                     return false;
                 }
 
@@ -39,7 +47,7 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
             }
             else if (arg.StartsWith('-') || build is not null)
             {
-                problem = "unrecognized arguments: " + arg;
+                problem = UsageError.Unrecognized(arg, Options);
                 return false;
             }
             else
@@ -50,11 +58,11 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
 
         if (build is null)
         {
-            problem = "the following arguments are required: build_dir";
+            problem = UsageError.Required("build_dir", "give the build's Mids dump directory");
             return false;
         }
 
-        parsed = new ScoreCommand(build, options.GetValueOrDefault("--mids-dir"), options.GetValueOrDefault("--attribmod"), options.GetValueOrDefault("--maths"));
+        parsed = new ScoreCommand(build, options.GetValueOrDefault(MidsDirOption), options.GetValueOrDefault(AttribModOption), options.GetValueOrDefault(MathsOption));
         return true;
     }
 
@@ -63,16 +71,10 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
     /// <exception cref="EngineException">The build is a <c>.mbd</c> file, or a named path does not exist.</exception>
     public string Run()
     {
-        if (string.Equals(Path.GetExtension(BuildDirectory), ".mbd", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new EngineException($"{ErrorCodes.E180}: build '{BuildDirectory}' is a .mbd file, which holds no power effects; give the build's Mids dump directory");
-        }
-
-        Require(Directory.Exists(BuildDirectory), "build_dir", BuildDirectory, "directory");
-        string mids = MidsDirectory ?? DumpScoring.DefaultMidsDirectory(BuildDirectory);
-        Require(Directory.Exists(mids), "--mids-dir", mids, "directory");
-        Require(AttribModPath is null || File.Exists(AttribModPath), "--attribmod", AttribModPath, "file");
-        Require(MathsPath is null || File.Exists(MathsPath), "--maths", MathsPath, "file");
+        BuildPaths.RequireDump(BuildDirectory, "build_dir");
+        string mids = BuildPaths.MidsDirectory(MidsDirectory, BuildDirectory, MidsDirOption);
+        BuildPaths.RequireFile(AttribModPath, AttribModOption);
+        BuildPaths.RequireFile(MathsPath, MathsOption);
         ComputedBuild build = DumpScoring.Compute(BuildDirectory, mids, AttribModPath, MathsPath);
         return new JsonObject
         {
@@ -87,13 +89,5 @@ internal sealed record ScoreCommand(string BuildDirectory, string? MidsDirectory
         JsonObject view = new() { ["name"] = metric.Name };
         view[metric.Value.IsFlag ? "flag" : "number"] = metric.Value.IsFlag ? metric.Value.IsTrue : metric.Value.Number;
         return view;
-    }
-
-    private static void Require(bool exists, string name, string? path, string kind)
-    {
-        if (!exists)
-        {
-            throw new EngineException($"{ErrorCodes.E164}: {name} '{path}' does not exist; give an existing {kind}");
-        }
     }
 }

@@ -36,7 +36,7 @@ internal static class Pipeline
         build ??= new BuildOptions();
         if (!(build.Slots is null && build.EnhDb is null && build.Tables is null) && !(build.Slots is not null && build.EnhDb is not null && build.Tables is not null))
         {
-            throw new ArgumentException($"{ErrorCodes.E11}: slots, enh_db and tables must be supplied together or all omitted", nameof(build));
+            throw new ArgumentException($"{ErrorCodes.E11}: the build's slots, the enhancement database and the modifier tables were not loaded together; load all three from the dump, or none", nameof(build));
         }
 
         int archetypeIndex = data.Classes.NidFromUidClass(className);
@@ -142,8 +142,8 @@ internal static class Pipeline
         if (build.Tables is null)
         {
             throw new ArgumentException(
-                $"{ErrorCodes.E21}: incarnates require the enhancement inputs (slots, enh_db, tables) — an incarnate's "
-                + "enhancement folds through the per-effect multiplier and per-power scalar path; pass them together",
+                $"{ErrorCodes.E21}: incarnates need the build's slots, the enhancement database and the modifier tables, because an incarnate's "
+                + "enhancement folds through the per-effect multiplier and per-power scalar path; load all three from the dump",
                 nameof(build));
         }
 
@@ -160,10 +160,10 @@ internal static class Pipeline
 
         if (build.Slots is null || build.EnhDb is null)
         {
-            string missing = string.Join(" and ", new[] { ("slots", build.Slots is null), ("enh_db", build.EnhDb is null) }.Where(item => item.Item2).Select(item => item.Item1));
+            string missing = string.Join(" and ", new[] { ("the slots", build.Slots is null), ("the enhancement database", build.EnhDb is null) }.Where(item => item.Item2).Select(item => item.Item1));
             throw new ArgumentException(
-                $"{ErrorCodes.E14}: set_db was supplied but {missing} is None; assembling the set-bonus "
-                + "virtual power requires slots and enh_db — pass them together with set_db",
+                $"{ErrorCodes.E14}: a set database was given without {missing}; assembling the set-bonus "
+                + "virtual power needs the slots and the enhancement database, so pass them together with the set database",
                 nameof(build));
         }
 

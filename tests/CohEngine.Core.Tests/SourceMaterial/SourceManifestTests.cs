@@ -50,6 +50,7 @@ public sealed class SourceManifestTests
         Assert.Equal((0, string.Empty), (code, error));
         Assert.Contains("0 row(s) withheld by the name filter", output, StringComparison.Ordinal);
         Assert.Equal(File.ReadAllBytes(Path.Join(Captures, $"expected-{root}-manifest.json")), File.ReadAllBytes(written));
+        Assert.DoesNotContain((byte)'\r', File.ReadAllBytes(written));
     }
 
     [Fact]
@@ -87,11 +88,11 @@ public sealed class SourceManifestTests
         tree.Write("community/open.md", "---\ntitle: never closed\n");
         tree.Write("community/untitled.md", "---\nurl: \"x\"\n---\nbody\n");
         tree.Write("community/odd.md", "---\ntitle: 'Fire/Kin Controllers \u2013 a guide'\ndate_posted: 2024\nurl: null\n---\nbody\n");
-        using StringWriter error = new();
+        using StringWriter error = new() { NewLine = "\r\n" };
 
         (IReadOnlyList<PyObject> rows, int untitled) = SourceManifest.Build(tree.FullPath("community"), error);
 
-        Assert.Equal("error: E212: untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter" + Environment.NewLine, error.ToString());
+        Assert.Equal("error: E212: untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter\n", error.ToString());
         Assert.Equal(1, untitled);
         PyObject odd = Assert.Single(rows);
         Assert.Equal("Fire/Kin Controllers \u2013 a guide", odd["title"]);
@@ -160,7 +161,7 @@ public sealed class SourceManifestTests
         Assert.Equal(string.Empty, output);
         Assert.Equal(
             ["error: E212: b/untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter", "error: E212: z-untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter"],
-            error.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
+            error.Split('\n', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
             StringComparer.Ordinal);
         Assert.Equal("old\n", File.ReadAllText(written));
     }
@@ -174,7 +175,7 @@ public sealed class SourceManifestTests
 
         Assert.Equal(1, code);
         Assert.StartsWith($"error: E211: no captures under {Path.Join(tree.Root, "community")}; expected community/**/*.md with front matter", error, StringComparison.Ordinal);
-        Assert.EndsWith("or pass --source-root" + Environment.NewLine, error, StringComparison.Ordinal);
+        Assert.EndsWith("or pass --source-root" + "\n", error, StringComparison.Ordinal);
         Assert.False(File.Exists(tree.FullPath("m.json")));
     }
 

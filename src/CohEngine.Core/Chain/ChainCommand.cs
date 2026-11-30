@@ -1,7 +1,7 @@
 using System.Globalization;
 
-using CohEngine.Core.Damage;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.Chain;
 
@@ -11,6 +11,8 @@ public static class ChainCommand
     private const string Usage = "usage: coh-engine chain build_dir [--mids-dir DIR] [--clicksoff-dir DIR] [--canonical DIR] [--mids-db DIR] "
         + "[--stance {melee,ranged,hybrid,all}] [--form FORM] [--target TARGET] [--move {run,jump,fly}] [--standoff FT] "
         + "[--assume KEY=VALUE] [--format {text,json}]";
+
+    private static readonly string[] OptionNames = ["--mids-dir", "--clicksoff-dir", "--canonical", "--mids-db", "--stance", "--form", "--target", "--move", "--standoff", "--assume", "--format"];
 
     /// <summary>Runs the subcommand.</summary>
     /// <param name="args">The arguments after <c>chain</c>.</param>
@@ -23,36 +25,27 @@ public static class ChainCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
+        if (UsageError.IsHelp(args))
+        {
+            output.Write(Usage + "\n");
+            return 0;
+        }
+
         Options? options = Parse(args, error);
         if (options is null)
         {
-            return 2;
+            return UsageError.ExitCode;
         }
 
         try
         {
             return Execute(options, output, workingDirectory);
         }
-        catch (EngineException failure)
+        catch (Exception failure) when (InputErrors.Handles(failure))
         {
-            return Fail(error, failure.Message);
+            error.Write($"error: {InputErrors.Message(failure)}\n");
+            return 1;
         }
-        catch (MissingKeyException failure)
-        {
-            return Fail(error, $"{ErrorCodes.E72}: an input is missing the key {failure.Message}; re-dump the build or check the data matches its schema");
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            string where = failure is FileNotFoundException { FileName: { } file } ? file : "an input file";
-            string reason = failure is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : failure.Message;
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable");
-        }
-    }
-
-    private static int Fail(TextWriter error, string message)
-    {
-        error.Write($"error: {message}\n");
-        return 1;
     }
 
     private static int Execute(Options options, TextWriter output, string? workingDirectory)
@@ -64,11 +57,23 @@ public static class ChainCommand
             return workingDirectory is null || Path.IsPathRooted(normal) ? normal : Path.Join(workingDirectory, normal);
         }
 
-        string buildDir = Resolve(display);
-        ChainSetup setup = ChainReport.BuildChainSetup(new ChainRequest
+        // The checks see each path as the user typed it, so their messages echo it; the planner gets it normalised.
+        string Given(string path)
         {
-            BuildDir = buildDir,
-            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : Path.GetDirectoryName(Path.GetDirectoryName(buildDir)) ?? ".",
+            return workingDirectory is null || Path.IsPathRooted(path) ? path : Path.Join(workingDirectory, path);
+        }
+
+        BuildPaths.RequireDump(Given(options.BuildDir), "build_dir");
+        if (options.MidsDb is not null)
+        {
+            BuildPaths.RequireDirectory(Given(options.MidsDb), "--mids-db");
+        }
+
+        string mids = BuildPaths.MidsDirectory(options.MidsDir is not null ? Given(options.MidsDir) : null, Given(options.BuildDir), "--mids-dir");
+        ChainRequest request = new()
+        {
+            BuildDir = Resolve(display),
+            MidsDir = options.MidsDir is not null ? Resolve(options.MidsDir) : mids,
             ClicksOffDir = options.ClicksOffDir is not null ? Resolve(options.ClicksOffDir) : null,
             Canonical = options.Canonical is not null ? Resolve(options.Canonical) : null,
             MidsDb = options.MidsDb is not null ? Resolve(options.MidsDb) : null,
@@ -76,12 +81,10 @@ public static class ChainCommand
             Move = options.Move,
             StandoffFt = options.Standoff,
             Assumptions = ChainReport.ParseAssumptions(options.Assume),
-        });
-        Stance[] stances = EnumText.TryParseStance(options.Stance, out Stance chosen) ? [chosen] : [Stance.Melee, Stance.Ranged, Stance.Hybrid];
-        IReadOnlyList<StanceReport> results = ChainReport.RunChain(setup, stances, display, options.Form is null ? null : [options.Form]);
-        output.Write((string.Equals(options.Format, "json", StringComparison.Ordinal) ? PyJson.Dumps(results.Select(result => (object?)ChainReport.StanceToJson(setup, result)).ToList()) : string.Join("\n\n", results.Select(result => ChainReport.StanceToText(setup, result)))) + "\n");
-        IEnumerable<string> severities = results.SelectMany(result => result.Diagnostics).Select(diagnostic => diagnostic.Severity);
-        return severities.Contains("error", StringComparer.Ordinal) ? 1 : WarningExitCode(severities);
+        };
+        ChainRun run = ChainRun.Plan(request, options.Stance, options.Form, display);
+        output.Write((string.Equals(options.Format, "json", StringComparison.Ordinal) ? run.Json() : run.Text()) + "\n");
+        return run.ExitCode;
     }
 
     private static Options? Parse(IReadOnlyList<string> args, TextWriter error)
@@ -97,7 +100,7 @@ public static class ChainCommand
             {
                 if (build is not null)
                 {
-                    return UsageError(error, $"unrecognized arguments: {token}");
+                    return Refuse(error, UsageError.Unrecognized(token, OptionNames));
                 }
 
                 build = token;
@@ -107,7 +110,7 @@ public static class ChainCommand
             string? value = inline ?? NextArgument(args, i);
             if (value is null)
             {
-                return UsageError(error, $"argument {token}: expected one argument");
+                return Refuse(error, UsageError.MissingValue(token));
             }
 
             if (inline is null)
@@ -118,21 +121,16 @@ public static class ChainCommand
             string? problem = Apply(options, assume, token, value);
             if (problem is not null)
             {
-                return UsageError(error, problem);
+                return Refuse(error, problem);
             }
         }
 
         if (build is null)
         {
-            return UsageError(error, "the following arguments are required: build_dir");
+            return Refuse(error, UsageError.Required("build_dir", "give the build's Mids dump directory"));
         }
 
         return options with { BuildDir = build, Assume = assume };
-    }
-
-    private static int WarningExitCode(IEnumerable<string> severities)
-    {
-        return severities.Contains("warning", StringComparer.Ordinal) ? 2 : 0;
     }
 
     /// <summary>An option written as <c>--name=value</c> split into name and value; any other token has no inline value.</summary>
@@ -179,29 +177,29 @@ public static class ChainCommand
                 return null;
             case "--stance":
                 options.Stance = value;
-                return new[] { "melee", "ranged", "hybrid", "all" }.Contains(value) ? null : $"argument --stance: invalid choice: '{value}'";
+                return ChainRun.StanceChoices.Contains(value, StringComparer.Ordinal) ? null : UsageError.InvalidChoice(name, value, ChainRun.StanceChoices);
             case "--move":
                 options.Move = value;
-                return ChainReport.Moves.Contains(value, StringComparer.Ordinal) ? null : $"argument --move: invalid choice: '{value}'";
+                return ChainReport.Moves.Contains(value, StringComparer.Ordinal) ? null : UsageError.InvalidChoice(name, value, ChainReport.Moves);
             case "--format":
                 options.Format = value;
-                return value is "text" or "json" ? null : $"argument --format: invalid choice: '{value}'";
+                return value is "text" or "json" ? null : UsageError.InvalidChoice(name, value, ["text", "json"]);
             case "--standoff":
                 if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double feet))
                 {
-                    return $"argument --standoff: invalid float value: '{value}'";
+                    return UsageError.NotANumber(name, value, "standoff in feet");
                 }
 
                 options.Standoff = feet;
                 return null;
             default:
-                return $"unrecognized arguments: {name}";
+                return UsageError.Unrecognized(name, OptionNames);
         }
     }
 
-    private static Options? UsageError(TextWriter error, string message)
+    private static Options? Refuse(TextWriter error, string message)
     {
-        error.Write($"{Usage}\ncoh-engine chain: error: {message}\n");
+        error.Write(UsageError.Text(Usage, "coh-engine chain", message));
         return null;
     }
 

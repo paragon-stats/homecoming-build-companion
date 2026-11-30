@@ -200,8 +200,8 @@ public sealed class ScoringTests
     {
         EngineException exception = Assert.Throws<EngineException>(() => Score(Custom(new Target("bogus", ">=", MetricValue.Of(1.0)))));
 
-        Assert.StartsWith("E17: unknown scoring metric 'bogus'; register it with @metric('bogus')", exception.Message, StringComparison.Ordinal);
-        Assert.EndsWith("(known metrics: ['defense_positional_min', 'perma_dom', 'perma_hasten', 'resist_min'])", exception.Message, StringComparison.Ordinal);
+        Assert.StartsWith("E17: unknown scoring metric 'bogus' (known metrics: ['defense_positional_min', 'perma_dom', 'perma_hasten', 'resist_min']); name one", exception.Message, StringComparison.Ordinal);
+        Assert.EndsWith("; name one of the known metrics in the profile's target, or add the metric to the engine's scoring registry first", exception.Message, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -23,6 +23,8 @@ internal sealed class PatchNotesCommand
     /// <summary>The usage line.</summary>
     public const string Usage = "usage: coh-engine patch-notes [--out OUT] [--source {release-notes,forum-beta,paragonwiki}] [--delay DELAY] [--user-agent USER_AGENT] [--canonical CANONICAL] [--cache CACHE] [--reparse]";
 
+    private const string SourceOption = "--source";
+
     private const string IndexFile = "index.jsonl";
 
     // The keys of index rows and record files.
@@ -86,16 +88,22 @@ internal sealed class PatchNotesCommand
     /// <returns>0 when every source was read; 1 when one failed; 2 on bad arguments.</returns>
     public static int Run(IReadOnlyList<string> args, TextWriter output, TextWriter error, HttpMessageHandler? handler)
     {
+        CommandOutput.UseLf(output, error);
+        if (UsageError.IsHelp(args))
+        {
+            output.WriteLine(Usage);
+            return 0;
+        }
+
         if (!TryParse(args, out Dictionary<string, List<string>>? options, out double delay, out string problem))
         {
-            error.WriteLine(Usage);
-            error.WriteLine("coh-engine patch-notes: error: " + problem);
-            return 2;
+            error.Write(UsageError.Text(Usage, "coh-engine patch-notes", problem));
+            return UsageError.ExitCode;
         }
 
         string outDir = Last(options, "--out") ?? "data/patches";
         string canonical = Last(options, "--canonical") ?? "data/canonical";
-        IReadOnlyList<string> sources = options.GetValueOrDefault("--source") ?? [.. Sources];
+        IReadOnlyList<string> sources = options.GetValueOrDefault(SourceOption) ?? [.. Sources];
         IReadOnlySet<string> names = Powersets(canonical);
         if (names.Count == 0)
         {
@@ -411,24 +419,24 @@ internal sealed class PatchNotesCommand
     private static bool TryParse(IReadOnlyList<string> args, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Dictionary<string, List<string>>? options, out double delay, out string problem)
     {
         delay = 2.0;
-        if (!CommandOptions.TryParse(args, ["--out", "--source", "--delay", "--user-agent", "--canonical", "--cache"], ["--reparse"], out options, out problem))
+        if (!CommandOptions.TryParse(args, ["--out", SourceOption, "--delay", "--user-agent", "--canonical", "--cache"], ["--reparse"], out options, out problem))
         {
             return false;
         }
 
-        string? invalid = options.GetValueOrDefault("--source")?.Find(source => !Sources.Contains(source, StringComparer.Ordinal));
+        string? invalid = options.GetValueOrDefault(SourceOption)?.Find(source => !Sources.Contains(source, StringComparer.Ordinal));
         string? given = Last(options, "--delay");
         if (invalid is not null)
         {
-            problem = $"argument --source: invalid choice: '{invalid}' (choose from {string.Join(", ", Sources)})";
+            problem = UsageError.InvalidChoice(SourceOption, invalid, Sources);
         }
         else if (given is not null && !double.TryParse(given, NumberStyles.Float, CultureInfo.InvariantCulture, out delay))
         {
-            problem = $"argument --delay: invalid float value: '{given}'";
+            problem = UsageError.NotANumber("--delay", given, "delay in seconds");
         }
         else if (delay is not (>= 0 and <= MaxDelaySeconds))
         {
-            problem = string.Create(CultureInfo.InvariantCulture, $"argument --delay: not a number of seconds from 0 to {MaxDelaySeconds}: '{given}'");
+            problem = string.Create(CultureInfo.InvariantCulture, $"argument --delay: not a number of seconds from 0 to {MaxDelaySeconds}: '{given}'; give a delay from 0 to {MaxDelaySeconds} seconds");
         }
 
         return problem.Length == 0;

@@ -9,21 +9,27 @@ public static class ChainPaths
 {
     private static readonly char[] Separators = ['/', '\\'];
 
-    /// <summary>Normalizes separators to the platform's, dropping empty and <c>.</c> segments and trailing separators.</summary>
+    /// <summary>
+    /// Normalizes separators to the platform's, dropping empty and <c>.</c> segments and trailing separators, and keeps
+    /// the root, so the result names the same place: a leading pair of separators (<c>\\host\share</c>), the separator of
+    /// a drive root (<c>C:\</c>), and a device path (<c>\\?\</c>, <c>\\.\</c>), which is kept as typed but for a trailing separator.
+    /// </summary>
     /// <param name="path">The path as typed.</param>
     /// <returns>The path as Python prints it.</returns>
     public static string Norm(string path)
     {
         ArgumentNullException.ThrowIfNull(path);
         string[] segments = path.Split(Separators);
-        bool rooted = segments.Length > 1 && segments[0].Length == 0;
         string joined = string.Join(Path.DirectorySeparatorChar, segments.Where(segment => segment.Length > 0 && !string.Equals(segment, ".", StringComparison.Ordinal)));
-        if (rooted)
+        string separator = Path.DirectorySeparatorChar.ToString();
+        return path switch
         {
-            return Path.DirectorySeparatorChar + joined;
-        }
-
-        return joined.Length == 0 ? "." : joined;
+            [_, _, '?' or '.', _, ..] when IsSeparator(path[0]) && IsSeparator(path[1]) && IsSeparator(path[3]) => Path.TrimEndingDirectorySeparator(path),
+            [_, _, _, ..] when IsSeparator(path[0]) && IsSeparator(path[1]) && !IsSeparator(path[2]) => separator + separator + joined,
+            _ when segments.Length > 1 && segments[0].Length == 0 => separator + joined,
+            [_, ':', _, ..] when char.IsAsciiLetter(path[0]) && joined.Length == 2 => joined + separator,
+            _ => joined.Length == 0 ? "." : joined,
+        };
     }
 
     /// <summary>Finds the repository root, the directory holding <c>strategy/breakpoints.json</c>, from the binary and then the working directory.</summary>
@@ -40,6 +46,16 @@ public static class ChainPaths
     /// <exception cref="FileNotFoundException">No directory above any start holds <c>strategy/breakpoints.json</c>.</exception>
     internal static string RepoRoot(IEnumerable<string> starts)
     {
+        return Climb(starts) ?? throw new FileNotFoundException("strategy/breakpoints.json not found above the binary or the working directory", "strategy/breakpoints.json");
+    }
+
+    private static bool IsSeparator(char character)
+    {
+        return character is '/' or '\\';
+    }
+
+    private static string? Climb(IEnumerable<string> starts)
+    {
         foreach (string start in starts)
         {
             for (DirectoryInfo? directory = new(start); directory is not null; directory = directory.Parent)
@@ -51,6 +67,6 @@ public static class ChainPaths
             }
         }
 
-        throw new FileNotFoundException("strategy/breakpoints.json not found above the binary or the working directory", "strategy/breakpoints.json");
+        return null;
     }
 }

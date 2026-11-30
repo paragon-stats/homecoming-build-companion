@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 
 using CohEngine.Ai;
+using CohEngine.Core.Diagnostics;
 
 namespace CohEngine.Cli.Ask;
 
@@ -12,9 +13,14 @@ namespace CohEngine.Cli.Ask;
 /// <param name="Model">The model name.</param>
 /// <param name="BaseUrl">Replaces the provider's base URL, or null.</param>
 /// <param name="ApiKeyEnvironmentVariable">Replaces the provider's key variable, or null; never the key itself.</param>
-internal sealed record AskArguments(string Question, string BuildPath, ChatProvider Provider, ChatPreset Preset, string Model, string? BaseUrl, string? ApiKeyEnvironmentVariable)
+/// <param name="MidsDirectory">The shared dump directory, or null for two levels above the build, as for <c>validate</c>.</param>
+internal sealed record AskArguments(string Question, string BuildPath, ChatProvider Provider, ChatPreset Preset, string Model, string? BaseUrl, string? ApiKeyEnvironmentVariable, string? MidsDirectory)
 {
-    private static readonly string[] Options = ["--build", "--provider", "--model", "--base-url", "--api-key-env"];
+    private const string BuildOption = "--build";
+
+    private const string ModelOption = "--model";
+
+    private static readonly string[] Options = [BuildOption, "--mids-dir", "--provider", ModelOption, "--base-url", "--api-key-env"];
 
     /// <summary>Parses the arguments after <c>ask</c>, accepting <c>--opt value</c> and <c>--opt=value</c>, and <c>--</c> before a question that starts with a dash.</summary>
     /// <param name="args">The arguments after the command name.</param>
@@ -38,12 +44,12 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
             "local" => (ChatProvider.OpenAiCompatible, ChatPreset.Local),
             _ => null,
         };
-        problem = (question, choice, values.GetValueOrDefault("--build"), values.GetValueOrDefault("--model")) switch
+        problem = (question, choice, values.GetValueOrDefault(BuildOption), values.GetValueOrDefault(ModelOption)) switch
         {
-            (null or "", _, _, _) => "the following arguments are required: question",
-            (_, null, _, _) => $"argument --provider: invalid choice: '{provider}' (choose from 'anthropic', 'openai', 'mistral', 'local')",
-            (_, _, null, _) => "the following arguments are required: --build",
-            (_, _, _, null) => "the following arguments are required: --model",
+            (null or "", _, _, _) => UsageError.Required("question", "give the question to ask as one argument, quoted, before or after the options"),
+            (_, null, _, _) => UsageError.InvalidChoice("--provider", provider, ["anthropic", "openai", "mistral", "local"]),
+            (_, _, null, _) => UsageError.Required(BuildOption, "give --build with the build's Mids dump directory or .mbd file"),
+            (_, _, _, null) => UsageError.Required(ModelOption, "give --model with the name of the model to ask"),
             _ => string.Empty,
         };
         if (problem.Length != 0)
@@ -51,7 +57,7 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
             return false;
         }
 
-        parsed = new AskArguments(question!, values["--build"], choice!.Value.Wire, choice.Value.Preset, values["--model"], values.GetValueOrDefault("--base-url"), values.GetValueOrDefault("--api-key-env"));
+        parsed = new AskArguments(question!, values[BuildOption], choice!.Value.Wire, choice.Value.Preset, values[ModelOption], values.GetValueOrDefault("--base-url"), values.GetValueOrDefault("--api-key-env"), values.GetValueOrDefault("--mids-dir"));
         return true;
     }
 
@@ -76,7 +82,7 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
             {
                 if (Unrecognized(arg, literal, question) is { } unknown)
                 {
-                    problem = "unrecognized arguments: " + unknown;
+                    problem = UsageError.Unrecognized(unknown, Options);
                     return false;
                 }
 
@@ -94,7 +100,7 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
             }
             else
             {
-                problem = $"argument {name}: expected one argument";
+                problem = UsageError.MissingValue(name);
                 return false;
             }
         }
@@ -123,13 +129,13 @@ internal sealed record AskArguments(string Question, string BuildPath, ChatProvi
     {
         if (values.FirstOrDefault(option => option.Value.Length == 0) is { Key: { } empty })
         {
-            return $"argument {empty}: expected a non-empty value";
+            return $"argument {empty}: expected a non-empty value; give a value after {empty}";
         }
 
         if (values.TryGetValue("--api-key-env", out string? keyVariable) && !IsEnvironmentName(keyVariable))
         {
             // The name is echoed in the missing-key message, so a key passed here by mistake must not get that far.
-            return "argument --api-key-env: takes the name of an environment variable, not a key";
+            return "argument --api-key-env: takes the name of an environment variable, not a key; give the variable's name, such as ANTHROPIC_API_KEY";
         }
 
         return string.Empty;

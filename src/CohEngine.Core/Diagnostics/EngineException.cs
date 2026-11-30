@@ -22,4 +22,10 @@ public sealed class EngineException : Exception
         : base(message, innerException)
     {
     }
+
+    /// <summary>Gets the name of the argument the refusal is about, as the command or tool names it; null when it is about none.</summary>
+    public string? Argument { get; init; }
+
+    /// <summary>Gets the fixed name of a file that was expected and not found, such as <c>archetypes.json</c>; null when none.</summary>
+    public string? Expected { get; init; }
 }
