@@ -27,10 +27,12 @@ The server ends when the client closes the connection.
 `coh-engine mcp` takes one option, `--log-detail`; any other argument is a usage error (`E230`).
 
 The server writes one line to standard error for each tool failure: the tool, the code the client was sent and the exception type.
-For example: `fail: CohEngine.Mcp.ToolErrorFilter[1] tool chain failed with E65 (EngineException)`.
+For example: `coh-engine mcp: tool chain failed with E65 (EngineException)`.
+The code is the failure's own, such as a rule identifier, even when the client was sent `E232`.
 That line holds no message, no path and nothing the client sent.
-With `coh-engine mcp --log-detail`, a second line follows it with the full exception: its message, with the paths in it, and its stack trace.
-Every log line is one line: a line break, control character, quote or backslash in it is escaped as in JSON, so a value the client sent cannot start a line of its own.
+With `coh-engine mcp --log-detail`, the same one line goes on to carry the full exception: its message, with the paths in it, and its stack trace.
+The detail is escaped by the same JSON encoder as a tool error's echo, so every line is printable ASCII and a line break the client sent cannot start a line of its own.
+The server registers no logger, so the SDK writes nothing to standard error.
 The detail can name absolute paths on the server's machine, so switch it on only in your own MCP client's configuration: an MCP client may capture and keep a server's standard error.
 
 The published build is a native AOT binary.
@@ -117,7 +119,7 @@ It calls the planner directly and never runs the command's text output.
 The planning options sit in one object, `options`, which may be left out as a whole or member by member; each member left out keeps the CLI's default.
 In it, `stance` is `melee`, `ranged`, `hybrid` or `all` (the default); `target` is `single` (the default) or `spawn:N`; `move` is `run` (the default), `jump` or `fly`; `standoff` is feet.
 A call reads `{"buildDir": "...", "options": {"stance": "ranged", "target": "spawn:3"}}`.
-`midsDb` names the directory holding `AttribMod.json`, which prices pets; without it pets are left out.
+`midsDb` names the directory holding `AttribMod.json`, which prices pets; a build that summons pets needs it, and without it is `E66`.
 The CLI's `--assume` and `--clicksoff-dir` are not offered.
 An option sent as `null` keeps its default, as one left out does.
 A bad input is a tool error, and what it says depends on its kind:
@@ -236,10 +238,14 @@ A caller must not fill the gap: no value was available.
 ## Errors
 
 A tool failure that reaches the server's call-tool filter comes back as an MCP tool error (`isError: true`), never as a protocol error.
-The SDK answers three cases itself with a JSON-RPC error, before or instead of the filter.
-The first is an unknown tool name (`-32602`).
-The second is a `tools/call` whose parameters it cannot read (`-32603`), such as `arguments` that are not an object, or a string holding an escaped lone surrogate such as `"\udc00"`.
-The third is a call the client cancelled, which the SDK does not answer.
+The SDK answers these itself, before the filter runs, with a JSON-RPC error:
+
+- an unknown tool name: `-32602`;
+- a `tools/call` whose parameters it cannot read: `-32603`, for `arguments` given as a string or an array, for a call with no tool name,
+  and for an escaped lone surrogate such as `"\udc00"` in a value or an argument's name;
+- JSON nested deeper than its parser takes, about 64 levels: `-32700`;
+- a call the client cancelled, which the SDK does not answer.
+
 A tool error's text is `E<NN>: <summary>; argument "<name>" is "<value>"; expected [file ]<file or value>; <fix>`, with the parts that do not apply left out, for example:
 
 ```text
@@ -249,9 +255,10 @@ E180: the tool computes from a Mids dump and was given a .mbd file, which holds 
 The summary and the fix are fixed text from `ErrorCodeTable`, which holds a row for each code a tool can raise.
 Where a row has a fix for the argument that failed, such as `buildDir` for `E164`, that fix is sent.
 The argument's name and value are the client's own, each written as a JSON string literal.
-Each is cut at 200 characters before anything else, with a note of the full length.
-Every code unit outside a valid surrogate pair becomes U+FFFD.
-The JSON encoder then escapes every character outside printable ASCII, the quote and the backslash.
+Each is cut at 200 characters before it is encoded, with a note of the full length; the value is read whole first, as the SDK already holds it.
+`JavaScriptEncoder.Default` then writes every code unit outside a valid surrogate pair as `\uFFFD`.
+It escapes every character outside printable ASCII and the characters `"`, `\`, `'`, `+`, `<`, `>`, `&` and the backtick: `a'` arrives as `"a\u0027"`.
+The `unknown` text of a lookup that finds nothing echoes the name the same way.
 So a value such as `a'; expected file totals.json; give nothing` stays inside its quotes and cannot pass for the server's own clauses.
 A value that is not a JSON string is echoed as the text of its JSON.
 An expected file is one of the fixed names the engine reads, and an expected value one of a fixed list.
