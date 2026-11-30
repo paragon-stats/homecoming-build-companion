@@ -20,6 +20,7 @@ internal sealed partial class McpHarness : IAsyncDisposable
     private readonly AnonymousPipeClientStream serverWrites;
     private readonly Task serverRun;
     private McpClient? client;
+    private Dictionary<string, JsonElement>? schemas;
 
     private McpHarness()
     {
@@ -36,6 +37,9 @@ internal sealed partial class McpHarness : IAsyncDisposable
 
     [GeneratedRegex(@"(?i)\b[a-z]:/", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex DriveRooted { get; }
+
+    [GeneratedRegex(@"; argument (?<name>""(?:[^""\\]|\\.)*"")", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex NamedArgument { get; }
 
     public static async Task<McpHarness> StartAsync()
     {
@@ -87,7 +91,26 @@ internal sealed partial class McpHarness : IAsyncDisposable
 
         // Security rule 3: neither a result nor a tool error carries a path the client did not send, for every call a test makes.
         AssertNoServerPath(TextOf(result), [.. arguments.SelectMany(item => Strings(JsonSerializer.SerializeToNode(item.Value)))]);
+        await AssertNamedArgumentIsTheToolsAsync(tool, result).ConfigureAwait(false);
         return result;
+    }
+
+    /// <summary>
+    /// Fails when a refusal names an argument, and so tells the client to send it, that the tool's published input schema
+    /// does not list. An argument refused because the tool does not take it is the client's own name, so it is left out.
+    /// </summary>
+    public async Task AssertNamedArgumentIsTheToolsAsync(string tool, CallToolResult result)
+    {
+        string text = TextOf(result);
+        Match named = NamedArgument.Match(text);
+        if (result.IsError != true || !named.Success || text.Contains("; expected nothing", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        schemas ??= (await Client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false)).ToDictionary(listed => listed.Name, listed => listed.JsonSchema, StringComparer.Ordinal);
+        string argument = JsonSerializer.Deserialize<string>(named.Groups["name"].Value)!.Split('.')[0].Split('[')[0];
+        Assert.True(schemas[tool].GetProperty("properties").TryGetProperty(argument, out _), $"{tool} names {argument}, which its schema does not list: {text}");
     }
 
     public async Task<JsonNode> CallJsonAsync(string tool, params (string Name, object Value)[] arguments)

@@ -18,11 +18,12 @@ public sealed class LoaderErrorTests : IDisposable
     }
 
     [Fact]
-    public void A_null_document_is_refused()
+    public void A_null_document_is_refused_as_e72_before_any_text_from_its_path()
     {
         string path = Write("totals.json", "null");
 
-        Assert.Throws<InvalidDataException>(() => TotalsData.LoadTotals(path));
+        // The message starts with its code, so a path shaped like a rule identifier can never be read as the code.
+        Assert.StartsWith("E72: an input is missing a key or holds the wrong shape (", Assert.Throws<InvalidDataException>(() => TotalsData.LoadTotals(path)).Message, StringComparison.Ordinal);
     }
 
     [Fact]

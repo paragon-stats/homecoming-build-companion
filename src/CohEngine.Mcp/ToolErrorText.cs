@@ -81,7 +81,7 @@ internal static class ToolErrorText
     /// <summary>
     /// A client's text as a JSON string literal of printable ASCII on one line: cut to <see cref="MaxEcho"/> characters before
     /// it is encoded, then encoded by <see cref="JavaScriptEncoder.Default"/>, which writes every code unit outside a valid
-    /// surrogate pair as U+FFFD and escapes every character outside printable ASCII and the characters <c>"</c>, <c></c>,
+    /// surrogate pair as U+FFFD and escapes every character outside printable ASCII and the characters <c>"</c>, <c>\</c>,
     /// <c>'</c>, <c>+</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&amp;</c> and the backtick.
     /// </summary>
     /// <param name="value">The client's text.</param>

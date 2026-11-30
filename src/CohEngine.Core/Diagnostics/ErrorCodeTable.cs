@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.Diagnostics;
@@ -9,7 +11,7 @@ namespace CohEngine.Core.Diagnostics;
 /// or value, and from nothing the failure itself says, so no path or system text of the server's reaches the client. The
 /// command line keeps the engine's full message.
 /// </summary>
-public static class ErrorCodeTable
+public static partial class ErrorCodeTable
 {
     /// <summary>The expected value of a required argument that was not sent.</summary>
     public const string Required = "a value, because the argument is required";
@@ -110,11 +112,11 @@ public static class ErrorCodeTable
             "give each path argument as an existing directory or file, as the tool's input schema describes it",
             Fixes: new Dictionary<string, string>(StringComparer.Ordinal)
             {
-                ["buildDir"] = "give buildDir as an existing Mids dump directory not at the filesystem root, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting",
-                ["midsDir"] = "give midsDir as an existing directory holding the shared dumps, which a .mbd buildDir and a buildDir at or next to the filesystem root need, or leave it out to use the directory two levels above buildDir",
-                ["midsDb"] = "give midsDb as an existing directory holding AttribMod.json, or leave it out to plan without pets",
-                ["attribModPath"] = "give attribModPath as an existing AttribMod.json file, which a midsDir at the filesystem root needs, or leave it out",
-                ["mathsPath"] = "give mathsPath as an existing Maths.mhd file, which a midsDir at the filesystem root needs, or leave it out",
+                ["buildDir"] = "give buildDir as an existing Mids dump directory, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting",
+                ["midsDir"] = "give midsDir as the shared dump directory, an existing directory that is not a filesystem root, which a .mbd buildDir and a buildDir near the filesystem root need, or leave it out to use the directory two levels above buildDir",
+                ["midsDb"] = "give midsDb as an existing directory holding AttribMod.json, which a build that summons pets needs",
+                ["attribModPath"] = "give attribModPath as an existing AttribMod.json file, or leave it out to use the one beside the shared dump directory",
+                ["mathsPath"] = "give mathsPath as an existing Maths.mhd file, or leave it out to use the one beside the shared dump directory",
             }),
         [ErrorCodes.E168] = new("the shared enums.json has no name for an index in the build's totals", "give midsDir as the shared dump directory dumped with the build, which holds the matching enums.json"),
         [ErrorCodes.E180] = new("the tool computes from a Mids dump and was given a .mbd file, which holds no power effects", "give the build's Mids dump directory as buildDir, or call check_legality, check_hard_limits or check_slotting, which take a .mbd", "buildDir"),
@@ -127,13 +129,21 @@ public static class ErrorCodeTable
         "the build breaks one of the game's rules for powers, slots or enhancements",
         "call check_legality, check_hard_limits or check_slotting for the finding and its fix, correct the build in Mids, re-dump it and call the tool again");
 
-    /// <summary>The row for a code: its own, or <see cref="RuleRow"/> for a rule identifier without one, so a rule a tool raises is never sent as <c>E232</c>.</summary>
+    /// <summary>Gets the rule identifiers the rule registry names, in its rules' identifiers and summaries.</summary>
+    public static IReadOnlySet<string> RegistryRules { get; } = new HashSet<string>(
+        RuleRegistry.Legality.Concat(RuleRegistry.HardLimits).Concat(RuleRegistry.Slotting).SelectMany(rule => RuleIdentifier.Matches(rule.Id + " " + rule.Summary).Select(match => match.Value)),
+        StringComparer.Ordinal);
+
+    [GeneratedRegex(@"[HP]-[A-Z]+-[0-9]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RuleIdentifier { get; }
+
+    /// <summary>The row for a code: its own, or <see cref="RuleRow"/> for a rule the registry names without a row of its own, so such a rule is never sent as <c>E232</c>.</summary>
     /// <param name="code">An error code or rule identifier.</param>
     /// <returns>The row, or null for a code with none.</returns>
     public static ErrorCodeRow? RowFor(string code)
     {
         ArgumentNullException.ThrowIfNull(code);
-        return Rows.GetValueOrDefault(code) ?? (code.StartsWith('E') || !InputErrors.IsCoded(code + ": ") ? null : RuleRow);
+        return Rows.GetValueOrDefault(code) ?? (RegistryRules.Contains(code) ? RuleRow : null);
     }
 
     /// <summary>Whether a text is one a tool error may give as expected: a fixed file name or a fixed value.</summary>

@@ -56,14 +56,14 @@ public sealed class ErrorTextTests
     }
 
     [Fact]
-    public async Task A_shared_directory_at_the_filesystem_root_needs_explicit_file_paths()
+    public async Task A_shared_directory_at_the_filesystem_root_is_refused_naming_mids_dir()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string root = Path.GetPathRoot(Path.GetTempPath())!;
 
         string error = await harness.CallErrorAsync("score", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", root)).ConfigureAwait(true);
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "attribModPath"), error);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", root), error);
     }
 
     [Fact]

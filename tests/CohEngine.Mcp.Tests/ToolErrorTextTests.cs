@@ -18,7 +18,7 @@ public sealed class ToolErrorTextTests
 
     private const string E164 = "E164: a path the tool needs was not given, does not exist, or is a directory where a file is needed";
 
-    private const string BuildDirFix = "give buildDir as an existing Mids dump directory not at the filesystem root, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting";
+    private const string BuildDirFix = "give buildDir as an existing Mids dump directory, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting";
 
     private const string E231 = "E231: an argument is missing, is not one the tool takes, or is not of the type or value the tool's input schema gives";
 
@@ -189,7 +189,37 @@ public sealed class ToolErrorTextTests
         string error = await harness.CallErrorAsync(tool, ("buildDir", root)).ConfigureAwait(true);
 
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, named), error);
-        Assert.Contains("which a .mbd buildDir and a buildDir at or next to the filesystem root need", error, StringComparison.Ordinal);
+        Assert.Contains("which a .mbd buildDir and a buildDir near the filesystem root need", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_build_two_levels_below_a_drive_root_names_mids_dir_not_a_file_argument_the_client_never_sent()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        // The user-profile folder, C:\Users\<profile> or /home/<profile>: an existing folder whose grandparent is the root.
+        string buildDir = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        Assert.Equal(Path.GetPathRoot(buildDir), Path.GetDirectoryName(Path.GetDirectoryName(buildDir)));
+
+        string error = await harness.CallErrorAsync("totals", ("buildDir", buildDir)).ConfigureAwait(true);
+
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir"), error);
+    }
+
+    [Theory]
+    [InlineData("check_slotting", true)]
+    [InlineData("check_slotting", false)]
+    [InlineData("check_legality", true)]
+    [InlineData("totals", false)]
+    public async Task A_mids_dir_at_a_filesystem_root_is_refused_naming_mids_dir_which_every_tool_takes(string tool, bool mbd)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        string root = Path.GetPathRoot(McpHarness.Store.Root)!;
+        string buildDir = mbd ? BuildFileFixtures.Sample(Bane) : McpHarness.BuildDir(Slotted);
+
+        string error = await harness.CallErrorAsync(tool, ("buildDir", buildDir), ("midsDir", root)).ConfigureAwait(true);
+
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", root), error);
     }
 
     [Fact]
@@ -351,11 +381,13 @@ public sealed class ToolErrorTextTests
     }
 
     [Fact]
-    public void A_rule_without_a_row_of_its_own_gets_the_rule_row_not_e232()
+    public void A_registry_rule_without_a_row_of_its_own_gets_the_rule_row_and_an_unknown_rule_shape_does_not()
     {
-        string error = ToolErrorText.Describe(new InvalidDataException("H-SLOT-009: x"), _ => null);
+        string named = ToolErrorText.Describe(new InvalidDataException("H-SLOT-001: x"), _ => null);
+        string unnamed = ToolErrorText.Describe(new InvalidDataException("H-ABC-123: x"), _ => null);
 
-        Assert.StartsWith("H-SLOT-009: the build breaks one of the game's rules", error, StringComparison.Ordinal);
+        Assert.StartsWith("H-SLOT-001: the build breaks one of the game's rules", named, StringComparison.Ordinal);
+        Assert.Equal(ToolErrorText.LastResort, unnamed);
     }
 
     [Fact]

@@ -261,8 +261,7 @@ public static class EngineTools
         {
             // A .mbd sits beside no shared dumps, so the client names them.
             BuildPaths.RequireFile(buildDir, nameof(buildDir));
-            string mids = midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory") { Argument = nameof(midsDir) };
-            BuildPaths.RequireDirectory(mids, nameof(midsDir));
+            string mids = MidsOf(buildDir, midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory") { Argument = nameof(midsDir) });
             diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(), buildDir, mids, checks);
             version = DataVersion.Of([buildDir, mids, .. ExtraFiles(mids, checks)]);
         }

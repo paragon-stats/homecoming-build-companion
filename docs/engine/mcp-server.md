@@ -29,6 +29,8 @@ The server ends when the client closes the connection.
 The server writes one line to standard error for each tool failure: the tool, the code the client was sent and the exception type.
 For example: `coh-engine mcp: tool chain failed with E65 (EngineException)`.
 The code is the failure's own, such as a rule identifier, even when the client was sent `E232`.
+A rule the rule registry names and that has no row of its own is sent with a general rule row.
+No input reaches that row today: the only rules a tool raises, `H-ENH-001` and `H-ENH-002`, have their own rows.
 That line holds no message, no path and nothing the client sent.
 With `coh-engine mcp --log-detail`, the same one line goes on to carry the full exception: its message, with the paths in it, and its stack trace.
 The detail is escaped by the same JSON encoder as a tool error's echo, so every line is printable ASCII and a line break the client sent cannot start a line of its own.
@@ -78,12 +80,12 @@ A `.mbd` has no neighbouring shared dumps, so `midsDir` is then required (`E164`
 The other tools compute from power effects, which a `.mbd` does not hold, so they refuse a `.mbd` with `E180`.
 `midsDir` is the shared dump directory.
 When it is left out, the engine uses the build directory's grandparent, as `validate` does.
-A build directory at or next to the filesystem root has no grandparent, so `midsDir` is required there (`E164`).
+The shared dump directory may not be a filesystem root, given or derived, because the engine reads files in its parent.
+So a build directory at, next to or two levels below the filesystem root needs `midsDir`, and a `midsDir` that is a root is refused; both are `E164` naming `midsDir`.
 
 `score`, `totals` and `set_bonus_lookup` also read `AttribMod.json`, and `score` and `totals` read `Maths.mhd`.
 By default these sit in the parent of the shared dump directory, at `attribmod/AttribMod.json` and `Maths.mhd` (the `tests/fixtures` layout).
 `attribModPath` and `mathsPath` override those two locations.
-When the shared dump directory is a filesystem root, give both explicitly.
 
 A path that does not exist is rejected with `E164`, naming the parameter and the value as the client sent it.
 The tools read only fixed file names inside `buildDir` and `midsDir`, plus the two files above.
