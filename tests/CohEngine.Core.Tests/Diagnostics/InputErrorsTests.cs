@@ -95,6 +95,14 @@ public sealed class InputErrorsTests
     }
 
     [Fact]
+    public void An_engine_failure_whose_message_carries_no_code_keeps_its_text_and_reports_E72_to_a_tool()
+    {
+        EngineException exception = new("the build names no archetype");
+
+        Assert.Equal((true, "the build names no archetype", "E72"), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Code(exception)));
+    }
+
+    [Fact]
     public void An_unsupported_operation_is_an_input_failure_only_when_its_message_carries_a_code()
     {
         Assert.Equal((false, true), (InputErrors.Handles(new NotSupportedException("A .mbd file is written by Mbd.Serialize, not by this converter.")), InputErrors.Handles(new NotSupportedException("E20: an unported incarnate path"))));
