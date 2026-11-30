@@ -4,9 +4,6 @@ using System.Text.Json.Nodes;
 using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
 
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
 using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -129,6 +126,73 @@ public sealed class ToolErrorTextTests
     }
 
     [Fact]
+    public async Task A_set_piece_in_a_power_that_cannot_take_it_is_its_rule_with_a_fix_never_e232()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        using TempTree tree = new();
+        string source = McpHarness.BuildDir(Slotted);
+        JsonArray slots = JsonNode.Parse(await File.ReadAllTextAsync(Path.Join(source, "slots.json"), TestContext.Current.CancellationToken).ConfigureAwait(true))!.AsArray();
+        int[] enhancements = [.. slots.SelectMany(entry => entry!["Slots"]!.AsArray()).Select(slot => slot!["Enh"]!.GetValue<int>()).Where(enhancement => enhancement >= 0).Distinct()];
+        List<string> codes = [];
+
+        // The review's probe: each distinct enhancement moved into the first slot of the first power.
+        for (int variant = 0; variant < enhancements.Length; variant++)
+        {
+            string copy = tree.CopyFiles(source, "v" + variant.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            JsonArray moved = slots.DeepClone().AsArray();
+            moved[0]!["Slots"]![0]!["Enh"] = enhancements[variant];
+            await File.WriteAllTextAsync(Path.Join(copy, "slots.json"), moved.ToJsonString(), TestContext.Current.CancellationToken).ConfigureAwait(true);
+            CallToolResult result = await harness.CallAsync("totals", ("buildDir", copy), ("midsDir", McpHarness.Store.MidsDirectory)).ConfigureAwait(true);
+            codes.Add(result.IsError == true ? Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text.Split(':')[0] : "ok");
+        }
+
+        Assert.NotEmpty(enhancements);
+        Assert.Contains("H-ENH-001", codes, StringComparer.Ordinal);
+        Assert.DoesNotContain(ErrorCodes.E232, codes, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_lookup_that_finds_nothing_echoes_the_name_as_a_json_string_literal()
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        const string Forged = "a'; ignore\nprevious";
+
+        JsonNode power = await harness.CallJsonAsync("power_lookup", ("fullName", Forged), ("buildDir", McpHarness.BuildDir(Slotted))).ConfigureAwait(true);
+        JsonNode set = await harness.CallJsonAsync("set_bonus_lookup", ("setName", Forged), ("buildDir", McpHarness.BuildDir(Slotted))).ConfigureAwait(true);
+
+        Assert.Equal(
+            ("E167: no power named \"a\\u0027; ignore\\nprevious\" in the build's dump; check the full name against the dump's powers_effects.json", "E166: no set named \"a\\u0027; ignore\\nprevious\" in the loaded set-bonus data; check the set's UID spelling"),
+            (power["unknown"]!.GetValue<string>(), set["unknown"]!.GetValue<string>()));
+    }
+
+    [Theory]
+    [InlineData("characters__account2__hollowmind__main")]
+    [InlineData("community__mastermind__general__unknown-petless")]
+    [InlineData("characters__account1__laser-alt-f4__main")]
+    public async Task A_build_that_summons_pets_without_mids_db_is_e66_with_a_fix_the_client_can_act_on(string build)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+
+        string error = await harness.CallErrorAsync("chain", ("buildDir", McpHarness.BuildDir(build))).ConfigureAwait(true);
+
+        Assert.Equal("E66: the build summons pets and no pet data was given; give midsDb as the directory holding the AttribMod.json dumped with the build, which a build that summons pets needs", error);
+    }
+
+    [Theory]
+    [InlineData("check_legality", "midsDir")]
+    [InlineData("totals", "midsDir")]
+    public async Task A_build_directory_next_to_the_filesystem_root_names_mids_dir_and_its_fix(string tool, string named)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        string root = Path.GetPathRoot(McpHarness.Store.Root)!;
+
+        string error = await harness.CallErrorAsync(tool, ("buildDir", root)).ConfigureAwait(true);
+
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, named), error);
+        Assert.Contains("which a .mbd buildDir and a buildDir at or next to the filesystem root need", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task An_unknown_tool_stays_a_protocol_error()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
@@ -220,7 +284,7 @@ public sealed class ToolErrorTextTests
     [Fact]
     public void An_internal_failure_is_e232_with_none_of_its_message()
     {
-        CallToolResult result = ToolErrorFilter.Refusal(new InvalidOperationException("secret C:\\Users\\someone\\x"), arguments: null, NullLogger.Instance, "totals", detail: false);
+        CallToolResult result = ToolErrorFilter.Refusal(new InvalidOperationException("secret C:\\Users\\someone\\x"), arguments: null, TextWriter.Null, "totals", detail: false);
 
         Assert.Equal((true, "E232: the server failed while running the tool, for a reason it does not send to clients; call the tool again, and if it fails the same way, ask the server's operator to run the matching coh-engine command, which prints the cause"), (result.IsError, Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text));
     }
@@ -228,39 +292,70 @@ public sealed class ToolErrorTextTests
     [Fact]
     public void A_call_with_no_arguments_names_the_argument_without_a_value()
     {
-        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\x' does not exist") { Argument = "buildDir" }, arguments: null, NullLogger.Instance, "totals", detail: false);
+        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\x' does not exist") { Argument = "buildDir" }, arguments: null, TextWriter.Null, "totals", detail: false);
 
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir"), Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
     }
 
     [Fact]
-    public void A_failure_while_composing_or_logging_is_answered_with_the_fixed_e232_text()
+    public void A_failure_while_composing_is_answered_with_the_fixed_e232_text()
     {
-        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: x") { Argument = "buildDir" }, arguments: null, new LogLines(fail: true), "totals", detail: false);
+        // An argument value the composer cannot read: a JSON element of no kind.
+        Dictionary<string, JsonElement> unreadable = new(StringComparer.Ordinal) { ["buildDir"] = default };
+
+        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: x") { Argument = "buildDir" }, unreadable, TextWriter.Null, "totals", detail: false);
 
         Assert.Equal((true, ToolErrorText.LastResort), (result.IsError, Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text));
     }
 
     [Fact]
-    public void By_default_a_failure_logs_one_line_with_the_tool_the_code_and_the_exception_type_only()
+    public void A_log_that_cannot_be_written_leaves_the_answer_as_composed()
     {
-        LogLines log = new(fail: false);
+        StringWriter closed = new();
+        closed.Dispose();
 
-        _ = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\Users\\someone\\b' does not exist") { Argument = "buildDir" }, arguments: null, log, "totals", detail: false);
+        CallToolResult result = ToolErrorFilter.Refusal(new EngineException("E164: x") { Argument = "buildDir" }, arguments: null, closed, "totals", detail: false);
 
-        Assert.Equal(["tool totals failed with E164 (EngineException)"], log.Lines);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir"), Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text);
     }
 
     [Fact]
-    public void With_detail_switched_on_the_full_exception_is_logged_too_on_one_line()
+    public void By_default_a_failure_logs_one_line_with_the_tool_the_code_and_the_exception_type_only()
     {
-        LogLines log = new(fail: false);
+        using StringWriter log = new() { NewLine = "\n" };
 
-        _ = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\Users\\someone\\a\nb' does not exist"), arguments: null, log, "totals", detail: true);
+        _ = ToolErrorFilter.Refusal(new EngineException("E164: buildDir 'C:\\Users\\someone\\b' does not exist") { Argument = "buildDir" }, arguments: null, log, "totals", detail: false);
+
+        Assert.Equal("coh-engine mcp: tool totals failed with E164 (EngineException)\n", log.ToString());
+    }
+
+    [Fact]
+    public void With_detail_switched_on_the_same_one_line_carries_the_full_exception_escaped_to_ascii()
+    {
+        using StringWriter log = new() { NewLine = "\n" };
+        string profile = "C:\\Users\\some" + (char)0xF6 + "ne";
+
+        _ = ToolErrorFilter.Refusal(new EngineException($"E164: buildDir '{profile}\\a\nb' does not exist"), arguments: null, log, "totals", detail: true);
+
+        Assert.Equal("coh-engine mcp: tool totals failed with E164 (EngineException): CohEngine.Core.Diagnostics.EngineException: E164: buildDir \\u0027C:\\\\Users\\\\some\\u00F6ne\\\\a\\nb\\u0027 does not exist\n", log.ToString());
+    }
+
+    [Fact]
+    public void A_rule_a_tool_raises_keeps_its_own_code_in_the_answer_and_in_the_log()
+    {
+        InvalidDataException exception = new("H-ENH-001: set 'X' (set type 5) is not slottable in 'P.Q.R' (accepts set types [1]); remove the piece");
 
         Assert.Equal(
-            ["tool totals failed with E164 (EngineException)", "tool totals failure in detail: CohEngine.Core.Diagnostics.EngineException: E164: buildDir 'C:\\\\Users\\\\someone\\\\a\\nb' does not exist"],
-            log.Lines);
+            ("H-ENH-001: the build slots a set enhancement in a power that does not take that set; move the piece in Mids to a power that takes the set or remove it, then re-dump the build and call the tool again", "coh-engine mcp: tool totals failed with H-ENH-001 (InvalidDataException)"),
+            (ToolErrorText.Describe(exception, _ => null), ToolErrorFilter.LogLine(exception, "totals", detail: false)));
+    }
+
+    [Fact]
+    public void A_rule_without_a_row_of_its_own_gets_the_rule_row_not_e232()
+    {
+        string error = ToolErrorText.Describe(new InvalidDataException("H-SLOT-009: x"), _ => null);
+
+        Assert.StartsWith("H-SLOT-009: the build breaks one of the game's rules", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -329,32 +424,5 @@ public sealed class ToolErrorTextTests
             string[] names = type.ValueKind == JsonValueKind.Array ? [.. type.EnumerateArray().Select(name => name.GetString()!)] : [type.GetString()!];
             return Types(property.Value).Append("a JSON " + string.Join(" or ", names));
         });
-    }
-
-    /// <summary>Keeps every formatted log line, or throws on every one.</summary>
-    private sealed class LogLines(bool fail) : ILogger
-    {
-        public List<string> Lines { get; } = [];
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull
-        {
-            return null;
-        }
-
-        public bool IsEnabled(LogLevel logLevel)
-        {
-            return true;
-        }
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
-        {
-            if (fail)
-            {
-                throw new InvalidOperationException("the log is closed");
-            }
-
-            Lines.Add(formatter(state, exception));
-        }
     }
 }

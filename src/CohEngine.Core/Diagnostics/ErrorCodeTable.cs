@@ -84,7 +84,7 @@ public static class ErrorCodeTable
             "a file the attack-chain planner reads is missing, or the form asked for is not one of the build's",
             "give buildDir as a Mids dump directory holding totals.json, and midsDir, by default two levels above buildDir, as the shared dump directory holding archetypes.json",
             Fixes: new Dictionary<string, string>(StringComparer.Ordinal) { ["options.form"] = "send options.form as one of the build's forms, or leave it out to plan the build's own" }),
-        [ErrorCodes.E66] = new("the build summons pets and no pet data was given", "give midsDb as the directory holding AttribMod.json, or leave the pets out of the question"),
+        [ErrorCodes.E66] = new("the build summons pets and no pet data was given", "give midsDb as the directory holding the AttribMod.json dumped with the build, which a build that summons pets needs"),
         [ErrorCodes.E68] = new("the planning target is neither single nor spawn:N", "send options.target as single or as spawn:N with N of 1 or more, or leave it out", "options.target"),
         [ErrorCodes.E69] = new("the build has no speed for the movement mode asked for", "send options.move as run or jump, or as fly only for a build with a flight power", "options.move"),
         [ErrorCodes.E70] = new("the ranged standoff is not a positive number of feet", "send options.standoff as a number of feet above 0, or leave it out", "options.standoff"),
@@ -103,13 +103,15 @@ public static class ErrorCodeTable
         [ErrorCodes.E94] = new("an effect in the dump counts a different number of conditions than it holds", Redump),
         [ErrorCodes.EnumOutOfRange] = new("the build file names a value outside the list the reader knows", "re-export the build from Mids, or give its Mids dump directory instead"),
         [ErrorCodes.DocumentUnreadable] = new("the .mbd file or the shared version.json is not valid JSON, or lacks a field Mids always writes", "re-save the build from Mids as a .mbd, and " + MbdFix),
+        ["H-ENH-001"] = new("the build slots a set enhancement in a power that does not take that set", "move the piece in Mids to a power that takes the set or remove it, then re-dump the build and call the tool again"),
+        ["H-ENH-002"] = new("the build slots a set enhancement whose set the shared enhancement_sets.json does not hold", "give midsDir as the shared dump directory dumped with the build, or remove the piece in Mids and re-dump the build"),
         [ErrorCodes.E164] = new(
             "a path the tool needs was not given, does not exist, or is a directory where a file is needed",
             "give each path argument as an existing directory or file, as the tool's input schema describes it",
             Fixes: new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["buildDir"] = "give buildDir as an existing Mids dump directory not at the filesystem root, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting",
-                ["midsDir"] = "give midsDir as an existing directory holding the shared dumps, which a .mbd buildDir needs, or leave it out to use the directory two levels above buildDir",
+                ["midsDir"] = "give midsDir as an existing directory holding the shared dumps, which a .mbd buildDir and a buildDir at or next to the filesystem root need, or leave it out to use the directory two levels above buildDir",
                 ["midsDb"] = "give midsDb as an existing directory holding AttribMod.json, or leave it out to plan without pets",
                 ["attribModPath"] = "give attribModPath as an existing AttribMod.json file, which a midsDir at the filesystem root needs, or leave it out",
                 ["mathsPath"] = "give mathsPath as an existing Maths.mhd file, which a midsDir at the filesystem root needs, or leave it out",
@@ -119,6 +121,20 @@ public static class ErrorCodeTable
         [ErrorCodes.E231] = new("an argument is missing, is not one the tool takes, or is not of the type or value the tool's input schema gives", "send every argument the tool's input schema requires and no other, each of the type and value it gives, to a tool that is on offer"),
         [ErrorCodes.E232] = new("the server failed while running the tool, for a reason it does not send to clients", "call the tool again, and if it fails the same way, ask the server's operator to run the matching coh-engine command, which prints the cause"),
     };
+
+    /// <summary>Gets the row of a rule identifier, such as <c>H-SLOT-001</c>, that has no row of its own: a build that breaks a game rule.</summary>
+    public static ErrorCodeRow RuleRow { get; } = new(
+        "the build breaks one of the game's rules for powers, slots or enhancements",
+        "call check_legality, check_hard_limits or check_slotting for the finding and its fix, correct the build in Mids, re-dump it and call the tool again");
+
+    /// <summary>The row for a code: its own, or <see cref="RuleRow"/> for a rule identifier without one, so a rule a tool raises is never sent as <c>E232</c>.</summary>
+    /// <param name="code">An error code or rule identifier.</param>
+    /// <returns>The row, or null for a code with none.</returns>
+    public static ErrorCodeRow? RowFor(string code)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        return Rows.GetValueOrDefault(code) ?? (code.StartsWith('E') || !InputErrors.IsCoded(code + ": ") ? null : RuleRow);
+    }
 
     /// <summary>Whether a text is one a tool error may give as expected: a fixed file name or a fixed value.</summary>
     /// <param name="text">The text.</param>

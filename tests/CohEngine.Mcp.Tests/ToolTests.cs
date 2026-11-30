@@ -668,9 +668,9 @@ public sealed class ToolTests
         JsonNode set = await harness.CallJsonAsync("set_bonus_lookup", ("setName", "No Such Set"), ("buildDir", buildDir)).ConfigureAwait(true);
         JsonNode power = await harness.CallJsonAsync("power_lookup", ("fullName", "No.Such.Power"), ("buildDir", buildDir)).ConfigureAwait(true);
 
-        Assert.StartsWith("E166: no set named 'No Such Set'", set["unknown"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.StartsWith("E166: no set named \"No Such Set\" in", set["unknown"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.False(set.AsObject().ContainsKey("set"));
-        Assert.StartsWith("E167: no power named 'No.Such.Power'", power["unknown"]!.GetValue<string>(), StringComparison.Ordinal);
+        Assert.StartsWith("E167: no power named \"No.Such.Power\" in the build's dump", power["unknown"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.False(power.AsObject().ContainsKey("power"));
     }
 

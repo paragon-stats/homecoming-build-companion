@@ -3,10 +3,6 @@ using System.Text.Json;
 
 using CohEngine.Core.Diagnostics;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -16,18 +12,19 @@ namespace CohEngine.Mcp;
 /// <summary>
 /// The server's one call-tool filter: it checks the arguments against the tool's published input schema, runs the tool,
 /// and answers every other failure, argument binding included, with a tool error (<c>isError: true</c>) whose text
-/// <see cref="ToolErrorText"/> builds, and one log line on standard error. Three exceptions pass through to the SDK,
+/// <see cref="ToolErrorText"/> builds, then writes one log line for it. Three exceptions pass through to the SDK,
 /// which handles them as it does without the filter: an <see cref="McpProtocolException"/> (an unknown tool among them),
 /// an <see cref="InputRequiredException"/> (the SDK's multi-round-trip control flow, which it rethrows itself), and an
 /// <see cref="OperationCanceledException"/> while the call's token is cancelled.
 /// </summary>
-internal static partial class ToolErrorFilter
+internal static class ToolErrorFilter
 {
     /// <summary>Wraps the call-tool handler.</summary>
     /// <param name="next">The rest of the pipeline: the SDK's binding and the tool.</param>
-    /// <param name="detail">Whether each failure's full exception is logged too, which the operator switches on with <c>--log-detail</c>.</param>
+    /// <param name="log">Where the log lines go: standard error, or a writer a test reads.</param>
+    /// <param name="detail">Whether each line carries the failure's full exception too, which the operator switches on with <c>--log-detail</c>.</param>
     /// <returns>The wrapped handler.</returns>
-    public static McpRequestHandler<CallToolRequestParams, CallToolResult> Wrap(McpRequestHandler<CallToolRequestParams, CallToolResult> next, bool detail)
+    public static McpRequestHandler<CallToolRequestParams, CallToolResult> Wrap(McpRequestHandler<CallToolRequestParams, CallToolResult> next, TextWriter log, bool detail)
     {
         return async (context, cancellationToken) =>
         {
@@ -44,8 +41,7 @@ internal static partial class ToolErrorFilter
             }
             catch (Exception exception) when (IsToolFailure(exception, cancellationToken))
             {
-                ILogger logger = context.Services?.GetService<ILoggerFactory>()?.CreateLogger(typeof(ToolErrorFilter)) ?? NullLogger.Instance;
-                return Refusal(exception, arguments, logger, tool?.ProtocolTool.Name ?? "unknown", detail);
+                return Refusal(exception, arguments, log, tool?.ProtocolTool.Name ?? "unknown", detail);
             }
         };
     }
@@ -59,24 +55,23 @@ internal static partial class ToolErrorFilter
         return exception is not (McpProtocolException or InputRequiredException) && !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested);
     }
 
-    /// <summary>The tool error for a failure, and its log lines. It never throws: if the text or the log cannot be written, the client is sent <see cref="ToolErrorText.LastResort"/>.</summary>
+    /// <summary>
+    /// The tool error for a failure, then its log line. It never throws: if the text cannot be composed, the client is sent
+    /// <see cref="ToolErrorText.LastResort"/>; the log line is written after the text is settled, and a failure to write it
+    /// changes nothing the client is sent.
+    /// </summary>
     /// <param name="exception">The failure.</param>
     /// <param name="arguments">The arguments as the client sent them.</param>
-    /// <param name="logger">Where the log lines go.</param>
+    /// <param name="log">Where the log line goes.</param>
     /// <param name="tool">The tool's name, as the server publishes it.</param>
-    /// <param name="detail">Whether the full exception is logged as well.</param>
+    /// <param name="detail">Whether the line carries the full exception as well.</param>
     /// <returns>A tool result with <c>isError: true</c> and the controlled text.</returns>
-    internal static CallToolResult Refusal(Exception exception, IDictionary<string, JsonElement>? arguments, ILogger logger, string tool, bool detail)
+    internal static CallToolResult Refusal(Exception exception, IDictionary<string, JsonElement>? arguments, TextWriter log, string tool, bool detail)
     {
         string text;
         try
         {
             text = ToolErrorText.Describe(exception, name => ValueOf(arguments, name));
-            Failed(logger, tool, ToolErrorText.CodeOf(exception), exception.GetType().Name);
-            if (detail)
-            {
-                FailedInDetail(logger, tool, OneLine(exception.ToString()));
-            }
         }
         catch (Exception composing) when (composing is not OutOfMemoryException)
         {
@@ -84,22 +79,32 @@ internal static partial class ToolErrorFilter
             text = ToolErrorText.LastResort;
         }
 
+        try
+        {
+            log.WriteLine(LogLine(exception, tool, detail));
+        }
+        catch (Exception writing) when (writing is not OutOfMemoryException)
+        {
+            // The answer is already settled; a log the server cannot write loses only this line.
+        }
+
         return new CallToolResult { IsError = true, Content = [new TextContentBlock { Text = text }] };
     }
 
-    /// <summary>A log text on one line: every code unit outside a valid surrogate pair made U+FFFD, and every line break, control character, quote and backslash escaped as in JSON.</summary>
-    /// <param name="text">The text.</param>
-    /// <returns>The escaped text.</returns>
-    internal static string OneLine(string text)
+    /// <summary>
+    /// The one log line of a failure: the tool, the failure's own code (or <c>E232</c> for one without a code) and the
+    /// exception type, and with <paramref name="detail"/> the full exception, escaped by <see cref="JavaScriptEncoder.Default"/>
+    /// so the line is printable ASCII and a line break the client sent cannot start a line of its own.
+    /// </summary>
+    /// <param name="exception">The failure.</param>
+    /// <param name="tool">The tool's name.</param>
+    /// <param name="detail">Whether the full exception is added.</param>
+    /// <returns>The line, without its line ending.</returns>
+    internal static string LogLine(Exception exception, string tool, bool detail)
     {
-        return JsonEncodedText.Encode(string.Concat(text.EnumerateRunes()), JavaScriptEncoder.UnsafeRelaxedJsonEscaping).Value;
+        string summary = $"coh-engine mcp: tool {tool} failed with {InputErrors.Code(exception) ?? ErrorCodes.E232} ({exception.GetType().Name})";
+        return detail ? summary + ": " + JavaScriptEncoder.Default.Encode(exception.ToString()) : summary;
     }
-
-    [LoggerMessage(EventId = 1, Level = LogLevel.Error, Message = "tool {Tool} failed with {Code} ({ExceptionType})")]
-    private static partial void Failed(ILogger logger, string tool, string code, string exceptionType);
-
-    [LoggerMessage(EventId = 2, Level = LogLevel.Error, Message = "tool {Tool} failure in detail: {Detail}")]
-    private static partial void FailedInDetail(ILogger logger, string tool, string detail);
 
     /// <summary>The value the client sent for an argument, or for a member of one such as <c>options.stance</c>.</summary>
     private static string? ValueOf(IDictionary<string, JsonElement>? arguments, string name)

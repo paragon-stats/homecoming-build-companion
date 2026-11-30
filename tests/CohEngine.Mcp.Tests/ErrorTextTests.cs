@@ -52,7 +52,7 @@ public sealed class ErrorTextTests
 
         string error = await harness.CallErrorAsync("check_legality", ("buildDir", root)).ConfigureAwait(true);
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E164), error);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir"), error);
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class ErrorTextTests
 
         string error = await harness.CallErrorAsync("score", ("buildDir", McpHarness.BuildDir(Slotted)), ("midsDir", root)).ConfigureAwait(true);
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E164), error);
+        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "attribModPath"), error);
     }
 
     [Fact]

@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Encodings.Web;
-using System.Text.Json;
 
 using CohEngine.Core.Diagnostics;
 
@@ -14,7 +13,7 @@ namespace CohEngine.Mcp;
 /// </summary>
 internal static class ToolErrorText
 {
-    /// <summary>The most characters of a client's value or argument name an error echoes; the rest is cut before it is read.</summary>
+    /// <summary>The most characters of a client's value or argument name an error echoes; the rest is cut before it is encoded.</summary>
     public const int MaxEcho = 200;
 
     private const string OptionsPrefix = "options.";
@@ -22,12 +21,12 @@ internal static class ToolErrorText
     /// <summary>Gets the text sent when a tool error cannot be composed: <c>E232</c>'s fixed summary and fix, with nothing of the call.</summary>
     public static string LastResort { get; } = $"{ErrorCodes.E232}: {ErrorCodeTable.Rows[ErrorCodes.E232].Summary}; {ErrorCodeTable.Rows[ErrorCodes.E232].Fix}";
 
-    /// <summary>The code a failure is sent as: its own code when <see cref="ErrorCodeTable"/> has a row for it, otherwise <c>E232</c>.</summary>
+    /// <summary>The code a failure is sent as: its own code when <see cref="ErrorCodeTable.RowFor"/> gives a row for it, otherwise <c>E232</c>.</summary>
     /// <param name="exception">The failure.</param>
     /// <returns>The code.</returns>
     public static string CodeOf(Exception exception)
     {
-        return InputErrors.Code(exception) is { } code && ErrorCodeTable.Rows.ContainsKey(code) ? code : ErrorCodes.E232;
+        return InputErrors.Code(exception) is { } code && ErrorCodeTable.RowFor(code) is not null ? code : ErrorCodes.E232;
     }
 
     /// <summary>The tool error for a failure. Only its code, the argument it names and the file or value it expected are taken from it; its message is not.</summary>
@@ -39,7 +38,7 @@ internal static class ToolErrorText
     {
         string code = CodeOf(exception);
         EngineException? refusal = exception as EngineException;
-        string? argument = refusal?.Argument ?? ErrorCodeTable.Rows[code].Argument;
+        string? argument = refusal?.Argument ?? (ErrorCodeTable.RowFor(code) ?? ErrorCodeTable.Rows[ErrorCodes.E232]).Argument;
         string? expected = refusal?.Expected ?? Path.GetFileName((exception as FileNotFoundException)?.FileName);
         return Compose(code, argument is null ? null : new ToolArgument(argument, valueOf(argument)), expected, flat);
     }
@@ -56,16 +55,17 @@ internal static class ToolErrorText
     /// </returns>
     public static string Compose(string code, ToolArgument? argument, string? expected, bool flat = false)
     {
-        string key = ErrorCodeTable.Rows.ContainsKey(code) ? code : ErrorCodes.E232;
-        ErrorCodeRow row = ErrorCodeTable.Rows[key];
+        ErrorCodeRow? found = ErrorCodeTable.RowFor(code);
+        string key = found is null ? ErrorCodes.E232 : code;
+        ErrorCodeRow row = found ?? ErrorCodeTable.Rows[ErrorCodes.E232];
         StringBuilder text = new($"{key}: {Named(row.Summary, flat)}");
         if (argument is not null)
         {
             string name = flat && argument.Name.StartsWith(OptionsPrefix, StringComparison.Ordinal) ? argument.Name[OptionsPrefix.Length..] : argument.Name;
-            text.Append("; argument ").Append(Echo(name));
+            text.Append("; argument ").Append(Quoted(name));
             if (argument.Value is not null)
             {
-                text.Append(" is ").Append(Echo(argument.Value));
+                text.Append(" is ").Append(Quoted(argument.Value));
             }
         }
 
@@ -79,11 +79,14 @@ internal static class ToolErrorText
     }
 
     /// <summary>
-    /// A client's text as a JSON string literal: cut to <see cref="MaxEcho"/> characters first, so a long value is never
-    /// copied whole; every code unit outside a valid surrogate pair made U+FFFD; and every character outside printable
-    /// ASCII, the quote and the backslash escaped by the JSON encoder, so the literal is printable ASCII on one line.
+    /// A client's text as a JSON string literal of printable ASCII on one line: cut to <see cref="MaxEcho"/> characters before
+    /// it is encoded, then encoded by <see cref="JavaScriptEncoder.Default"/>, which writes every code unit outside a valid
+    /// surrogate pair as U+FFFD and escapes every character outside printable ASCII and the characters <c>"</c>, <c></c>,
+    /// <c>'</c>, <c>+</c>, <c>&lt;</c>, <c>&gt;</c>, <c>&amp;</c> and the backtick.
     /// </summary>
-    private static string Echo(string value)
+    /// <param name="value">The client's text.</param>
+    /// <returns>The literal, with a note of the full length when it was cut.</returns>
+    internal static string Quoted(string value)
     {
         int keep = Math.Min(value.Length, MaxEcho);
         if (keep < value.Length && char.IsHighSurrogate(value[keep - 1]))
@@ -92,8 +95,7 @@ internal static class ToolErrorText
             keep--;
         }
 
-        string whole = string.Concat(value[..keep].EnumerateRunes());
-        string literal = '"' + JsonEncodedText.Encode(whole, JavaScriptEncoder.Default).Value + '"';
+        string literal = '"' + JavaScriptEncoder.Default.Encode(value[..keep]) + '"';
         return keep == value.Length ? literal : string.Create(CultureInfo.InvariantCulture, $"{literal} (cut to {keep} of {value.Length} characters)");
     }
 

@@ -99,7 +99,7 @@ public static class BuildPaths
             return given;
         }
 
-        string derived = DumpScoring.DefaultMidsDirectory(buildPath);
+        string derived = DumpScoring.DefaultMidsDirectory(buildPath, argument);
         string? missing = IsMbd(buildPath) ? MbdSharedFiles.FirstOrDefault(file => !File.Exists(Path.Join(derived, file))) : null;
         if (missing is not null)
         {

@@ -18,14 +18,15 @@ public static class DumpScoring
 {
     /// <summary>Gets the shared-dump directory <c>validate</c> assumes for a build dump: the build directory's grandparent.</summary>
     /// <param name="buildDirectory">The build's dump directory.</param>
+    /// <param name="argument">The argument that names the shared dump directory, which the refusal names; null when there is none.</param>
     /// <returns>The directory.</returns>
     /// <exception cref="EngineException">E164: the build directory is at or next to the filesystem root, so it has no grandparent.</exception>
-    public static string DefaultMidsDirectory(string buildDirectory)
+    public static string DefaultMidsDirectory(string buildDirectory, string? argument = null)
     {
         ArgumentNullException.ThrowIfNull(buildDirectory);
         string full = Path.GetFullPath(Path.TrimEndingDirectorySeparator(buildDirectory));
         return Path.GetDirectoryName(Path.GetDirectoryName(full))
-            ?? throw new EngineException($"{ErrorCodes.E164}: cannot derive the shared dump directory from '{buildDirectory}', which is at or next to the filesystem root; pass the shared dump directory explicitly");
+            ?? throw new EngineException($"{ErrorCodes.E164}: cannot derive the shared dump directory from '{buildDirectory}', which is at or next to the filesystem root; pass the shared dump directory explicitly") { Argument = argument };
     }
 
     /// <summary>Computes a build dump.</summary>
@@ -58,7 +59,7 @@ public static class DumpScoring
     /// <returns>The path.</returns>
     public static string AttribModPath(string midsDirectory, string? given)
     {
-        return given ?? Path.Join(SharedRoot(midsDirectory), "attribmod", "AttribMod.json");
+        return given ?? Path.Join(SharedRoot(midsDirectory, "attribModPath"), "attribmod", "AttribMod.json");
     }
 
     /// <summary>Gets the <c>Maths.mhd</c> a computation reads.</summary>
@@ -67,17 +68,18 @@ public static class DumpScoring
     /// <returns>The path.</returns>
     public static string MathsPath(string midsDirectory, string? given)
     {
-        return given ?? Path.Join(SharedRoot(midsDirectory), "Maths.mhd");
+        return given ?? Path.Join(SharedRoot(midsDirectory, "mathsPath"), "Maths.mhd");
     }
 
     /// <summary>Gets the directory holding the shared dump directory.</summary>
     /// <param name="midsDirectory">The shared-dump directory.</param>
+    /// <param name="argument">The tool argument that names the file wanted beside it, which the refusal names.</param>
     /// <returns>Its parent directory.</returns>
     /// <exception cref="EngineException">E164: the shared directory is a filesystem root.</exception>
-    internal static string SharedRoot(string midsDirectory)
+    internal static string SharedRoot(string midsDirectory, string argument)
     {
         return Path.GetDirectoryName(Path.GetFullPath(Path.TrimEndingDirectorySeparator(midsDirectory)))
-            ?? throw new EngineException($"{ErrorCodes.E164}: cannot find the files that sit beside the shared dump directory '{midsDirectory}', which is a filesystem root; pass their paths explicitly");
+            ?? throw new EngineException($"{ErrorCodes.E164}: cannot find the files that sit beside the shared dump directory '{midsDirectory}', which is a filesystem root; pass their paths explicitly") { Argument = argument };
     }
 
     /// <summary>Loads the database every build is computed against from the shared dumps.</summary>

@@ -1,5 +1,7 @@
 using System.IO.Pipes;
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
@@ -10,7 +12,7 @@ using ModelContextProtocol.Protocol;
 namespace CohEngine.Mcp.Tests;
 
 /// <summary>The shared fixture store and an in-process client wired to the server over a pair of pipes.</summary>
-internal sealed class McpHarness : IAsyncDisposable
+internal sealed partial class McpHarness : IAsyncDisposable
 {
     private readonly AnonymousPipeServerStream requests;
     private readonly AnonymousPipeServerStream responses;
@@ -31,6 +33,9 @@ internal sealed class McpHarness : IAsyncDisposable
     public static FixtureStore Store { get; } = FixtureStore.Locate(AppContext.BaseDirectory);
 
     public McpClient Client => client ?? throw new InvalidOperationException("the harness has not connected");
+
+    [GeneratedRegex(@"(?i)\b[a-z]:/", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DriveRooted { get; }
 
     public static async Task<McpHarness> StartAsync()
     {
@@ -63,10 +68,26 @@ internal sealed class McpHarness : IAsyncDisposable
         return ToolErrorText.Compose(code, argument is null ? null : new ToolArgument(argument, value), expected);
     }
 
+    /// <summary>Fails when a tool's text holds the user-profile folder, the repository's data folder or a drive-rooted path, once the client's own values are taken out.</summary>
+    public static void AssertNoServerPath(string text, IEnumerable<string> sent)
+    {
+        string rest = sent.Where(value => value.Length > 1).OrderByDescending(value => value.Length).Aggregate(text, (current, value) => current
+            .Replace(JsonSerializer.Serialize(value)[1..^1], string.Empty, StringComparison.Ordinal)
+            .Replace(value, string.Empty, StringComparison.Ordinal));
+        string slashed = rest.Replace(@"\\", "/", StringComparison.Ordinal).Replace('\\', '/');
+        Assert.DoesNotContain(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).Replace('\\', '/'), slashed, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(Path.Join(Store.RepositoryRoot, "data").Replace('\\', '/'), slashed, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotMatch(DriveRooted, slashed);
+    }
+
     public async Task<CallToolResult> CallAsync(string tool, params (string Name, object Value)[] arguments)
     {
         Dictionary<string, object?> named = arguments.ToDictionary(item => item.Name, object? (item) => item.Value, StringComparer.Ordinal);
-        return await Client.CallToolAsync(tool, named, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
+        CallToolResult result = await Client.CallToolAsync(tool, named, cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(false);
+
+        // Security rule 3: neither a result nor a tool error carries a path the client did not send, for every call a test makes.
+        AssertNoServerPath(TextOf(result), [.. arguments.SelectMany(item => Strings(JsonSerializer.SerializeToNode(item.Value)))]);
+        return result;
     }
 
     public async Task<JsonNode> CallJsonAsync(string tool, params (string Name, object Value)[] arguments)
@@ -109,6 +130,17 @@ internal sealed class McpHarness : IAsyncDisposable
 
         // The pipes closed under the server, which is how a client ends the session; how it ends is not under test here.
         await Task.WhenAny(serverRun).ConfigureAwait(false);
+    }
+
+    private static IEnumerable<string> Strings(JsonNode? node)
+    {
+        return node switch
+        {
+            JsonObject members => members.SelectMany(member => Strings(member.Value)),
+            JsonArray items => items.SelectMany(Strings),
+            JsonValue value when value.TryGetValue(out string? text) => [text],
+            _ => [],
+        };
     }
 
     private static string TextOf(CallToolResult result)

@@ -19,14 +19,8 @@ namespace CohEngine.Mcp;
 /// answer with a hash of the data files it read. A failure is thrown as it is, and <see cref="ToolErrorFilter"/> sends
 /// the client a tool error built from its code; a lookup that finds nothing is an unknown result, not an error.
 /// </summary>
-[McpServerToolType]
-public sealed class EngineTools
+public static class EngineTools
 {
-    // Every tool is static; the type stays non-static only because WithTools<T> takes it as a type argument.
-    private EngineTools()
-    {
-    }
-
     /// <summary>Lists every registry.</summary>
     /// <returns>The legality rules, hard-limit rules, enhancement aspect handlers and scoring metrics.</returns>
     [McpServerTool(Name = "rules", ReadOnly = true, OpenWorld = false)]
@@ -133,7 +127,7 @@ public sealed class EngineTools
         string mids = MidsOf(buildDir, midsDir);
         BuildPaths.RequireFile(attribModPath, nameof(attribModPath));
         SetBonusView? set = Core.Registry.SetBonusLookup.Find(setName, buildDir, mids, attribModPath);
-        return new SetBonusResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath)), set, set is null ? $"{ErrorCodes.E166}: no set named '{setName}' in the loaded set-bonus data; check the set's UID spelling" : null);
+        return new SetBonusResult(DataVersion.Of(mids, buildDir, DumpScoring.AttribModPath(mids, attribModPath)), set, set is null ? $"{ErrorCodes.E166}: no set named {ToolErrorText.Quoted(setName)} in the loaded set-bonus data; check the set's UID spelling" : null);
     }
 
     /// <summary>Looks a power up in a build dump.</summary>
@@ -152,7 +146,7 @@ public sealed class EngineTools
             .FirstOrDefault(candidate => string.Equals(candidate.FullName, fullName, StringComparison.OrdinalIgnoreCase));
         if (power is null)
         {
-            return new PowerResult(DataVersion.Of(buildDir), Power: null, $"{ErrorCodes.E167}: no power named '{fullName}' in {buildDir}; check the full name against the dump's powers_effects.json");
+            return new PowerResult(DataVersion.Of(buildDir), Power: null, $"{ErrorCodes.E167}: no power named {ToolErrorText.Quoted(fullName)} in the build's dump; check the full name against the dump's powers_effects.json");
         }
 
         // Older dumps lack these two keys and the loader fills them in; the record in the file says which are real.
@@ -183,7 +177,7 @@ public sealed class EngineTools
     /// <summary>Plans a build dump's attack chains: the same plan <c>coh-engine chain --format json</c> prints.</summary>
     /// <param name="buildDir">The build's Mids dump directory.</param>
     /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent.</param>
-    /// <param name="midsDb">The directory holding AttribMod.json, which prices pets; omitted to skip pets.</param>
+    /// <param name="midsDb">The directory holding AttribMod.json, which prices pets; a build that summons pets needs it.</param>
     /// <param name="options">The planning options; omitted, every stance at a single target, running.</param>
     /// <returns>One plan per stance.</returns>
     [McpServerTool(Name = "chain", ReadOnly = true, OpenWorld = false)]
@@ -191,7 +185,7 @@ public sealed class EngineTools
     public static ChainResult Chain(
         [Description("Path to the build's Mids dump directory.")] string buildDir,
         [Description("Path to the shared dump directory; defaults to the build directory's grandparent.")] string? midsDir = null,
-        [Description("Path to the directory holding AttribMod.json, which prices pets; omit to leave pets out.")] string? midsDb = null,
+        [Description("Path to the directory holding AttribMod.json, which prices pets; a build that summons pets needs it.")] string? midsDb = null,
         [Description("The planning options: stance, form, target, move and standoff; omit any for its default.")] ChainOptions? options = null)
     {
         ChainOptions chosen = options ?? new ChainOptions();

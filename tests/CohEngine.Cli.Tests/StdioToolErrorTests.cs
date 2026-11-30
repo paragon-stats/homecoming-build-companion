@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -19,7 +20,7 @@ public sealed partial class StdioToolErrorTests
 
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
 
-    [GeneratedRegex(@"^fail: CohEngine\.Mcp\.ToolErrorFilter\[1\] tool [a-z_]+ failed with E[0-9]+ \([A-Za-z]+\)$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex(@"^coh-engine mcp: tool [a-z_]+ failed with (E[0-9]+|[HP]-[A-Z]+-[0-9]+) \([A-Za-z]+\)$", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ReducedLine { get; }
 
     [Fact]
@@ -56,10 +57,11 @@ public sealed partial class StdioToolErrorTests
         Assert.Equal(calls.Count(call => !call.Code.StartsWith('-')), logged.Length);
         Assert.All(logged, line => Assert.Matches(ReducedLine, line));
         Assert.DoesNotContain(marker, error, StringComparison.Ordinal);
+        Assert.DoesNotContain(JavaScriptEncoder.Default.Encode(marker), error, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task With_log_detail_each_failure_also_logs_its_full_exception_on_one_line_and_stdout_stays_protocol_only()
+    public async Task With_log_detail_each_failure_is_still_one_ascii_line_carrying_its_full_exception_and_stdout_stays_protocol_only()
     {
         using TempTree tree = new();
         (string server, string work, string marker, Call[] calls) = Arrange(tree);
@@ -68,11 +70,11 @@ public sealed partial class StdioToolErrorTests
 
         _ = ProtocolOnly(lines);
         string[] logged = LogLines(error);
-        string[] detail = [.. logged.Where(line => line.StartsWith("fail: CohEngine.Mcp.ToolErrorFilter[2] ", StringComparison.Ordinal))];
-        Assert.Equal(calls.Count(call => !call.Code.StartsWith('-')), detail.Length);
-        Assert.Equal(detail.Length * 2, logged.Length);
-        Assert.Contains(detail, line => line.Contains(marker, StringComparison.Ordinal) && line.Contains("   at ", StringComparison.Ordinal));
-        Assert.Contains(detail, line => line.Contains("'x\\ny'", StringComparison.Ordinal));
+        Assert.Equal(calls.Count(call => !call.Code.StartsWith('-')), logged.Length);
+        Assert.All(logged, line => Assert.Matches(ReducedLine, line[..line.IndexOf(": ", "coh-engine mcp: ".Length, StringComparison.Ordinal)]));
+        Assert.All(logged, line => Assert.All(line, character => Assert.InRange(character, ' ', '~')));
+        Assert.Contains(logged, line => line.Contains(JavaScriptEncoder.Default.Encode(marker), StringComparison.Ordinal) && line.Contains("   at ", StringComparison.Ordinal));
+        Assert.Contains(logged, line => line.Contains("buildDir \\u0027x\\ny\\u0027", StringComparison.Ordinal));
     }
 
     // The newline in the client's own value cannot start a second log line in either mode.
@@ -104,7 +106,8 @@ public sealed partial class StdioToolErrorTests
     private static Call[] Calls(string work, string incarnate)
     {
         string missing = Path.Join(work, "no-such-build");
-        string loneSurrogate = """{"name":"totals","arguments":{"buildDir":"x""" + (char)92 + "udc00\"}}";
+        string escape = ((char)92).ToString();
+        string loneSurrogate = """{"name":"totals","arguments":{"buildDir":"x""" + escape + "udc00\"}}";
         return
         [
             Tool("E164", "check_legality", new JsonObject { ["buildDir"] = "no-such-build" }),
@@ -132,8 +135,14 @@ public sealed partial class StdioToolErrorTests
             Tool("E164", "totals", new JsonObject { ["buildDir"] = "x\ny" }),
             Tool("-32602", "no_such_tool", []),
 
-            // The SDK cannot read an escaped lone surrogate into the call's parameters, so the call never reaches the filter.
+            // What the SDK rejects before the filter runs: the protocol errors the MCP guide lists.
             new("-32603", loneSurrogate, []),
+            new("-32603", """{"name":"totals","arguments":{"buildDir":"x""" + escape + "ud800\"}}", []),
+            new("-32603", """{"name":"totals","arguments":{"buildDir":"b","n""" + escape + "udc00\":1}}", []),
+            new("-32603", """{"name":"totals","arguments":"x"}""", []),
+            new("-32603", """{"name":"totals","arguments":[]}""", []),
+            new("-32603", """{"arguments":{}}""", []),
+            new("-32700", """{"name":"totals","arguments":{"buildDir":"b","x":""" + new string('[', 62) + new string(']', 62) + "}}", []),
         ];
     }
 

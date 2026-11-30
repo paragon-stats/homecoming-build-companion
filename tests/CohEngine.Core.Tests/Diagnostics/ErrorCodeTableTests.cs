@@ -1,18 +1,36 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.Tests.Diagnostics;
 
-public sealed class ErrorCodeTableTests
+public sealed partial class ErrorCodeTableTests
 {
+    [GeneratedRegex(@"[HP]-[A-Z]+-[0-9]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex RuleIdentifier { get; }
+
     [Fact]
-    public void Every_row_is_for_an_error_code_and_the_codes_no_tool_raises_have_none()
+    public void Every_row_is_for_an_error_code_or_a_rule_and_the_codes_no_tool_raises_have_none()
     {
         string[] codes = [.. typeof(ErrorCodes).GetFields(BindingFlags.Public | BindingFlags.Static).Select(field => (string)field.GetRawConstantValue()!)];
 
-        Assert.Subset(codes.ToHashSet(StringComparer.Ordinal), ErrorCodeTable.Rows.Keys.ToHashSet(StringComparer.Ordinal));
-        Assert.All([ErrorCodes.E10, ErrorCodes.E17, ErrorCodes.E57, ErrorCodes.E160, ErrorCodes.E190, ErrorCodes.E200, ErrorCodes.E210, ErrorCodes.E230, ErrorCodes.StreamTruncated], code => Assert.False(ErrorCodeTable.Rows.ContainsKey(code), code));
+        Assert.All(ErrorCodeTable.Rows.Keys, code => Assert.True(codes.Contains(code, StringComparer.Ordinal) || RuleIdentifier.IsMatch(code), code));
+        Assert.All([ErrorCodes.E10, ErrorCodes.E17, ErrorCodes.E57, ErrorCodes.E160, ErrorCodes.E190, ErrorCodes.E200, ErrorCodes.E210, ErrorCodes.E230, ErrorCodes.StreamTruncated], code => Assert.Null(ErrorCodeTable.RowFor(code)));
+    }
+
+    [Fact]
+    public void Every_rule_the_registry_names_has_a_row_so_a_rule_a_tool_raises_is_never_sent_as_e232()
+    {
+        IEnumerable<string> named = RuleRegistry.Legality.Concat(RuleRegistry.HardLimits).Concat(RuleRegistry.Slotting)
+            .SelectMany(rule => RuleIdentifier.Matches(rule.Id + " " + rule.Summary).Select(match => match.Value));
+        string[] rules = [.. named.Append("H-ENH-001").Append("H-ENH-002").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+        Assert.True(rules.Length > 20, string.Join(", ", rules));
+        Assert.All(rules, rule => Assert.NotNull(ErrorCodeTable.RowFor(rule)));
+        Assert.NotSame(ErrorCodeTable.RuleRow, ErrorCodeTable.RowFor("H-ENH-001"));
+        Assert.NotSame(ErrorCodeTable.RuleRow, ErrorCodeTable.RowFor("H-ENH-002"));
     }
 
     [Fact]
