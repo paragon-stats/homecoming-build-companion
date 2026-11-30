@@ -162,10 +162,10 @@ public static class CliRunner
             : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, MidsOf(parsed), ChecksOf(parsed));
     }
 
-    /// <summary>The shared dump directory: <c>--mids-dir</c>, or two levels above the build, checked by <see cref="BuildPaths.MidsDirectory"/>.</summary>
+    /// <summary>The shared dump directory: <c>--mids-dir</c>, or two levels above the build, checked by <see cref="BuildPaths.ValidationMidsDirectory"/>.</summary>
     private static string MidsOf(ValidateArguments parsed)
     {
-        return BuildPaths.MidsDirectory(parsed.MidsDirectory, parsed.BuildPath, "--mids-dir");
+        return BuildPaths.ValidationMidsDirectory(parsed.MidsDirectory, parsed.BuildPath, "--mids-dir");
     }
 
     private static ValidateChecks ChecksOf(ValidateArguments parsed)

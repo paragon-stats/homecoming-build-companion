@@ -127,7 +127,7 @@ public sealed class AskHardeningTests : IDisposable
         WithKey("COH_ASK_HARD_KEY_4");
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
 
-        (int exit, string output, string error) = await RunAsync(handler, TestContext.Current.CancellationToken, Args("anthropic", "COH_ASK_HARD_KEY_4", build: scratch));
+        (int exit, string output, string error) = await RunAsync(handler, TestContext.Current.CancellationToken, [.. Args("anthropic", "COH_ASK_HARD_KEY_4", build: scratch), "--mids-dir", Store.MidsDirectory]);
 
         Assert.Equal((1, string.Empty), (exit, output));
         Assert.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '", error, StringComparison.Ordinal);

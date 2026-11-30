@@ -16,6 +16,7 @@ public sealed class MbdValidateTests : IDisposable
     private static readonly string Bane = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
     private static readonly string Tanker = Path.Join(Capture.Store.MidsDirectory, "builds", "wpss_tanker_leadership");
     private static readonly MbdBuildSource Source = new();
+    private static readonly string SharedDumps = FixtureStore.Locate(AppContext.BaseDirectory).MidsDirectory;
 
     private readonly string scratch = Directory.CreateTempSubdirectory("coh-mbd-validate").FullName;
 
@@ -178,6 +179,30 @@ public sealed class MbdValidateTests : IDisposable
         (int code, string text) = Refused("validate", build);
 
         Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+    }
+
+    [Fact]
+    public void Without_the_flag_a_dump_directory_whose_default_holds_no_dumps_is_e72_naming_it_and_the_flag()
+    {
+        using TempTree tree = new();
+        string build = tree.CopyFiles(Path.Join(SharedDumps, "builds", "shield_scrapper_set_bonuses"), "a/b/c");
+
+        (int code, string text) = Refused("validate", build);
+
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+    }
+
+    [Fact]
+    public void The_flag_beats_an_empty_default_for_a_dump_directory()
+    {
+        using TempTree tree = new();
+        string build = tree.CopyFiles(Path.Join(SharedDumps, "builds", "shield_scrapper_set_bonuses"), "a/b/c");
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = CliRunner.Run(["validate", build, "--mids-dir", SharedDumps], output, error, Source);
+
+        Assert.Equal((1, string.Empty), (code, error.ToString()));
     }
 
     [Fact]

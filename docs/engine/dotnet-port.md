@@ -282,5 +282,7 @@ Without `--mids-dir` the shared dumps are read from the directory two levels abo
 That directory must hold the shared files a `.mbd` is read and validated against, listed in `BuildPaths.MbdSharedFiles`.
 When one is missing, the command stops with an E72 that names the directory and the first missing file and says to pass `--mids-dir`.
 `ask --build <file>.mbd` takes the same `--mids-dir` with the same default and the same E72; both go through `Registry/BuildPaths`.
+For a dump directory, `validate` and `ask` give the same E72, naming the first shared file, when the default holds none of those files.
+`--mids-dir` beats the default for both build kinds.
 From the repository root: `coh-engine validate <file>.mbd --mids-dir tests/fixtures/mids`.
 `tests/fixtures/cli/validate-mbd/` holds the Python output for each build file, and `MbdValidateTests` compares it byte for byte.

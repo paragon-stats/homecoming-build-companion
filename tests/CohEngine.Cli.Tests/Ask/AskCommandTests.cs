@@ -262,7 +262,7 @@ public sealed class AskCommandTests : IDisposable
         (int defaultExit, _, string defaultError) = await RunAsync(handler, source: null, Args("anthropic", "COH_ASK_TEST_KEY_BEATS", build));
         (int flagExit, string flagOutput, _) = await RunAsync(handler, source: null, [.. Args("anthropic", "COH_ASK_TEST_KEY_BEATS", build), "--mids-dir", Store.MidsDirectory]);
 
-        Assert.Equal((1, true), (defaultExit, defaultError.StartsWith($"error: {AskErrorCodes.BuildUnreadable}: cannot read the build '{build}' (", StringComparison.Ordinal)));
+        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("empty")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (defaultExit, defaultError));
         Assert.Equal((0, Answer + "\n"), (flagExit, flagOutput));
     }
 

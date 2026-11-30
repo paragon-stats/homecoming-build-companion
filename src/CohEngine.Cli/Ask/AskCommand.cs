@@ -99,13 +99,13 @@ public static class AskCommand
         {
             // A .mbd holds no dump, so only the rules and the validation of the file itself are on offer.
             IMbdBuildSource source = mbdSource ?? throw new EngineException($"{ErrorCodes.E72}: cannot read {buildPath}: .mbd validation is not available in this build; ask about a Mids dump directory instead");
-            string mbdMids = BuildPaths.MidsDirectory(midsDirectory, buildPath, "--mids-dir");
+            string mbdMids = BuildPaths.ValidationMidsDirectory(midsDirectory, buildPath, "--mids-dir");
             string validation = Load(buildPath, () => DiagnosticFormatter.FormatJson(ValidateCommand.RunMbd(source, buildPath, mbdMids)));
             return [Wrap(rules, buildPath, mbdMids), new EngineAiFunction("validate", ToolDescriptions.ValidateFile, """{"type":"object","properties":{}}""", _ => validation)];
         }
 
         // The loader validate uses: a directory that is not a dump fails here, before any model call.
-        string mids = BuildPaths.MidsDirectory(midsDirectory, buildPath, "--mids-dir");
+        string mids = BuildPaths.ValidationMidsDirectory(midsDirectory, buildPath, "--mids-dir");
         Load(buildPath, () => ValidateCommand.RunDump(buildPath, mids));
         return [.. EngineToolCatalog.DumpTools.Select(tool => Wrap(tool, buildPath, mids))];
     }
