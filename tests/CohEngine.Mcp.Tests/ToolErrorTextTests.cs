@@ -189,7 +189,7 @@ public sealed class ToolErrorTextTests
         string error = await harness.CallErrorAsync(tool, ("buildDir", root)).ConfigureAwait(true);
 
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, named), error);
-        Assert.Contains("which a .mbd buildDir and a buildDir near the filesystem root need", error, StringComparison.Ordinal);
+        Assert.Contains("which a .mbd buildDir and a buildDir at or next to the filesystem root need", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -207,19 +207,20 @@ public sealed class ToolErrorTextTests
     }
 
     [Theory]
-    [InlineData("check_slotting", true)]
-    [InlineData("check_slotting", false)]
-    [InlineData("check_legality", true)]
-    [InlineData("totals", false)]
-    public async Task A_mids_dir_at_a_filesystem_root_is_refused_naming_mids_dir_which_every_tool_takes(string tool, bool mbd)
+    [InlineData("check_legality", true, "E72")]
+    [InlineData("check_legality", false, "E72")]
+    [InlineData("check_hard_limits", false, "E72")]
+    [InlineData("chain", false, "E65")]
+    public async Task A_mids_dir_at_a_filesystem_root_is_accepted_by_a_tool_that_reads_nothing_beside_it(string tool, bool mbd, string code)
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string root = Path.GetPathRoot(McpHarness.Store.Root)!;
         string buildDir = mbd ? BuildFileFixtures.Sample(Bane) : McpHarness.BuildDir(Slotted);
 
+        // The root holds no shared dumps here, so the tool goes on to read them and finds none: it was not refused for the root.
         string error = await harness.CallErrorAsync(tool, ("buildDir", buildDir), ("midsDir", root)).ConfigureAwait(true);
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", root), error);
+        Assert.StartsWith(code + ": ", error, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -113,7 +113,7 @@ public static partial class ErrorCodeTable
             Fixes: new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["buildDir"] = "give buildDir as an existing Mids dump directory, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting",
-                ["midsDir"] = "give midsDir as the shared dump directory, an existing directory that is not a filesystem root, which a .mbd buildDir and a buildDir near the filesystem root need, or leave it out to use the directory two levels above buildDir",
+                ["midsDir"] = "give midsDir as the existing directory holding the shared dumps, which a .mbd buildDir and a buildDir at or next to the filesystem root need, and when it is a filesystem root also give attribModPath and mathsPath where the tool takes them, or else a shared dump directory below the root",
                 ["midsDb"] = "give midsDb as an existing directory holding AttribMod.json, which a build that summons pets needs",
                 ["attribModPath"] = "give attribModPath as an existing AttribMod.json file, or leave it out to use the one beside the shared dump directory",
                 ["mathsPath"] = "give mathsPath as an existing Maths.mhd file, or leave it out to use the one beside the shared dump directory",

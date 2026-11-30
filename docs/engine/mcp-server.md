@@ -80,12 +80,16 @@ A `.mbd` has no neighbouring shared dumps, so `midsDir` is then required (`E164`
 The other tools compute from power effects, which a `.mbd` does not hold, so they refuse a `.mbd` with `E180`.
 `midsDir` is the shared dump directory.
 When it is left out, the engine uses the build directory's grandparent, as `validate` does.
-The shared dump directory may not be a filesystem root, given or derived, because the engine reads files in its parent.
-So a build directory at, next to or two levels below the filesystem root needs `midsDir`, and a `midsDir` that is a root is refused; both are `E164` naming `midsDir`.
+A build directory at or next to the filesystem root has nothing two levels above it, so `midsDir` is required there (`E164` naming `midsDir`).
+The shared dump directory itself may be a filesystem root, such as the root of a mapped drive or a share.
 
 `score`, `totals` and `set_bonus_lookup` also read `AttribMod.json`, and `score` and `totals` read `Maths.mhd`.
 By default these sit in the parent of the shared dump directory, at `attribmod/AttribMod.json` and `Maths.mhd` (the `tests/fixtures` layout).
 `attribModPath` and `mathsPath` override those two locations.
+`check_slotting` reads `Maths.mhd` from that place too, and takes no path for it.
+When the shared dump directory is a filesystem root, those files have no default place.
+Then `score` and `totals` need both paths, `set_bonus_lookup` needs `attribModPath`, and `check_slotting` needs a shared dump directory below the root; otherwise the tool refuses with `E164` naming `midsDir`.
+`check_legality`, `check_hard_limits` and `chain` read nothing beside it.
 
 A path that does not exist is rejected with `E164`, naming the parameter and the value as the client sent it.
 The tools read only fixed file names inside `buildDir` and `midsDir`, plus the two files above.

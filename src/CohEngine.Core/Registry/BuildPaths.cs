@@ -85,29 +85,26 @@ public static class BuildPaths
     /// <summary>
     /// The shared dump directory: the one given, which must exist, or two levels above the build. A derived directory
     /// must exist, and for a <c>.mbd</c>, which sits beside no dump of its own, must hold every file in <see cref="MbdSharedFiles"/>.
-    /// Neither may be a filesystem root, because the engine reads files that sit in its parent: this is the one place that
-    /// refusal is made, and it names the shared dump directory's own argument, which every command and tool takes.
+    /// A build at or next to the filesystem root has no default, and the refusal names the shared dump directory's own
+    /// argument, which every command and tool takes. A shared dump directory at a root is accepted.
     /// </summary>
     /// <param name="given">The directory the user named, or null.</param>
     /// <param name="buildPath">The build path.</param>
     /// <param name="argument">The argument that names the shared dump directory, for the fix.</param>
     /// <returns>The directory.</returns>
-    /// <exception cref="EngineException">E164: the directory does not exist or is a filesystem root; E72: the default for a <c>.mbd</c> holds no dumps.</exception>
+    /// <exception cref="EngineException">E164: the directory does not exist, or the build has no default; E72: the default for a <c>.mbd</c> holds no dumps.</exception>
     public static string MidsDirectory(string? given, string buildPath, string argument)
     {
         if (given is not null)
         {
             RequireDirectory(given, argument);
-            return ParentOf(given) is not null
-                ? given
-                : throw new EngineException($"{ErrorCodes.E164}: {argument} '{given}' is a filesystem root, and the engine reads files beside the shared dump directory; give {argument} as the shared dump directory") { Argument = argument };
+            return given;
         }
 
-        // Two levels above the build, which must itself have a parent: a build at or near the root has no such default.
-        string? grandparent = ParentOf(buildPath) is { } parent ? ParentOf(parent) : null;
-        if (grandparent is null || ParentOf(grandparent) is null)
+        // A build at or next to the filesystem root has nothing two levels above it to default to.
+        if ((ParentOf(buildPath) is { } parent ? ParentOf(parent) : null) is null)
         {
-            throw new EngineException($"{ErrorCodes.E164}: the default shared dump directory, two levels above '{buildPath}', would be a filesystem root or above one; pass {argument} <dir> with the shared dumps") { Argument = argument };
+            throw new EngineException($"{ErrorCodes.E164}: cannot derive the shared dump directory from '{buildPath}', which is at or next to the filesystem root; pass {argument} <dir> with the shared dumps") { Argument = argument };
         }
 
         string derived = DumpScoring.DefaultMidsDirectory(buildPath);

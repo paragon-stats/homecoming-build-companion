@@ -4,19 +4,32 @@ using CohEngine.Core.Registry;
 namespace CohEngine.Core.Tests.Registry;
 
 /// <summary>
-/// A shared dump directory at a filesystem root is refused once, in <see cref="BuildPaths.MidsDirectory"/>, naming the
-/// shared directory's own argument; <see cref="DumpScoring"/>'s own checks name no argument and keep its direct callers safe.
+/// A shared dump directory at a filesystem root, such as the root of a mapped drive or a share, is accepted; only the
+/// files that sit beside it, <c>AttribMod.json</c> and <c>Maths.mhd</c>, have no default there, and that refusal names
+/// <c>midsDir</c>, which every tool takes. A build at or next to the root has no default shared directory.
 /// </summary>
 public sealed class SharedDirectoryRootTests
 {
     private static readonly string Root = Path.GetPathRoot(Path.GetTempPath())!;
 
     [Fact]
-    public void A_given_shared_directory_at_a_root_names_its_argument()
+    public void A_given_shared_directory_at_a_root_is_accepted()
     {
-        EngineException refusal = Assert.Throws<EngineException>(() => BuildPaths.MidsDirectory(Root, Path.GetTempPath(), "--mids-dir"));
+        Assert.Equal(Root, BuildPaths.MidsDirectory(Root, Path.Join(Root, "builds", "build"), "midsDir"));
+    }
 
-        Assert.Equal(("--mids-dir", $"E164: --mids-dir '{Root}' is a filesystem root, and the engine reads files beside the shared dump directory; give --mids-dir as the shared dump directory"), (refusal.Argument, refusal.Message));
+    [Fact]
+    public void Beside_a_root_shared_directory_the_file_paths_the_client_gives_are_used()
+    {
+        Assert.Equal(("attribmod.json", "maths.mhd"), (DumpScoring.AttribModPath(Root, "attribmod.json"), DumpScoring.MathsPath(Root, "maths.mhd")));
+    }
+
+    [Fact]
+    public void Beside_a_root_shared_directory_a_file_the_client_did_not_give_is_refused_naming_mids_dir()
+    {
+        string?[] arguments = [Assert.Throws<EngineException>(() => DumpScoring.AttribModPath(Root, given: null)).Argument, Assert.Throws<EngineException>(() => DumpScoring.MathsPath(Root, given: null)).Argument];
+
+        Assert.Equal(["midsDir", "midsDir"], arguments);
     }
 
     [Fact]
@@ -30,11 +43,18 @@ public sealed class SharedDirectoryRootTests
     }
 
     [Fact]
-    public void Dump_scoring_called_directly_still_refuses_a_root_without_naming_an_argument()
+    public void A_build_two_levels_below_a_root_defaults_to_the_root()
+    {
+        string build = Path.Join(Root, Path.GetFileName(Path.TrimEndingDirectorySeparator(Path.GetTempPath())), "build");
+
+        Assert.Equal(Root, BuildPaths.MidsDirectory(given: null, build, "midsDir"));
+    }
+
+    [Fact]
+    public void Dump_scoring_called_directly_still_refuses_a_build_at_the_root_without_naming_an_argument()
     {
         EngineException derived = Assert.Throws<EngineException>(() => DumpScoring.DefaultMidsDirectory(Root));
-        EngineException beside = Assert.Throws<EngineException>(() => DumpScoring.MathsPath(Root, given: null));
 
-        Assert.Equal((ErrorCodes.E164, ErrorCodes.E164, null, null), (InputErrors.Code(derived), InputErrors.Code(beside), derived.Argument, beside.Argument));
+        Assert.Equal((ErrorCodes.E164, null), (InputErrors.Code(derived), derived.Argument));
     }
 }
