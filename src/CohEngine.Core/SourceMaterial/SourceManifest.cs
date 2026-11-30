@@ -125,10 +125,11 @@ internal static class SourceManifest
 
     /// <summary>One row per capture under <paramref name="community"/>, sorted by path, keys in the order the rows are built.</summary>
     /// <param name="community">The <c>community/</c> folder.</param>
-    /// <param name="error">Where a skipped capture is reported.</param>
+    /// <param name="error">Where a skipped capture is reported; its lines end with <c>\n</c>, as every command's do.</param>
     /// <returns>The rows, and how many captures were left out for having no title.</returns>
     public static (IReadOnlyList<PyObject> Rows, int Untitled) Build(string community, TextWriter error)
     {
+        CommandOutput.UseLf(error);
         if (!Directory.Exists(community))
         {
             return ([], 0);

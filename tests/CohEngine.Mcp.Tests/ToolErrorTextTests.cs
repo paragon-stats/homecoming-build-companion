@@ -223,6 +223,27 @@ public sealed class ToolErrorTextTests
         Assert.StartsWith(code + ": ", error, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("score")]
+    [InlineData("totals")]
+    [InlineData("set_bonus_lookup")]
+    [InlineData("power_lookup")]
+    [InlineData("chain")]
+    public async Task An_upper_case_mbd_where_a_dump_is_needed_is_e180_for_every_tool_that_computes_from_one(string tool)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        (string Name, object Value)[] arguments = tool switch
+        {
+            "set_bonus_lookup" => [("setName", "x"), ("buildDir", "BUILD.MBD")],
+            "power_lookup" => [("fullName", "A.B.C"), ("buildDir", "BUILD.MBD")],
+            _ => [("buildDir", "BUILD.MBD")],
+        };
+
+        string error = await harness.CallErrorAsync(tool, arguments).ConfigureAwait(true);
+
+        Assert.Equal(McpHarness.Error(ErrorCodes.E180, "buildDir", "BUILD.MBD"), error);
+    }
+
     [Fact]
     public async Task An_unknown_tool_stays_a_protocol_error()
     {

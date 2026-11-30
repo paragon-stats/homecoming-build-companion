@@ -13,6 +13,8 @@ public sealed class AskHardeningTests : IDisposable
     private const string Question = "Which class is this build?";
     private const string TestKey = "sk-test-secret-value";
 
+    private const string AskUsage = "usage: coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR] [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME] [--] <question>";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
     private static readonly string Dump = Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
     private static readonly string Bane = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
@@ -35,7 +37,8 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), TestContext.Current.CancellationToken, args);
 
         Assert.Equal((2, string.Empty), (exit, output));
-        Assert.Contains($"argument {option[..^1]}: expected a non-empty value", error, StringComparison.Ordinal);
+        string flag = option[..^1];
+        Assert.Equal($"{AskUsage}\ncoh-engine ask: error: E230: argument {flag}: expected a non-empty value; give a value after {flag}\n", error);
     }
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class AskHardeningTests : IDisposable
         (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), TestContext.Current.CancellationToken, args);
 
         Assert.Equal(2, exit);
-        Assert.Contains("argument --api-key-env: takes the name of an environment variable, not a key", error, StringComparison.Ordinal);
+        Assert.Equal($"{AskUsage}\ncoh-engine ask: error: E230: argument --api-key-env: takes the name of an environment variable, not a key; give the variable's name, such as ANTHROPIC_API_KEY\n", error);
         Assert.DoesNotContain(TestKey, output + error, StringComparison.Ordinal);
     }
 

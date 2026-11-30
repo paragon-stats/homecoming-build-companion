@@ -119,7 +119,8 @@ public sealed class SetBonusParityTests
     {
         BuildInputs inputs = new(SetBonusBuild);
         ArgumentException error = Assert.Throws<ArgumentException>(() => EngineRun.Totals(inputs, new Pipeline.BuildOptions { SetDb = Fixtures.Store.SetBonuses }));
-        Assert.StartsWith("E14: a set database was given without the slots and the enhancement database; ", error.Message, StringComparison.Ordinal);
+        Assert.Equal("E14: a set database was given without the slots and the enhancement database; assembling the set-bonus virtual power needs the slots and the enhancement database, so pass them together with the set database (Parameter 'build')", error.Message);
+        Assert.All(["Python", "decorator", "argparse", ".py"], word => Assert.DoesNotContain(word, error.Message, StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]

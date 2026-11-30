@@ -266,6 +266,29 @@ public sealed class AskCommandTests : IDisposable
         Assert.Equal((0, Answer + "\n"), (flagExit, flagOutput));
     }
 
+    [Fact]
+    public async Task A_mids_dir_that_does_not_exist_is_e164_naming_the_argument_and_the_path_before_any_request()
+    {
+        WithKey("COH_ASK_TEST_KEY_MISSING_MIDS", TestKey);
+        string missing = Path.Join(Store.Root, "no-such-mids");
+
+        (int exit, string output, string error) = await RunAsync(new ThrowingHandler(), source: null, [.. Args("anthropic", "COH_ASK_TEST_KEY_MISSING_MIDS", Dump), "--mids-dir", missing]);
+
+        Assert.Equal((1, string.Empty, $"error: E164: --mids-dir '{missing}' does not exist; give an existing directory\n"), (exit, output, error));
+    }
+
+    [Fact]
+    public async Task Ask_ends_its_lines_with_lf_whatever_the_writer_uses()
+    {
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
+
+        int exit = await AskCommand.RunAsync([Question, "--build", Path.Join(Store.Root, "no-such-build"), "--model", "m"], output, error, mbdSource: null, new ThrowingHandler(), UnsetBaseUrlVariable, TestContext.Current.CancellationToken);
+
+        string reported = error.ToString();
+        Assert.Equal((1, false, true), (exit, reported.Contains('\r', StringComparison.Ordinal), reported.EndsWith('\n')));
+    }
+
     private static string Fixture(string name)
     {
         return File.ReadAllText(Path.Join(Store.Root, "ai", "ask", name));

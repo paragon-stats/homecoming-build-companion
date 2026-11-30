@@ -22,13 +22,13 @@ internal sealed partial class McpHarness : IAsyncDisposable
     private McpClient? client;
     private Dictionary<string, JsonElement>? schemas;
 
-    private McpHarness()
+    private McpHarness(TextWriter log)
     {
         requests = new(PipeDirection.Out);
         responses = new(PipeDirection.In);
         serverReads = new(PipeDirection.In, requests.ClientSafePipeHandle);
         serverWrites = new(PipeDirection.Out, responses.ClientSafePipeHandle);
-        serverRun = McpCommand.RunAsync([], serverReads, serverWrites, TextWriter.Null, CancellationToken.None);
+        serverRun = McpCommand.RunAsync([], serverReads, serverWrites, log, CancellationToken.None);
     }
 
     public static FixtureStore Store { get; } = FixtureStore.Locate(AppContext.BaseDirectory);
@@ -41,9 +41,10 @@ internal sealed partial class McpHarness : IAsyncDisposable
     [GeneratedRegex(@"; argument (?<name>""(?:[^""\\]|\\.)*"")", RegexOptions.CultureInvariant | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 1000)]
     private static partial Regex NamedArgument { get; }
 
-    public static async Task<McpHarness> StartAsync()
+    /// <summary>Starts the server in process; its log lines go to <paramref name="log"/>, or nowhere.</summary>
+    public static async Task<McpHarness> StartAsync(TextWriter? log = null)
     {
-        McpHarness harness = new();
+        McpHarness harness = new(log ?? TextWriter.Null);
         bool connected = false;
         try
         {

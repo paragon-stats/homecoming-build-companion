@@ -10,6 +10,8 @@ namespace CohEngine.Cli.Tests;
 
 public sealed partial class ScoreCommandTests
 {
+    private const string ScoreUsage = "usage: coh-engine score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH]";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
 
     private static string Build => Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_slotted");
@@ -51,58 +53,49 @@ public sealed partial class ScoreCommandTests
     }
 
     [Theory]
-    [InlineData("score")]
-    [InlineData("score", "--bogus")]
-    [InlineData("score", "build", "--mids-dir")]
-    [InlineData("score", "build", "other")]
-    public void A_bad_command_line_prints_usage_and_exits_2(params string[] args)
+    [InlineData("unrecognized arguments: --bogus; remove it, or use one of --mids-dir, --attribmod, --maths", "score", "--bogus")]
+    [InlineData("argument --mids-dir: expected one argument; give a value after --mids-dir", "score", "build", "--mids-dir")]
+    [InlineData("unrecognized arguments: other; remove it, or use one of --mids-dir, --attribmod, --maths", "score", "build", "other")]
+    public void A_bad_command_line_prints_usage_and_the_fix_and_exits_2(string problem, params string[] args)
     {
-        (int code, string output, string error) = Run(args);
-
-        Assert.Equal((2, string.Empty), (code, output));
-        Assert.StartsWith("usage: coh-engine", error, StringComparison.Ordinal);
-        Assert.Contains("coh-engine score: error:", error, StringComparison.Ordinal);
+        Assert.Equal((2, string.Empty, $"{ScoreUsage}\ncoh-engine score: error: E230: {problem}\n"), Run(args));
     }
 
     [Fact]
     public void A_missing_build_says_what_to_give()
     {
         Assert.Equal(
-            (2, string.Empty, "usage: coh-engine score BUILD_DIR [--mids-dir DIR] [--attribmod PATH] [--maths PATH]\ncoh-engine score: error: E230: the following arguments are required: build_dir; give the build's Mids dump directory\n"),
+            (2, string.Empty, $"{ScoreUsage}\ncoh-engine score: error: E230: the following arguments are required: build_dir; give the build's Mids dump directory\n"),
             Run("score"));
     }
 
-    [Fact]
-    public void A_mbd_file_is_refused_because_it_holds_no_power_effects()
+    [Theory]
+    [InlineData("build.mbd")]
+    [InlineData("BUILD.MBD")]
+    public void A_mbd_file_in_any_letter_case_is_refused_because_it_holds_no_power_effects(string build)
     {
-        (int code, _, string error) = Run("score", "build.mbd");
-
-        Assert.Equal(1, code);
-        Assert.StartsWith("error: E180:", error, StringComparison.Ordinal);
+        Assert.Equal(
+            (1, string.Empty, $"error: E180: build_dir '{build}' is a .mbd file, which holds no power effects; give the build's Mids dump directory\n"),
+            Run("score", build));
     }
 
     [Theory]
-    [InlineData("--mids-dir")]
-    [InlineData("--attribmod")]
-    [InlineData("--maths")]
-    public void A_missing_path_is_a_named_error(string option)
+    [InlineData("--mids-dir", "directory")]
+    [InlineData("--attribmod", "file")]
+    [InlineData("--maths", "file")]
+    public void A_missing_path_is_a_named_error(string option, string kind)
     {
         string missing = Path.Join(Store.Root, "no-such-path");
 
-        (int code, _, string error) = Run("score", Build, option, missing);
-
-        Assert.Equal(1, code);
-        Assert.StartsWith("error: E164:", error, StringComparison.Ordinal);
-        Assert.Contains(missing, error, StringComparison.Ordinal);
+        Assert.Equal((1, string.Empty, $"error: E164: {option} '{missing}' does not exist; give an existing {kind}\n"), Run("score", Build, option, missing));
     }
 
     [Fact]
     public void A_missing_build_directory_is_a_named_error()
     {
-        (int code, _, string error) = Run("score", Path.Join(Store.Root, "no-such-build"));
+        string missing = Path.Join(Store.Root, "no-such-build");
 
-        Assert.Equal(1, code);
-        Assert.StartsWith("error: E164:", error, StringComparison.Ordinal);
+        Assert.Equal((1, string.Empty, $"error: E164: build_dir '{missing}' does not exist; give an existing directory\n"), Run("score", missing));
     }
 
     [Fact]

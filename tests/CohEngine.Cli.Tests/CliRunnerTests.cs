@@ -83,6 +83,21 @@ public sealed class CliRunnerTests
     }
 
     [Theory]
+    [InlineData("unrecognized arguments: --bogus; remove it, or use one of --source-root, --out", "--bogus")]
+    [InlineData("unrecognized arguments: extra; remove it, or use one of --source-root, --out", "extra")]
+    [InlineData("argument --source-root: expected one argument; give a value after --source-root", "--source-root")]
+    [InlineData("argument --out: expected one argument; give a value after --out", "--out")]
+    public void A_bad_source_manifest_command_line_prints_usage_and_the_fix_and_exits_2(string problem, string argument)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = CliRunner.Run(["source-manifest", argument], output, error);
+
+        Assert.Equal((2, string.Empty, $"usage: coh-engine source-manifest [--source-root PATH] [--out OUT]\ncoh-engine source-manifest: error: E230: {problem}\n"), (code, output.ToString(), error.ToString()));
+    }
+
+    [Theory]
     [InlineData("patch-notes")]
     [InlineData("source-manifest")]
     public void Patch_notes_and_source_manifest_dispatch_to_their_commands(string command)
@@ -141,7 +156,9 @@ public sealed class CliRunnerTests
 
         CliRunner.Run([.. args.Select(arg => arg.Replace("{repo}", Store.RepositoryRoot, StringComparison.Ordinal))], output, error);
 
-        Assert.Equal((false, false, true), (output.ToString().Contains('\r', StringComparison.Ordinal), error.ToString().Contains('\r', StringComparison.Ordinal), (output.ToString() + error.ToString()).EndsWith('\n')));
+        string written = output.ToString();
+        string reported = error.ToString();
+        Assert.Equal((false, false, true), (written.Contains('\r', StringComparison.Ordinal), reported.Contains('\r', StringComparison.Ordinal), (written + reported).EndsWith('\n')));
     }
 
     [Theory]

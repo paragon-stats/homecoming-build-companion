@@ -88,11 +88,11 @@ public sealed class SourceManifestTests
         tree.Write("community/open.md", "---\ntitle: never closed\n");
         tree.Write("community/untitled.md", "---\nurl: \"x\"\n---\nbody\n");
         tree.Write("community/odd.md", "---\ntitle: 'Fire/Kin Controllers \u2013 a guide'\ndate_posted: 2024\nurl: null\n---\nbody\n");
-        using StringWriter error = new();
+        using StringWriter error = new() { NewLine = "\r\n" };
 
         (IReadOnlyList<PyObject> rows, int untitled) = SourceManifest.Build(tree.FullPath("community"), error);
 
-        Assert.Equal("error: E212: untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter" + Environment.NewLine, error.ToString());
+        Assert.Equal("error: E212: untitled.md: front matter has no title, so no manifest is written; add a title: line to its front matter\n", error.ToString());
         Assert.Equal(1, untitled);
         PyObject odd = Assert.Single(rows);
         Assert.Equal("Fire/Kin Controllers \u2013 a guide", odd["title"]);

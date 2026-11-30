@@ -29,6 +29,23 @@ public sealed class HandshakeTests
         Assert.Equal("usage: coh-engine mcp [--log-detail]" + "\n" + "coh-engine mcp: error: E230: unrecognized arguments: --port 1; remove it, or use one of --log-detail" + "\n", error.ToString());
     }
 
+    [Fact]
+    public async Task The_mcp_command_ends_its_usage_error_and_its_log_lines_with_lf_whatever_the_writer_uses()
+    {
+        using StringWriter usage = new() { NewLine = "\r\n" };
+        using StringWriter log = new() { NewLine = "\r\n" };
+
+        await McpCommand.RunAsync(["--port", "1"], input: null, output: null, usage, TestContext.Current.CancellationToken).ConfigureAwait(true);
+        await using (McpHarness harness = await McpHarness.StartAsync(log).ConfigureAwait(true))
+        {
+            await harness.CallErrorAsync("totals", ("buildDir", "no-such-build")).ConfigureAwait(true);
+        }
+
+        string refused = usage.ToString();
+        string logged = log.ToString();
+        Assert.Equal((false, "coh-engine mcp: tool totals failed with E164 (EngineException)\n"), (refused.Contains('\r', StringComparison.Ordinal), logged));
+    }
+
     [Theory]
     [InlineData("--help")]
     [InlineData("-h")]

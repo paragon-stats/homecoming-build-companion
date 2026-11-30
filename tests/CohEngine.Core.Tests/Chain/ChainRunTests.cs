@@ -154,6 +154,20 @@ public sealed class ChainRunTests
         Assert.Contains("modifiers:\n  none\nendurance:", text, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void An_error_finding_makes_the_run_exit_1_over_warnings_and_a_clean_run_exits_0()
+    {
+        ChainSetup setup = Setup();
+        StanceReport clean = ChainReport.RunChain(setup, [Stance.Melee])[0] with { Diagnostics = [] };
+        Diagnostic warning = new("P-END-002", "warning", "a warning");
+        Diagnostic failure = new("P-CHAIN-001", "error", "an error");
+
+        int[] codes = [new ChainRun(setup, [clean]).ExitCode, new ChainRun(setup, [clean with { Diagnostics = [warning] }]).ExitCode, new ChainRun(setup, [clean with { Diagnostics = [warning] }, clean with { Diagnostics = [failure] }]).ExitCode];
+
+        // No chain rule raises an error today, so the error finding is placed here; the command returns this exit code.
+        Assert.Equal([0, 2, 1], codes);
+    }
+
     private static ChainSetup Setup(ChainHooks? hooks = null)
     {
         return ChainReport.BuildChainSetup(new ChainRequest { BuildDir = Build, MidsDir = Fixtures.Store.MidsDirectory, RepoRoot = Fixtures.Store.RepositoryRoot }, hooks);
