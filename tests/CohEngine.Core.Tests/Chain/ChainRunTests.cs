@@ -155,7 +155,7 @@ public sealed class ChainRunTests
     }
 
     [Fact]
-    public void An_error_finding_makes_the_run_exit_1_over_warnings_and_a_clean_run_exits_0()
+    public void A_chain_run_holds_exit_code_1_for_an_error_finding_2_for_a_warning_and_0_when_clean()
     {
         ChainSetup setup = Setup();
         StanceReport clean = ChainReport.RunChain(setup, [Stance.Melee])[0] with { Diagnostics = [] };

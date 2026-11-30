@@ -65,7 +65,6 @@ public static partial class InputErrors
         return exception switch
         {
             _ when IsCoded(text) => text,
-            EngineException => text,
             IOException or UnauthorizedAccessException => Unreadable(exception),
             DecoderFallbackException => WrongShape("not valid UTF-8"),
             MissingKeyException => WrongShape("no key " + text),

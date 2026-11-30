@@ -95,11 +95,13 @@ public sealed class InputErrorsTests
     }
 
     [Fact]
-    public void An_engine_failure_whose_message_carries_no_code_keeps_its_text_and_reports_E72_to_a_tool()
+    public void An_engine_failure_whose_message_carries_no_code_is_reported_with_the_shape_code_on_the_command_line_and_in_a_tool()
     {
         EngineException exception = new("the build names no archetype");
 
-        Assert.Equal((true, "the build names no archetype", "E72"), (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Code(exception)));
+        Assert.Equal(
+            (true, "E72: an input is missing a key or holds the wrong shape (the build names no archetype); re-dump the build or check the data matches its schema", "E72"),
+            (InputErrors.Handles(exception), InputErrors.Message(exception), InputErrors.Code(exception)));
     }
 
     [Fact]
