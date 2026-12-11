@@ -5,18 +5,18 @@
   <ItemGroup>
     <PackageVersion Include="StyleCop.Analyzers" Version="1.3.180" />
     <PackageVersion Include="Meziantou.Analyzer" Version="3.0.341" />
-    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.37.0.15768" />
+    <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.38.0.16364" />
     <PackageVersion Include="xunit.v3.mtp-v2" Version="4.0.3" />
     <PackageVersion Include="MinVer" Version="8.0.0" />
     <!-- Compiler API, for the in-repo PS0001 analyzer and its tests. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <!-- The chat clients (CohEngine.Ai) and the MCP server (CohEngine.Mcp). -->
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="11.0.1" />
     <PackageVersion Include="OpenAI" Version="2.15.0" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.15" />
-    <PackageVersion Include="ModelContextProtocol" Version="2.4.0" />
-    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.0" />
+    <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+    <PackageVersion Include="ModelContextProtocol.Core" Version="2.4.1" />
     <!-- Workflow files, read by the required-check tests. -->
     <PackageVersion Include="YamlDotNet" Version="18.1.0" />
     <!-- TOML syntax, read by scripts/dev/check-text-files.cs (#:package Tomlyn). -->
