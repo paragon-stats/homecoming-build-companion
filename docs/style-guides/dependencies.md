@@ -25,7 +25,7 @@ Native AOT status is the `IsAotCompatible` property in the package's own project
 | Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT | Compatible (net10.0) | <https://github.com/dotnet/runtime> |
 | ModelContextProtocol | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
 | ModelContextProtocol.Core | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
-| YamlDotNet | 18.1.0 | MIT | Not shipped (CohEngine.Analyzers.Tests) | <https://github.com/aaubry/YamlDotNet> |
+| YamlDotNet | 18.1.2 | MIT | Not shipped (CohEngine.Analyzers.Tests) | <https://github.com/aaubry/YamlDotNet> |
 | Tomlyn | 2.11.1 | BSD-2-Clause | Not shipped (the text-check script's TOML parser) | <https://github.com/xoofx/Tomlyn> |
 
 CohEngine.Ai references Microsoft.Extensions.AI, Microsoft.Extensions.AI.OpenAI and OpenAI.
