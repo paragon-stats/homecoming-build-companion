@@ -11,6 +11,8 @@ public sealed class ValidateExpectTests
 
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
 
+    private static readonly string Mbd = BuildFileFixtures.Sample("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd");
+
     private static string RangedBuildDirectory => Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses");
 
     private static string BuildDirectory => Path.Join(Store.MidsDirectory, "builds", Clean);
@@ -143,7 +145,7 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect", claim);
 
         Assert.Equal(2, code);
-        Assert.EndsWith($"coh-engine validate: error: argument --expect: expected metric=value, got '{claim}'\n", error, StringComparison.Ordinal);
+        Assert.EndsWith($"coh-engine validate: error: E230: argument --expect: expected metric=value, got '{claim}'; write the claim as NAME=VALUE, such as --expect perma_hasten=true\n", error, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -152,21 +154,21 @@ public sealed class ValidateExpectTests
         (int code, _, string error) = Run("validate", BuildDirectory, "--expect");
 
         Assert.Equal(2, code);
-        Assert.EndsWith("coh-engine validate: error: argument --expect: expected one argument\n", error, StringComparison.Ordinal);
+        Assert.EndsWith("coh-engine validate: error: E230: argument --expect: expected one argument; give a value after --expect\n", error, StringComparison.Ordinal);
     }
 
     [Fact]
     public void A_mbd_file_cannot_be_checked_against_a_claim()
     {
         BuildFixture fixture = Store.Build(Clean);
-        FixedSource source = new(Store.MidsDirectory, new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
-        using StringWriter output = new();
-        using StringWriter error = new();
+        FixedSource source = new(new MbdValidationInput(fixture.Powers, fixture.Slots.ToDictionary(entry => entry.BuildIndex, entry => entry.Slots), new MbdFormat(new string[8], "49", new Dictionary<int, (int Min, int Max)>())));
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
 
-        int code = CliRunner.Run(["validate", "x.mbd", "--expect", "resist_min=1"], output, error, source);
+        int code = CliRunner.Run(["validate", Mbd, "--expect", "resist_min=1", "--mids-dir", Store.MidsDirectory], output, error, source);
 
         Assert.Equal(1, code);
-        Assert.Equal("error: E163: cannot compute metrics for x.mbd: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead" + Environment.NewLine, error.ToString());
+        Assert.Equal($"error: E163: cannot compute metrics for {Mbd}: --expect needs a Mids dump directory, not a .mbd file, because a .mbd holds no power effects; validate a dump directory instead\n", error.ToString());
     }
 
     [Fact]
@@ -181,10 +183,10 @@ public sealed class ValidateExpectTests
 
     private static (int Code, string Output, string Error) Run(params string[] args)
     {
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = CliRunner.Run(args, output, error);
-        return (code, output.ToString().ReplaceLineEndings("\n"), error.ToString().ReplaceLineEndings("\n"));
+        return (code, output.ToString(), error.ToString());
     }
 
     private static string Metric(string name)
@@ -193,10 +195,8 @@ public sealed class ValidateExpectTests
         return build.Metrics.Single(metric => string.Equals(metric.Name, name, StringComparison.Ordinal)).Value.ToPython();
     }
 
-    private sealed class FixedSource(string defaultMids, MbdValidationInput build) : IMbdBuildSource
+    private sealed class FixedSource(MbdValidationInput build) : IMbdBuildSource
     {
-        public string DefaultMidsDirectory => defaultMids;
-
         public MbdValidationInput Load(string path, string midsDirectory)
         {
             return build;

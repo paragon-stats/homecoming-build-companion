@@ -146,15 +146,19 @@ The loaders reuse the Python messages.
 Loaders throw typed exceptions (`InvalidDataException`, `FileNotFoundException`, `JsonException`).
 `Diagnostics/ErrorCodes.cs` lists every code the Python uses, and `EngineException` carries a message that already starts with its code.
 The CLI prints such a message as `error: <message>` on stderr and exits 1; a missing file, or a dump of the wrong shape, is E72.
+A build, shared dump directory or other path the user names that does not exist is E164; a `.mbd` given where a dump directory is needed is E180.
+Every command and tool checks both through `Registry/BuildPaths` before it reads a file, and the message names the argument and the path given.
 
 | Block | Owner |
 | --- | --- |
 | E100-E109 | P3b |
 | E110-E119 | P3c |
 | E120 and up | CP work |
+| E190-E199 | `extract-canonical` |
 | E200-E209 | `patch-notes` |
 | E210-E219 | `source-manifest` |
 | E220-E229 | `patch-notes` |
+| E230-E239 | command lines and tool arguments: E230 a bad command line (exit 2), E231 a bad tool argument |
 
 `patch-notes` and `source-manifest` are ports of the Python `scripts/forum_scrape/patch_notes.py` and `manifest.py`.
 The Python numbers for the same errors (E01 to E05, E24, E60 to E68) are taken by engine codes, so the ports number them anew.
@@ -274,6 +278,11 @@ Four inputs get a coded E118 where the Python does not:
 
 These differences are deliberate: the Python does not report them as input errors.
 
-Without `--mids-dir` the source reads `tests/fixtures/mids`, found by walking up from the binary to `CohEngine.slnx`.
-A binary run outside the repository needs the flag, and without it the command stops with an E72 that names the directory tried.
+Without `--mids-dir` the shared dumps are read from the directory two levels above the `.mbd`, as for a dump directory; the binary never falls back to `tests/fixtures/mids`.
+That directory must hold the shared files a `.mbd` is read and validated against, listed in `BuildPaths.MbdSharedFiles`.
+When one is missing, the command stops with an E72 that names the directory and the first missing file and says to pass `--mids-dir`.
+`ask --build <file>.mbd` takes the same `--mids-dir` with the same default and the same E72; both go through `Registry/BuildPaths`.
+For a dump directory, `validate` and `ask` give the same E72, naming the first shared file, when the default holds none of those files.
+`--mids-dir` beats the default for both build kinds.
+From the repository root: `coh-engine validate <file>.mbd --mids-dir tests/fixtures/mids`.
 `tests/fixtures/cli/validate-mbd/` holds the Python output for each build file, and `MbdValidateTests` compares it byte for byte.

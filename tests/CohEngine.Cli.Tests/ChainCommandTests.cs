@@ -2,25 +2,30 @@ using System.Globalization;
 
 using CohEngine.Core;
 using CohEngine.Core.Chain;
+using CohEngine.Core.Registry;
 using CohEngine.TestSupport;
 
 namespace CohEngine.Cli.Tests;
 
 public sealed class ChainCommandTests
 {
+    private const string Usage = "usage: coh-engine chain build_dir [--mids-dir DIR] [--clicksoff-dir DIR] [--canonical DIR] [--mids-db DIR] [--stance {melee,ranged,hybrid,all}] [--form FORM] [--target TARGET] [--move {run,jump,fly}] [--standoff FT] [--assume KEY=VALUE] [--format {text,json}]";
+
+    private const string Options = "--mids-dir, --clicksoff-dir, --canonical, --mids-db, --stance, --form, --target, --move, --standoff, --assume, --format";
+
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);
     private static readonly string Build = "tests/fixtures/mids/builds/shield_scrapper_set_bonuses";
 
     public static TheoryData<string[], string> UsageErrors => new()
     {
-        { [], "the following arguments are required: build_dir" },
-        { [Build, "extra"], "unrecognized arguments: extra" },
-        { [Build, "--bogus", "1"], "unrecognized arguments: --bogus" },
-        { [Build, "--format"], "argument --format: expected one argument" },
-        { [Build, "--format", "xml"], "argument --format: invalid choice: 'xml'" },
-        { [Build, "--stance", "side"], "argument --stance: invalid choice: 'side'" },
-        { [Build, "--move", "swim"], "argument --move: invalid choice: 'swim'" },
-        { [Build, "--standoff", "far"], "argument --standoff: invalid float value: 'far'" },
+        { [], "the following arguments are required: build_dir; give the build's Mids dump directory" },
+        { [Build, "extra"], $"unrecognized arguments: extra; remove it, or use one of {Options}" },
+        { [Build, "--bogus", "1"], $"unrecognized arguments: --bogus; remove it, or use one of {Options}" },
+        { [Build, "--format"], "argument --format: expected one argument; give a value after --format" },
+        { [Build, "--format", "xml"], "argument --format: invalid choice: 'xml'; choose one of text, json" },
+        { [Build, "--stance", "side"], "argument --stance: invalid choice: 'side'; choose one of melee, ranged, hybrid, all" },
+        { [Build, "--move", "swim"], "argument --move: invalid choice: 'swim'; choose one of run, jump, fly" },
+        { [Build, "--standoff", "far"], "argument --standoff: invalid float value: 'far'; give the standoff in feet as a number, such as 2.5" },
     };
 
     public static TheoryData<string[], int, string> Runs => new()
@@ -36,9 +41,41 @@ public sealed class ChainCommandTests
     [MemberData(nameof(UsageErrors))]
     public void A_bad_command_line_prints_usage_and_exits_2(string[] args, string problem)
     {
-        (int code, _, string error) = Run(args);
+        (int code, string output, string error) = Run(args);
 
-        Assert.Equal($"2 coh-engine chain: error: {problem}", string.Create(CultureInfo.InvariantCulture, $"{code} {error.Split('\n')[1]}"));
+        Assert.Equal((2, string.Empty, $"{Usage}\ncoh-engine chain: error: E230: {problem}\n"), (code, output, error));
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public void Help_prints_the_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, Usage + "\n", string.Empty), Run(flag));
+    }
+
+    [Fact]
+    public void A_build_directory_that_does_not_exist_is_e164_naming_it()
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run(["no-such-build"], output, error);
+
+        Assert.Equal((1, string.Empty, "error: E164: build_dir 'no-such-build' does not exist; give an existing directory\n"), (code, output.ToString(), error.ToString()));
+    }
+
+    [Theory]
+    [InlineData("x.mbd")]
+    [InlineData("X.MBD")]
+    public void A_mbd_file_is_e180_as_for_score_and_the_tools(string build)
+    {
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run([build], output, error);
+
+        Assert.Equal((1, $"error: E180: build_dir '{build}' is a .mbd file, which holds no power effects; give the build's Mids dump directory\n"), (code, error.ToString()));
     }
 
     [Theory]
@@ -132,15 +169,30 @@ public sealed class ChainCommandTests
         string build = tree.CopyFiles(Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses"), "b");
         File.WriteAllText(Path.Join(build, "totals.json"), File.ReadAllText(Path.Join(build, "totals.json")).Replace("\"Class\"", "\"Klass\"", StringComparison.Ordinal));
 
-        Assert.Equal("1 error: E72: an input is missing the key 'Class'; re-dump the build or check the data matches its schema\n", string.Create(CultureInfo.InvariantCulture, $"{Run(build, "--mids-dir", Store.MidsDirectory).Code} {Run(build, "--mids-dir", Store.MidsDirectory).Error}"));
+        Assert.Equal("1 error: E72: an input is missing a key or holds the wrong shape (no key 'Class'); re-dump the build or check the data matches its schema\n", string.Create(CultureInfo.InvariantCulture, $"{Run(build, "--mids-dir", Store.MidsDirectory).Code} {Run(build, "--mids-dir", Store.MidsDirectory).Error}"));
     }
 
     [Fact]
-    public void A_missing_directory_is_reported_as_e72()
+    public void Without_a_mids_dir_the_shared_directory_is_the_one_validate_uses()
+    {
+        using TempTree tree = new();
+        string build = Path.GetRelativePath(Directory.GetCurrentDirectory(), tree.CopyFiles(Path.Join(Store.MidsDirectory, "builds", "shield_scrapper_set_bonuses"), Path.Join("shared", "builds", "b")));
+        using StringWriter output = new();
+        using StringWriter error = new();
+
+        int code = ChainCommand.Run([build], output, error);
+
+        Assert.Equal(
+            $"1 error: E65: archetype table {Path.Join(DumpScoring.DefaultMidsDirectory(build), "archetypes.json")} not found; point the argument at a Mids dump directory\n",
+            string.Create(CultureInfo.InvariantCulture, $"{code} {error}"));
+    }
+
+    [Fact]
+    public void A_mids_db_that_does_not_exist_is_e164_naming_it_as_the_tool_does()
     {
         using TempTree tree = new();
 
-        Assert.Equal("error: E72: cannot read an input file: No such file or directory; check that the path exists and is readable\n", Run(Build, "--mids-db", tree.FullPath("none")).Error);
+        Assert.Equal($"error: E164: --mids-db '{tree.FullPath("none")}' does not exist; give an existing directory\n", Run(Build, "--mids-db", tree.FullPath("none")).Error);
     }
 
     [Fact]
@@ -166,9 +218,57 @@ public sealed class ChainCommandTests
     [InlineData("a\\b", "a{0}b")]
     [InlineData("", ".")]
     [InlineData("/abs/p", "{0}abs{0}p")]
+    [InlineData("/", "{0}")]
+    [InlineData("\\\\host\\share\\x\\", "{0}{0}host{0}share{0}x")]
+    [InlineData("//host/share//x", "{0}{0}host{0}share{0}x")]
+    [InlineData("///x", "{0}x")]
+    [InlineData("C:\\", "C:{0}")]
+    [InlineData("C:/./", "C:{0}")]
+    [InlineData("C:", "C:")]
+    [InlineData("C:x/y/", "C:x{0}y")]
+    [InlineData("\\x\\y", "{0}x{0}y")]
+    [InlineData("a/../b/", "a{0}..{0}b")]
     public void Paths_print_as_python_prints_them(string path, string expected)
     {
         Assert.Equal(string.Format(System.Globalization.CultureInfo.InvariantCulture, expected, Path.DirectorySeparatorChar), ChainPaths.Norm(path));
+    }
+
+    [Theory]
+    [InlineData("\\\\host\\share\\x\\")]
+    [InlineData("//host/share/x")]
+    [InlineData("\\\\?\\C:\\a\\.\\b\\")]
+    [InlineData("\\\\.\\C:\\a\\b")]
+    [InlineData("//?/C:/a/b")]
+    [InlineData("C:\\")]
+    [InlineData("C:x\\..\\y")]
+    [InlineData("\\x\\.\\y\\")]
+    [InlineData("a\\..\\b\\")]
+    public void A_normalised_path_names_the_place_the_typed_path_names_on_windows(string path)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "These are Windows path forms.");
+
+        Assert.Equal(Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)), Path.TrimEndingDirectorySeparator(Path.GetFullPath(ChainPaths.Norm(path))));
+    }
+
+    [Fact]
+    public void A_device_path_is_kept_as_typed_but_for_its_trailing_separator_on_windows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Device paths are a Windows form.");
+
+        Assert.Equal(("\\\\?\\C:\\a\\.\\b", "//./C:/a"), (ChainPaths.Norm("\\\\?\\C:\\a\\.\\b\\"), ChainPaths.Norm("//./C:/a/")));
+    }
+
+    [Fact]
+    public void A_build_on_a_unc_path_plans_as_it_does_on_its_local_path()
+    {
+        string local = Path.GetFullPath(Path.Join(Store.RepositoryRoot, Build));
+        string unc = OperatingSystem.IsWindows() ? $"\\\\localhost\\{local[0]}${local[2..]}" : string.Empty;
+        Assert.SkipUnless(unc.Length != 0 && Directory.Exists(unc), $"The administrative share {unc} is not reachable on this machine.");
+
+        (int Code, string Output, string Error) plain = Run(local, "--format", "json", "--stance", "melee");
+        (int code, string output, string error) = Run(unc, "--format", "json", "--stance", "melee");
+
+        Assert.Equal(plain, (code, output.Replace(unc.Replace("\\", "\\\\", StringComparison.Ordinal), local.Replace("\\", "\\\\", StringComparison.Ordinal), StringComparison.Ordinal), error));
     }
 
     [Fact]

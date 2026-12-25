@@ -62,10 +62,17 @@ Use the `local` preset and set `BaseUrl` to the server's OpenAI-compatible root.
 ## The ask command
 
 ```text
-coh-engine ask --build <dump-dir|file.mbd> --model NAME
+coh-engine ask --build <dump-dir|file.mbd> --model NAME [--mids-dir DIR]
   [--provider anthropic|openai|mistral|local] [--base-url URL] [--api-key-env NAME]
   [--] "<question>"
 ```
+
+`--mids-dir` names the shared Mids dump directory, as for `validate`: without it the command uses the
+directory two levels above the build. For a `.mbd` that directory must hold the nine shared dump files a
+`.mbd` is read and validated against; when one is missing, the command stops with E72 naming the
+directory and the first missing file, before any model call. From the repository root, a `.mbd`
+outside the dump tree needs `--mids-dir tests/fixtures/mids`. A build or `--mids-dir` that does not
+exist is E164, naming the path. `coh-engine ask --help` prints the usage line.
 
 Put `--` before a question that starts with a dash. Option values may not be empty, and
 `--api-key-env` must be a variable name (letters, digits and underscores, not starting with a

@@ -125,6 +125,7 @@ public sealed class EnhancementParityTests
     {
         BuildInputs inputs = new(Slotted);
         ArgumentException error = Assert.Throws<ArgumentException>(() => EngineRun.Totals(inputs, new TotalsPipeline.BuildOptions { Slots = inputs.Slots }));
-        Assert.StartsWith("E11", error.Message, StringComparison.Ordinal);
+        Assert.Equal("E11: the build's slots, the enhancement database and the modifier tables were not loaded together; load all three from the dump, or none (Parameter 'build')", error.Message);
+        Assert.All(["Python", "decorator", "argparse", ".py"], word => Assert.DoesNotContain(word, error.Message, StringComparison.OrdinalIgnoreCase));
     }
 }

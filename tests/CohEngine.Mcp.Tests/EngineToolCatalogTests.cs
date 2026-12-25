@@ -1,5 +1,6 @@
 using System.Text.Json;
 
+using CohEngine.Core.Diagnostics;
 using CohEngine.TestSupport;
 
 namespace CohEngine.Mcp.Tests;
@@ -19,7 +20,9 @@ public sealed class EngineToolCatalogTests
 
         Assert.All(EngineToolCatalog.DumpTools, tool =>
         {
-            using JsonDocument result = JsonDocument.Parse(EngineToolCatalog.Call(tool, buildDir, arguments));
+            using JsonDocument schema = JsonDocument.Parse(tool.SchemaJson);
+            Dictionary<string, string> own = arguments.Where(argument => schema.RootElement.GetProperty("properties").TryGetProperty(argument.Key, out _)).ToDictionary(StringComparer.Ordinal);
+            using JsonDocument result = JsonDocument.Parse(EngineToolCatalog.Call(tool, buildDir, own));
 
             Assert.Equal(JsonValueKind.Object, result.RootElement.ValueKind);
         });
@@ -44,7 +47,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(chain, McpHarness.BuildDir(Slotted), arguments);
 
-        Assert.StartsWith("error: the argument standoff is not a number: 'far'", result, StringComparison.Ordinal);
+        Assert.Equal("error: " + ToolErrorText.Compose(ErrorCodes.E231, new ToolArgument("options.standoff", "far"), ErrorCodeTable.StandoffText, flat: true), result);
     }
 
     [Fact]
@@ -65,7 +68,7 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(lookup, McpHarness.BuildDir(Slotted), None);
 
-        Assert.StartsWith("error: the tool needs the argument fullName", result, StringComparison.Ordinal);
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E231, "fullName", expected: ErrorCodeTable.Required), result);
     }
 
     [Fact]
@@ -75,7 +78,28 @@ public sealed class EngineToolCatalogTests
 
         string result = EngineToolCatalog.Call(totals, Path.Join(McpHarness.Store.Root, "no-such-build"), None);
 
-        Assert.StartsWith("error: E164", result, StringComparison.Ordinal);
+        // The build path is the command line's, not the model's, so the model is not sent it.
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E164, "buildDir"), result);
+    }
+
+    [Fact]
+    public void An_argument_the_tool_does_not_take_is_refused_as_the_mcp_server_refuses_it()
+    {
+        EngineToolSpec chain = EngineToolCatalog.DumpTools.Single(tool => string.Equals(tool.Name, "chain", StringComparison.Ordinal));
+
+        string result = EngineToolCatalog.Call(chain, McpHarness.BuildDir(Slotted), new Dictionary<string, string>(StringComparer.Ordinal) { ["bogus"] = "x" });
+
+        Assert.Equal("error: " + McpHarness.Error(ErrorCodes.E231, "bogus", "x", ErrorCodeTable.NoSuchArgument), result);
+    }
+
+    [Fact]
+    public void A_planning_option_is_named_and_fixed_by_the_flat_name_the_model_sends()
+    {
+        EngineToolSpec chain = EngineToolCatalog.DumpTools.Single(tool => string.Equals(tool.Name, "chain", StringComparison.Ordinal));
+
+        string result = EngineToolCatalog.Call(chain, McpHarness.BuildDir(Slotted), new Dictionary<string, string>(StringComparer.Ordinal) { ["target"] = "spawn:0" });
+
+        Assert.Equal("error: E68: the planning target is neither single nor spawn:N; argument \"target\" is \"spawn:0\"; send target as single or as spawn:N with N of 1 or more, or leave it out", result);
     }
 
     [Fact]

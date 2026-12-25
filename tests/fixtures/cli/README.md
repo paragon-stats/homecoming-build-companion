@@ -26,6 +26,10 @@ PYTHONPATH=src PYTHONUTF8=1 python -m coh_engine validate tests/fixtures/mids/bu
 ```
 
 On Windows Python writes CRLF to a pipe, so each file was rewritten with LF line endings.
+The C# CLI writes LF on every platform, so a refreshed file needs no rewriting.
+
+`rules/rules.txt` was refreshed from the C# CLI (`dotnet run --project src/CohEngine.Cli -- rules`) when the section headings lost their Python decorator names (#281).
+The rule ids under them are unchanged.
 The default `--mids-dir` (two levels above the build directory) is `tests/fixtures/mids`.
 Exit codes follow the severity contract: 1 for an error finding, 2 for warnings only, 0 for none.
 

@@ -14,7 +14,7 @@
       "default": null
     },
     "midsDb": {
-      "description": "Path to the directory holding AttribMod.json, which prices pets; omit to leave pets out.",
+      "description": "Path to the directory holding AttribMod.json, which prices pets; a build that summons pets needs it.",
       "type": [
         "string",
         "null"
@@ -75,5 +75,6 @@
   },
   "required": [
     "buildDir"
-  ]
+  ],
+  "additionalProperties": false
 }

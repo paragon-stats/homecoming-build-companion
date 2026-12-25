@@ -161,7 +161,7 @@ public static class ChainReport
         if (unknown is not null)
         {
             string names = string.Join(", ", known.Select(form => PyText.Repr(form.Length == 0 ? "base" : form)));
-            throw new EngineException($"{ErrorCodes.E65}: form {PyText.Repr(unknown)} is not a form of this build; choose one of {names} ('' is base)");
+            throw new EngineException($"{ErrorCodes.E65}: form {PyText.Repr(unknown)} is not a form of this build; choose one of {names} ('' is base)") { Argument = "options.form", Expected = ErrorCodeTable.BuildForm };
         }
 
         List<StanceReport> results = [];
@@ -565,7 +565,7 @@ public static class ChainReport
 
     private static string RequiredFile(string path, string what)
     {
-        return File.Exists(path) ? path : throw new EngineException($"{ErrorCodes.E65}: {what} {path} not found; point the argument at a Mids dump directory");
+        return File.Exists(path) ? path : throw new EngineException($"{ErrorCodes.E65}: {what} {path} not found; point the argument at a Mids dump directory") { Expected = Path.GetFileName(path) };
     }
 
     private static double Speed(TotalStatistics capped, string move)

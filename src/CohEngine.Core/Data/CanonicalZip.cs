@@ -1,10 +1,12 @@
 using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Files;
 
 namespace CohEngine.Core.Data;
 
@@ -27,8 +29,8 @@ public static class CanonicalZip
     /// <param name="zipPath">The raw-data zip.</param>
     /// <param name="outDir">The target folder.</param>
     /// <param name="force">Extract even when the manifest records the zip's hash.</param>
-    /// <returns>The zip's SHA256 as uppercase hex, and whether it was extracted.</returns>
-    /// <exception cref="EngineException">E190 when two entries map to one path; E191 when an entry resolves outside the target.</exception>
+    /// <returns>The zip's SHA256 as lower-case hex, and whether it was extracted.</returns>
+    /// <exception cref="EngineException">E190 when two entries map to one path; E191 when an entry resolves outside the target; E192 when the target cannot be written.</exception>
     public static (string Sha256, bool Extracted) Extract(string zipPath, string outDir, bool force)
     {
         ArgumentNullException.ThrowIfNull(zipPath);
@@ -38,7 +40,7 @@ public static class CanonicalZip
         string sha256;
         using (FileStream stream = File.OpenRead(zip))
         {
-            sha256 = Convert.ToHexString(SHA256.HashData(stream));
+            sha256 = Convert.ToHexStringLower(SHA256.HashData(stream));
         }
 
         string manifestPath = Path.Join(destination, "manifest.json");
@@ -50,14 +52,27 @@ public static class CanonicalZip
         }
 
         JsonElement supplements = Property(previous, "supplements");
-        Directory.CreateDirectory(destination);
-        if (force)
+        try
         {
-            Clear(destination, SupplementDirectories(supplements, destination), top: true);
+            Directory.CreateDirectory(destination);
+            if (force)
+            {
+                Clear(destination, SupplementDirectories(supplements, destination), top: true);
+            }
+
+            Expand(zip, destination);
+            WriteManifest(zip, destination, sha256, manifestPath, supplements);
+        }
+        catch (InvalidDataException failure)
+        {
+            throw new EngineException($"{ErrorCodes.E72}: cannot read {zipPath}: {failure.Message}; check that it is a City of Data raw-data zip", failure);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            // The zip was read whole for its hash, so a failure past this point is the target that cannot be written.
+            throw new EngineException($"{ErrorCodes.E192}: cannot write {outDir}: {failure.Message.TrimEnd('.')}; check that the target (--out-dir) is a folder you can write to, not a file, on a disk with room", failure);
         }
 
-        Expand(zip, destination);
-        WriteManifest(zip, destination, sha256, manifestPath, supplements);
         return (sha256, true);
     }
 
@@ -169,8 +184,8 @@ public static class CanonicalZip
                 }),
         ];
 
-        using FileStream stream = File.Create(manifestPath);
-        using (Utf8JsonWriter json = new(stream, new JsonWriterOptions { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        using MemoryStream stream = new();
+        using (Utf8JsonWriter json = new(stream, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
         {
             json.WriteStartObject();
             json.WriteNumber("schema_version", 1);
@@ -213,6 +228,6 @@ public static class CanonicalZip
             json.WriteEndObject();
         }
 
-        stream.WriteByte((byte)'\n');
+        TextFile.Write(manifestPath, Encoding.UTF8.GetString(stream.ToArray()) + "\n");
     }
 }

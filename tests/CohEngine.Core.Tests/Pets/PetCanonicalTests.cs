@@ -287,21 +287,23 @@ public sealed class PetCanonicalTests
     }
 
     [Fact]
-    public void A_missing_entity_file_is_e60()
+    public void A_missing_entity_file_is_e60_naming_the_file_and_no_server_path()
     {
         using TempTree tree = new();
         ChainAttack summon = SyntheticSummon(tree, [Effect(CreateEntity())], entity: false, pets: false);
 
-        Assert.StartsWith("E60: entity Tst_Pet", Message(() => BuildSynthetic(tree, summon)), StringComparison.Ordinal);
+        string message = Message(() => BuildSynthetic(tree, summon));
+
+        Assert.Equal("E60: entity Tst_Pet (summoned by Tst.Set.Summon) has no entity file tst_pet.json; restore the canonical entity", message);
     }
 
     [Fact]
-    public void Missing_pet_power_files_are_e60()
+    public void Missing_pet_power_files_are_e60_with_no_server_path()
     {
         using TempTree tree = new();
         ChainAttack summon = SyntheticSummon(tree, [Effect(CreateEntity())], pets: false);
 
-        Assert.StartsWith("E60: pet powers of Tst_Pet missing", Message(() => BuildSynthetic(tree, summon)), StringComparison.Ordinal);
+        Assert.Equal("E60: pet powers of Tst_Pet have no canonical power file; restore the canonical files", Message(() => BuildSynthetic(tree, summon)));
     }
 
     [Fact]

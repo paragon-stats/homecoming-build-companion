@@ -53,8 +53,8 @@ public static class ChainCaptures
             args.AddRange(["--mids-db", "tests/fixtures/attribmod"]);
         }
 
-        using StringWriter output = new();
-        using StringWriter error = new();
+        using StringWriter output = new() { NewLine = "\r\n" };
+        using StringWriter error = new() { NewLine = "\r\n" };
         int code = ChainCommand.Run(args, output, error, store.RepositoryRoot);
         return Compose(code, output.ToString(), File.Exists(Path.Join(store.Root, "cli", "chain", name + ".err")) ? error.ToString() : string.Empty);
     }
@@ -62,8 +62,7 @@ public static class ChainCaptures
     private static string Compose(int code, string output, string error)
     {
         string text = string.Create(CultureInfo.InvariantCulture, $"exit {code}\n{output}\n--- stderr ---\n{error}");
-        return text.Replace("\r\n", "\n", StringComparison.Ordinal)
-            .Replace(@"tests\\fixtures\\mids\\builds\\", "tests/fixtures/mids/builds/", StringComparison.Ordinal)
+        return text.Replace(@"tests\\fixtures\\mids\\builds\\", "tests/fixtures/mids/builds/", StringComparison.Ordinal)
             .Replace(@"tests\fixtures\mids\builds\", "tests/fixtures/mids/builds/", StringComparison.Ordinal);
     }
 }

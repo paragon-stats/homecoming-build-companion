@@ -76,8 +76,9 @@ public static class DumpScoring
     /// <exception cref="EngineException">E164: the shared directory is a filesystem root.</exception>
     internal static string SharedRoot(string midsDirectory)
     {
+        // The refusal names midsDir, which every tool takes; not every tool takes attribModPath or mathsPath.
         return Path.GetDirectoryName(Path.GetFullPath(Path.TrimEndingDirectorySeparator(midsDirectory)))
-            ?? throw new EngineException($"{ErrorCodes.E164}: cannot find the files that sit beside the shared dump directory '{midsDirectory}', which is a filesystem root; pass their paths explicitly");
+            ?? throw new EngineException($"{ErrorCodes.E164}: cannot find the files that sit beside the shared dump directory '{midsDirectory}', which is a filesystem root; pass their paths explicitly") { Argument = "midsDir" };
     }
 
     /// <summary>Loads the database every build is computed against from the shared dumps.</summary>

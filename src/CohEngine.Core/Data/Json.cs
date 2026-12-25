@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
+using CohEngine.Core.Diagnostics;
+
 namespace CohEngine.Core.Data;
 
 /// <summary>Reads one Mids reference dump file through source-generated metadata (no reflection).</summary>
@@ -16,7 +18,7 @@ internal static class Json
     {
         using FileStream stream = File.OpenRead(path);
         return JsonSerializer.Deserialize(stream, typeInfo)
-            ?? throw new InvalidDataException($"{path} holds null; expected a Mids reference dump");
+            ?? throw new InvalidDataException($"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({path} holds null; expected a Mids reference dump); re-dump the build or check the data matches its schema");
     }
 
     /// <summary>Keys records the way a Python dict comprehension does: a repeated key keeps the last record.</summary>

@@ -28,7 +28,9 @@ PYTHONPATH=src PYTHONUTF8=1 python -m coh_engine validate <build>.mbd --format j
 ```
 
 On Windows Python writes CRLF to a pipe, so each file was rewritten with LF line endings.
-The default `--mids-dir` for a `.mbd` is `tests/fixtures/mids`.
+The Python engine's default `--mids-dir` for a `.mbd` was `tests/fixtures/mids`.
+The C# CLI never defaults to a test folder: without `--mids-dir` it uses the directory two levels above the `.mbd`, as for a dump directory.
+So the tests, and any refresh of these files, pass `--mids-dir tests/fixtures/mids`; the output is the same.
 Exit codes follow the severity contract: 1 for an error finding, 2 for warnings only, 0 for none.
 
 ## Refreshing

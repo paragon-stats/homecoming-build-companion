@@ -9,7 +9,7 @@ if (args is ["mcp", ..])
     return await McpCommand.RunAsync(args[1..], input: null, output: null, Console.Error, CancellationToken.None).ConfigureAwait(false);
 }
 
-MbdBuildSource mbdSource = new(MbdBuildSource.LocateDefaultMidsDirectory(AppContext.BaseDirectory));
+MbdBuildSource mbdSource = new();
 
 // The same reason for ask: it needs the chat clients and the tool catalog, which Core does not reference.
 if (args is ["ask", ..])

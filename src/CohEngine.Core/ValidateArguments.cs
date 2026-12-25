@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
+using CohEngine.Core.Diagnostics;
 using CohEngine.Core.Registry;
 
 namespace CohEngine.Core;
@@ -12,6 +13,8 @@ namespace CohEngine.Core;
 /// <param name="Slotting">Whether <c>--slotting</c> was given.</param>
 internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory, bool Json, IReadOnlyList<Expectation> Expectations, bool Slotting)
 {
+    private static readonly string[] Options = ["--mids-dir", "--format", "--slotting", "--expect"];
+
     /// <summary>Parses the arguments after <c>validate</c>, accepting <c>--opt value</c> and <c>--opt=value</c>.</summary>
     /// <param name="given">The arguments after the command name.</param>
     /// <param name="parsed">The parsed arguments, when parsing succeeded.</param>
@@ -33,7 +36,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
             {
                 if (arg.StartsWith('-') || buildPath is not null)
                 {
-                    problem = "unrecognized arguments: " + arg;
+                    problem = UsageError.Unrecognized(arg, Options);
                     return false;
                 }
 
@@ -43,7 +46,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
 
             if (!TryTakeValue(args, ref index, out string name, out string value))
             {
-                problem = $"argument {name}: expected one argument";
+                problem = UsageError.MissingValue(name);
                 return false;
             }
 
@@ -56,7 +59,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
 
         if (buildPath is null)
         {
-            problem = "the following arguments are required: build_dir";
+            problem = UsageError.Required("build_dir", "give the build directory or .mbd file");
             return false;
         }
 
@@ -108,7 +111,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
             return string.Empty;
         }
 
-        return $"argument --format: invalid choice: '{value}' (choose from 'text', 'json')";
+        return UsageError.InvalidChoice("--format", value, ["text", "json"]);
     }
 
     /// <summary>Adds a <c>metric=value</c> claim; returns the reason it is malformed, or an empty string.</summary>
@@ -117,7 +120,7 @@ internal sealed record ValidateArguments(string BuildPath, string? MidsDirectory
         int split = value.IndexOf('=', StringComparison.Ordinal);
         if (split < 1 || split == value.Length - 1)
         {
-            return $"argument --expect: expected metric=value, got '{value}'";
+            return $"argument --expect: expected metric=value, got '{value}'; write the claim as NAME=VALUE, such as --expect perma_hasten=true";
         }
 
         expectations.Add(new Expectation(value[..split], value[(split + 1)..]));

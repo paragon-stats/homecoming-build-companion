@@ -159,7 +159,7 @@ Walk this list before emitting any build. Every item passes; otherwise the build
 
 ### Slotting
 
-Run `coh-engine validate <build>.mbd --slotting` and resolve each finding, or record the trade-off. See [`slotting.md`](./slotting.md).
+Run `coh-engine validate <build>.mbd --mids-dir tests/fixtures/mids --slotting` from the repository root and resolve each finding, or record the trade-off. See [`slotting.md`](./slotting.md).
 
 - [ ] No P-ED-001 or P-ED-002 finding: no plain IO sits past Enhancement Diversification, and Hasten holds at most two Recharge IOs, boosted to +5.
 - [ ] No P-SET-002 finding: a lone Luck of the Gambler recharge piece is kept only when slots are tight.

@@ -1,5 +1,6 @@
 using CohEngine.Core.Chain;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.SourceMaterial;
 
 namespace CohEngine.Core.Data;
 
@@ -10,8 +11,14 @@ public static class CanonicalExtractCommand
 
     private const string ZipPattern = "raw_data_homecoming-*.zip";
 
+    private const string ZipOption = "--zip";
+
+    private const string OutDirOption = "--out-dir";
+
+    private const string ForceOption = "--force";
+
     /// <summary>Runs the subcommand.</summary>
-    /// <param name="args">The arguments after <c>extract-canonical</c>.</param>
+    /// <param name="args">The arguments after <c>extract-canonical</c>; a repeated option's last value wins.</param>
     /// <param name="output">Where the summary goes.</param>
     /// <param name="error">Where errors go.</param>
     /// <param name="downloadsDirectory">Where the newest <c>raw_data_homecoming-*.zip</c> is picked from without <c>--zip</c>, or null for the user's Downloads folder.</param>
@@ -22,86 +29,39 @@ public static class CanonicalExtractCommand
         ArgumentNullException.ThrowIfNull(args);
         ArgumentNullException.ThrowIfNull(output);
         ArgumentNullException.ThrowIfNull(error);
-        if (ParseArguments(args, out string? zip, out string? outDir, out bool force) is { } problem)
+        if (UsageError.IsHelp(args))
         {
-            return UsageError(error, problem);
+            output.Write(Usage + "\n");
+            return 0;
         }
 
+        if (!CommandOptions.TryParse(args, [ZipOption, OutDirOption], [ForceOption], out Dictionary<string, List<string>>? options, out string problem))
+        {
+            error.Write(UsageError.Text(Usage, "coh-engine extract-canonical", problem));
+            return UsageError.ExitCode;
+        }
+
+        string? zip = options.GetValueOrDefault(ZipOption)?[^1];
         try
         {
             zip ??= NewestZip(downloadsDirectory ?? Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
-            string destination = outDir ?? Path.Join(repoRoot ?? ChainPaths.RepoRoot(), "data", "canonical");
-            (string sha256, bool extracted) = CanonicalZip.Extract(zip, destination, force);
+            string destination = options.GetValueOrDefault(OutDirOption)?[^1] ?? Path.Join(repoRoot ?? ChainPaths.RepoRoot(), "data", "canonical");
+            (string sha256, bool extracted) = CanonicalZip.Extract(zip, destination, options.ContainsKey(ForceOption));
             output.Write(extracted
                 ? $"extracted {zip} (SHA256 {sha256}) into {destination} and wrote manifest.json\n"
                 : $"{destination} already holds {zip} (SHA256 {sha256}, per manifest.json); pass --force to re-extract\n");
             return 0;
         }
-        catch (EngineException failure)
+        catch (Exception failure) when (InputErrors.Handles(failure))
         {
-            return Fail(error, failure.Message);
+            error.Write($"error: {InputErrors.Message(failure)}\n");
+            return 1;
         }
-        catch (InvalidDataException failure)
-        {
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {zip}: {failure.Message}; check that it is a City of Data raw-data zip");
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            string where = failure is FileNotFoundException { FileName: { } file } ? file : "an input file";
-            string reason = failure is FileNotFoundException or DirectoryNotFoundException ? "No such file or directory" : failure.Message;
-            return Fail(error, $"{ErrorCodes.E72}: cannot read {where}: {reason}; check that the path exists and is readable");
-        }
-    }
-
-    /// <summary>Reads the options, the last of a repeated one winning; returns the usage problem, or null.</summary>
-    private static string? ParseArguments(IReadOnlyList<string> args, out string? zip, out string? outDir, out bool force)
-    {
-        zip = null;
-        outDir = null;
-        force = false;
-        int i = 0;
-        while (i < args.Count)
-        {
-            string token = args[i++];
-            if (token is "--force")
-            {
-                force = true;
-                continue;
-            }
-
-            if (token is not ("--zip" or "--out-dir"))
-            {
-                return $"unrecognized arguments: {token}";
-            }
-
-            if (i >= args.Count)
-            {
-                return $"argument {token}: expected one argument";
-            }
-
-            string value = args[i++];
-            zip = token is "--zip" ? value : zip;
-            outDir = token is "--out-dir" ? value : outDir;
-        }
-
-        return null;
     }
 
     private static string NewestZip(string downloads)
     {
         FileInfo? newest = new DirectoryInfo(downloads).EnumerateFiles(ZipPattern).MaxBy(file => file.LastWriteTimeUtc);
         return newest?.FullName ?? throw new EngineException($"{ErrorCodes.E72}: cannot read {Path.Join(downloads, ZipPattern)}: No such file or directory; pass --zip <path>");
-    }
-
-    private static int Fail(TextWriter error, string message)
-    {
-        error.Write($"error: {message}\n");
-        return 1;
-    }
-
-    private static int UsageError(TextWriter error, string message)
-    {
-        error.Write($"{Usage}\ncoh-engine extract-canonical: error: {message}\n");
-        return 2;
     }
 }

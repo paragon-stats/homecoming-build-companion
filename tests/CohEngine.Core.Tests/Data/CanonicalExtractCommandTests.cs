@@ -80,7 +80,7 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         Assert.Equal(zip, source.GetProperty("path").GetString());
         Assert.Equal(new FileInfo(zip).Length, source.GetProperty("size").GetInt64());
         Assert.Equal(new FileInfo(zip).LastWriteTime, DateTime.Parse(source.GetProperty("modified").GetString()!, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind));
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))), source.GetProperty("sha256").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(zip))), source.GetProperty("sha256").GetString());
         JsonElement extraction = root.GetProperty("extraction");
         Assert.Equal(OutDir, extraction.GetProperty("out_dir").GetString());
         Assert.Equal(3, extraction.GetProperty("file_count").GetInt32());
@@ -136,7 +136,7 @@ public sealed class CanonicalExtractCommandTests : IDisposable
         using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(Path.Join(OutDir, "manifest.json")));
         using JsonDocument expected = JsonDocument.Parse(Supplements);
         Assert.True(JsonElement.DeepEquals(expected.RootElement, manifest.RootElement.GetProperty("supplements")));
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip))), manifest.RootElement.GetProperty("source_zip").GetProperty("sha256").GetString());
+        Assert.Equal(Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(zip))), manifest.RootElement.GetProperty("source_zip").GetProperty("sha256").GetString());
     }
 
     [Fact]
@@ -229,26 +229,78 @@ public sealed class CanonicalExtractCommandTests : IDisposable
     }
 
     [Fact]
-    public void An_unreadable_target_is_E72()
+    public void A_target_that_cannot_be_written_is_E192_a_write_failure_not_a_read_failure()
     {
         string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
         File.WriteAllText(OutDir, "a file where the folder goes");
 
         (int code, _, string error) = Run("--zip", zip, "--out-dir", OutDir);
 
-        Assert.Equal(1, code);
-        Assert.StartsWith("error: E72: cannot read an input file: ", error, StringComparison.Ordinal);
+        Assert.Equal((1, true, true, false), (code, error.StartsWith($"error: E192: cannot write {OutDir}: ", StringComparison.Ordinal), error.EndsWith("; check that the target (--out-dir) is a folder you can write to, not a file, on a disk with room\n", StringComparison.Ordinal), error.Contains("cannot read", StringComparison.Ordinal)));
     }
 
     [Theory]
-    [InlineData("--bogus", "unrecognized arguments: --bogus")]
-    [InlineData("--zip", "argument --zip: expected one argument")]
+    [InlineData("--bogus", "unrecognized arguments: --bogus; remove it, or use one of --zip, --out-dir, --force")]
+    [InlineData("--zip", "argument --zip: expected one argument; give a value after --zip")]
     public void A_bad_command_line_prints_usage_and_exits_2(string token, string problem)
     {
         (int code, string output, string error) = Run(token);
 
         Assert.Equal((2, string.Empty), (code, output));
-        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: {problem}\n", error);
+        Assert.Equal($"usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\ncoh-engine extract-canonical: error: E230: {problem}\n", error);
+    }
+
+    [Theory]
+    [InlineData("--help")]
+    [InlineData("-h")]
+    public void Help_prints_the_usage_and_exits_0(string flag)
+    {
+        Assert.Equal((0, "usage: coh-engine extract-canonical [--zip ZIP] [--out-dir DIR] [--force]\n", string.Empty), Run(flag));
+    }
+
+    [Fact]
+    public void A_manifest_that_records_the_hash_in_upper_case_hex_still_counts_as_current()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+        Directory.CreateDirectory(OutDir);
+        string upper = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(zip)));
+        File.WriteAllText(Path.Join(OutDir, "manifest.json"), $"{{\"source_zip\": {{\"sha256\": \"{upper}\"}}}}\n");
+
+        (int code, string output, _) = Run("--zip", zip, "--out-dir", OutDir);
+
+        Assert.Equal((0, true), (code, output.Contains($"(SHA256 {upper.ToLowerInvariant()}, per manifest.json)", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void Options_take_their_value_after_an_equals_sign_and_the_last_one_wins()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        (int code, string output, string error) = Run("--zip=" + Path.Join(scratch, "no-such.zip"), $"--zip={zip}", $"--out-dir={OutDir}", "--force");
+
+        Assert.Equal((0, string.Empty, true), (code, error, output.StartsWith("extracted ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void The_manifest_is_written_whole_with_no_temporary_file_left_beside_it()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        Run("--zip", zip, "--out-dir", OutDir);
+
+        Assert.Equal(["manifest.json"], Directory.GetFiles(OutDir).Select(Path.GetFileName), StringComparer.Ordinal);
+        Assert.EndsWith("}\n", File.ReadAllText(Path.Join(OutDir, "manifest.json")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_manifest_ends_every_line_with_lf_on_every_platform()
+    {
+        string zip = MakeZip("raw.zip", ("powers/a.json", "1"));
+
+        Run("--zip", zip, "--out-dir", OutDir);
+
+        byte[] manifest = File.ReadAllBytes(Path.Join(OutDir, "manifest.json"));
+        Assert.Equal((false, true), (manifest.Contains((byte)'\r'), manifest.Contains((byte)'\n')));
     }
 
     private static (int Code, string Output, string Error) CanonicalRun(string[] args, string? downloads, string? repoRoot)

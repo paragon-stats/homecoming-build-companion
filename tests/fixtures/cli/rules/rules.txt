@@ -1,10 +1,10 @@
-legality rules (a new dimension is a new @legality_rule):
+legality rules:
   _rule_placement
   _rule_global_unique
   _rule_mutex
   _rule_lone_set_piece
   _rule_per_power_set_dup
-hard-limit rules (a new limit is a new @hard_limit_rule):
+hard-limit rules:
   _rule_total_added_slots
   _rule_per_power_added_slots
   _rule_slot_after_power
@@ -20,13 +20,13 @@ hard-limit rules (a new limit is a new @hard_limit_rule):
   _rule_mbd_powersets
   _rule_mbd_io_levels
   _rule_mbd_level_text
-enhancement aspect handlers (a new aspect is a new @_register):
+enhancement aspect handlers:
   Accuracy
   EnduranceDiscount
   Interrupt
   Range
   RechargeTime
-scoring metrics (a new metric is a new @metric):
+scoring metrics:
   defense_positional_min
   perma_dom
   perma_hasten
