@@ -178,7 +178,7 @@ public static partial class Mbd
     /// <param name="build">The build.</param>
     /// <param name="database">The reference tables.</param>
     /// <returns>The powers in entry order.</returns>
-    /// <exception cref="InvalidDataException">E77: a power name the powers table lacks; re-dump the Mids data.</exception>
+    /// <exception cref="InvalidDataException">E77: a power name the powers table lacks.</exception>
     public static IReadOnlyList<Power> PowersFromBuild(MbdBuild build, MbdDb database)
     {
         ArgumentNullException.ThrowIfNull(build);
@@ -194,7 +194,7 @@ public static partial class Mbd
 
             if (!database.Powers.TryGetValue(entry.PowerName, out PowerTemplate? template))
             {
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E77}: entry {position + 1} names {entry.PowerName}, which powers.json lacks; re-dump the Mids data or replace the entry"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E77}: entry {position + 1} names {entry.PowerName}, which powers.json lacks; {NewerDataOrReplace(database, "entry")}"));
             }
 
             powers.Add(new Power(template.RequiresPowers, template.RequiresPowersNot)
@@ -360,7 +360,7 @@ public static partial class Mbd
 
         if (!database.Enhancements.TryGetValue(enhancement.Uid, out EnhInfo? info))
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E78}: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; re-dump the Mids data or replace the enhancement"));
+            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E78}: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; {NewerDataOrReplace(database, "enhancement")}"));
         }
 
         return new SlotRef
@@ -372,6 +372,11 @@ public static partial class Mbd
             IoLevel = enhancement.IoLevel,
             RelativeLevel = OrdinalOf(EnhRelative, enhancement.RelativeLevel, "relative level"),
         };
+    }
+
+    private static string NewerDataOrReplace(MbdDb database, string part)
+    {
+        return $"the reference files hold Mids database {database.BuiltWith.DatabaseVersion}, so use a newer coh-engine release, give --mids-dir (midsDir for an MCP tool) a newer dump, or replace the {part}";
     }
 
     private static int OrdinalOf(IReadOnlyList<string> table, string name, string kind)

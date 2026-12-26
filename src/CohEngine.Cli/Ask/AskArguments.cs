@@ -13,7 +13,7 @@ namespace CohEngine.Cli.Ask;
 /// <param name="Model">The model name.</param>
 /// <param name="BaseUrl">Replaces the provider's base URL, or null.</param>
 /// <param name="ApiKeyEnvironmentVariable">Replaces the provider's key variable, or null; never the key itself.</param>
-/// <param name="MidsDirectory">The shared dump directory, or null for two levels above the build, as for <c>validate</c>.</param>
+/// <param name="MidsDirectory">The shared dump directory, or null for the default <c>validate</c> takes.</param>
 internal sealed record AskArguments(string Question, string BuildPath, ChatProvider Provider, ChatPreset Preset, string Model, string? BaseUrl, string? ApiKeyEnvironmentVariable, string? MidsDirectory)
 {
     private const string BuildOption = "--build";

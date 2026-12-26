@@ -159,10 +159,10 @@ public static class CliRunner
 
         return mbdSource is null
             ? throw new EngineException($"{ErrorCodes.E72}: cannot read {parsed.BuildPath}: .mbd validation is not available in this build; validate a Mids dump directory instead")
-            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, MidsOf(parsed), ChecksOf(parsed));
+            : ValidateCommand.RunMbd(mbdSource, parsed.BuildPath, BuildPaths.MbdSharedFileSet(parsed.MidsDirectory, "--mids-dir"), ChecksOf(parsed));
     }
 
-    /// <summary>The shared dump directory: <c>--mids-dir</c>, or two levels above the build, checked by <see cref="BuildPaths.ValidationMidsDirectory"/>.</summary>
+    /// <summary>The shared dump directory of a dump directory: <c>--mids-dir</c>, or two levels above the build, checked by <see cref="BuildPaths.ValidationMidsDirectory"/>.</summary>
     private static string MidsOf(ValidateArguments parsed)
     {
         return BuildPaths.ValidationMidsDirectory(parsed.MidsDirectory, parsed.BuildPath, "--mids-dir");

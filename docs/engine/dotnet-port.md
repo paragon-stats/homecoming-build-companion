@@ -236,7 +236,7 @@ The source generator would write `default(T)` into an absent init-only property,
 Keys the Python reads with `obj["Key"]` are nullable in the document type and checked in `ParseMbd`, which raises `E118`.
 
 The writer (`Mbd.WriteMbd`) walks a `BuildSpec` level by level, places added slots against the level schedule, and checks the result with `Mbd.CheckMbdInvariants` before returning it.
-It keeps the Python's `E46` to `E49` and `E73` to `E78` codes and messages.
+It keeps the Python's `E46` to `E49` and `E73` to `E78` codes, and their messages except for `E77` and `E78`, which name the Mids database and give other fixes.
 
 Errors that the Python raised as a bare `ValueError` now carry codes `E110` to `E119`, each prefixing its message and ending in a fix clause:
 
@@ -278,11 +278,10 @@ Four inputs get a coded E118 where the Python does not:
 
 These differences are deliberate: the Python does not report them as input errors.
 
-Without `--mids-dir` the shared dumps are read from the directory two levels above the `.mbd`, as for a dump directory; the binary never falls back to `tests/fixtures/mids`.
-That directory must hold the shared files a `.mbd` is read and validated against, listed in `BuildPaths.MbdSharedFiles`.
-When one is missing, the command stops with an E72 that names the directory and the first missing file and says to pass `--mids-dir`.
-`ask --build <file>.mbd` takes the same `--mids-dir` with the same default and the same E72; both go through `Registry/BuildPaths`.
-For a dump directory, `validate` and `ask` give the same E72, naming the first shared file, when the default holds none of those files.
-`--mids-dir` beats the default for both build kinds.
-From the repository root: `coh-engine validate <file>.mbd --mids-dir tests/fixtures/mids`.
+A `.mbd` is read and validated against the shared files listed in `BuildPaths.MbdSharedFiles`, and `--slotting` also reads `Maths.mhd`.
+The build embeds the copies under `tests/fixtures/` in `CohEngine.Core`, so `coh-engine validate <file>.mbd` works with no other file.
+With `--mids-dir` the shared files are read from that directory instead, and `Maths.mhd` from its parent; one that is missing stops the command with E72.
+`ask --build <file>.mbd` takes the same `--mids-dir` with the same default; both go through `Registry/BuildPaths`.
+For a dump directory the default stays two levels above the build.
+When that default holds none of the shared files, `validate` and `ask` stop with an E72 that names it and says to pass `--mids-dir`.
 `tests/fixtures/cli/validate-mbd/` holds the Python output for each build file, and `MbdValidateTests` compares it byte for byte.

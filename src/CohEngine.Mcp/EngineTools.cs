@@ -32,39 +32,39 @@ public static class EngineTools
 
     /// <summary>Runs the legality registry over a build dump.</summary>
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
-    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
+    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and for a <c>.mbd</c> to the built-in files.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_legality", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckLegality)]
     public static DiagnosticsResult CheckLegality(
-        [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
-        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
+        [Description("Path to the build's Mids dump directory, or to a .mbd file.")] string buildDir,
+        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and for a .mbd to the files built into the server.")] string? midsDir = null)
     {
         return Diagnose(buildDir, midsDir, ValidateChecks.Legality);
     }
 
     /// <summary>Runs the hard-limit registry over a build dump.</summary>
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
-    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
+    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and for a <c>.mbd</c> to the built-in files.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_hard_limits", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckHardLimits)]
     public static DiagnosticsResult CheckHardLimits(
-        [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
-        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
+        [Description("Path to the build's Mids dump directory, or to a .mbd file.")] string buildDir,
+        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and for a .mbd to the files built into the server.")] string? midsDir = null)
     {
         return Diagnose(buildDir, midsDir, ValidateChecks.HardLimits);
     }
 
     /// <summary>Runs the slotting registry over a build dump.</summary>
     /// <param name="buildDir">The build's Mids dump directory, or a <c>.mbd</c> file.</param>
-    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and is required for a <c>.mbd</c>.</param>
+    /// <param name="midsDir">The shared-dump directory; defaults to the build directory's grandparent, and for a <c>.mbd</c> to the built-in files.</param>
     /// <returns>The diagnostics.</returns>
     [McpServerTool(Name = "check_slotting", ReadOnly = true, OpenWorld = false)]
     [Description(ToolDescriptions.CheckSlotting)]
     public static DiagnosticsResult CheckSlotting(
-        [Description("Path to the build's Mids dump directory, or to a .mbd file (then midsDir is required).")] string buildDir,
-        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and is required for a .mbd.")] string? midsDir = null)
+        [Description("Path to the build's Mids dump directory, or to a .mbd file.")] string buildDir,
+        [Description("Path to the shared dump directory; defaults to the build directory's grandparent, and for a .mbd to the files built into the server.")] string? midsDir = null)
     {
         return Diagnose(buildDir, midsDir, ValidateChecks.Slotting);
     }
@@ -247,30 +247,24 @@ public static class EngineTools
         return BuildPaths.MidsDirectory(midsDir, buildDir, nameof(midsDir));
     }
 
-    /// <summary>The files beside the shared directory that a check reads on top of the dumps: the slotting rules read Maths.mhd.</summary>
-    private static string[] ExtraFiles(string mids, ValidateChecks checks)
-    {
-        return checks.HasFlag(ValidateChecks.Slotting) ? [DumpScoring.MathsPath(mids, given: null)] : [];
-    }
-
     private static DiagnosticsResult Diagnose(string buildDir, string? midsDir, ValidateChecks checks)
     {
         IReadOnlyList<Diagnostic> diagnostics;
         string version;
         if (BuildPaths.IsMbd(buildDir))
         {
-            // A .mbd sits beside no shared dumps, so the client names them.
             BuildPaths.RequireFile(buildDir, nameof(buildDir));
-            string mids = MidsOf(buildDir, midsDir ?? throw new EngineException($"{ErrorCodes.E164}: midsDir is required with a .mbd file; give the shared dump directory") { Argument = nameof(midsDir) });
-            diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(), buildDir, mids, checks);
-            version = DataVersion.Of([buildDir, mids, .. ExtraFiles(mids, checks)]);
+            SharedFileSet sharedFiles = BuildPaths.MbdSharedFileSet(midsDir, nameof(midsDir));
+            diagnostics = ValidateCommand.RunMbd(new MbdBuildSource(), buildDir, sharedFiles, checks);
+            version = DataVersion.Of(buildDir, sharedFiles, checks);
         }
         else
         {
             BuildPaths.RequireDirectory(buildDir, nameof(buildDir));
             string mids = MidsOf(buildDir, midsDir);
             diagnostics = ValidateCommand.RunDump(buildDir, mids, checks);
-            version = DataVersion.Of([mids, buildDir, .. ExtraFiles(mids, checks)]);
+            string[] maths = checks.HasFlag(ValidateChecks.Slotting) ? [DumpScoring.MathsPath(mids, given: null)] : [];
+            version = DataVersion.Of([mids, buildDir, .. maths]);
         }
 
         using JsonDocument document = JsonDocument.Parse(DiagnosticFormatter.FormatJson(diagnostics));

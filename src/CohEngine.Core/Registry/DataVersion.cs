@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 
+using CohEngine.Core.Data;
+
 namespace CohEngine.Core.Registry;
 
 /// <summary>
@@ -25,23 +27,54 @@ public static class DataVersion
     public static string Of(params string[] paths)
     {
         ArgumentNullException.ThrowIfNull(paths);
-        return paths.Length == 0 ? Unknown : "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', paths.Select(HashOf)))));
+        return paths.Length == 0 ? Unknown : Combine(paths.Select(HashOf));
+    }
+
+    /// <summary>Hashes what the checks of a <c>.mbd</c> read: the build file, the shared files, and for the slotting rules <c>Maths.mhd</c>.</summary>
+    /// <param name="build">The <c>.mbd</c> file.</param>
+    /// <param name="sharedFiles">The shared files it was checked against.</param>
+    /// <param name="checks">The checks that ran.</param>
+    /// <returns>The value <see cref="Of(string[])"/> gives for the same files on disk.</returns>
+    public static string Of(string build, SharedFileSet sharedFiles, ValidateChecks checks)
+    {
+        ArgumentNullException.ThrowIfNull(sharedFiles);
+        IEnumerable<string> hashes = [HashOf(build), HashOf(sharedFiles.All)];
+        return Combine(checks.HasFlag(ValidateChecks.Slotting) ? hashes.Append(HashOf([sharedFiles.Maths])) : hashes);
+    }
+
+    private static string Combine(IEnumerable<string> hashes)
+    {
+        return "sha256:" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', hashes))));
     }
 
     private static string HashOf(string path)
     {
-        string full = Path.GetFullPath(path);
-        string[] files = Directory.Exists(full) ? [.. Directory.GetFiles(full).Order(StringComparer.Ordinal)] : [full];
+        return HashOf(Directory.Exists(path) ? SharedFileSet.FromString(path).All : [path]);
+    }
+
+    private static string HashOf(IReadOnlyList<SharedFile> files)
+    {
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (string file in files)
+        foreach (SharedFile file in files)
         {
-            byte[] name = Encoding.UTF8.GetBytes(Path.GetFileName(file));
+            byte[] name = Encoding.UTF8.GetBytes(file.FileName);
             hash.AppendData(BitConverter.GetBytes(name.Length));
             hash.AppendData(name);
-            hash.AppendData(Encoding.ASCII.GetBytes(FileHash(file)));
+            hash.AppendData(Encoding.ASCII.GetBytes(ContentHash(file)));
         }
 
         return Convert.ToHexStringLower(hash.GetHashAndReset());
+    }
+
+    private static string ContentHash(SharedFile file)
+    {
+        if (file.DiskPath is { } path)
+        {
+            return FileHash(Path.GetFullPath(path));
+        }
+
+        using Stream content = file.Open();
+        return Convert.ToHexStringLower(SHA256.HashData(content));
     }
 
     private static string FileHash(string file)

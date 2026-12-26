@@ -40,8 +40,6 @@ public static partial class ErrorCodeTable
 
     private const string BadServerData = "the server's own game data is incomplete for this build, so call the tool with another build, or ask the server's operator to refresh the server's data";
 
-    private const string MbdFix = "give midsDir as the shared dump directory dumped with the current Mids database, or re-dump it";
-
     /// <summary>Gets the JSON Schema type names the tools' argument check knows.</summary>
     public static IReadOnlyList<string> JsonTypes { get; } = ["string", "number", "integer", "boolean", "object", "array", "null"];
 
@@ -92,8 +90,8 @@ public static partial class ErrorCodeTable
         [ErrorCodes.E70] = new("the ranged standoff is not a positive number of feet", "send options.standoff as a number of feet above 0, or leave it out", "options.standoff"),
         [ErrorCodes.E71] = new("no power in the build deals damage or buffs damage, so there is no attack chain to plan", "call the tool with a build that has attacks"),
         [ErrorCodes.E72] = new("an input file cannot be read, or is not JSON of the shape the engine reads", "give buildDir as a complete Mids dump directory and midsDir, by default two levels above buildDir, as the directory holding the shared dumps, and re-dump the build if a file is damaged"),
-        [ErrorCodes.E77] = new("the build file names a power the shared powers.json lacks", "give midsDir as the shared dump directory dumped with the current Mids database, or replace the power in the build"),
-        [ErrorCodes.E78] = new("the build file slots an enhancement the shared enhancements.json lacks", "give midsDir as the shared dump directory dumped with the current Mids database, or replace the enhancement in the build"),
+        [ErrorCodes.E77] = new("the build file names a power the shared powers.json lacks", "use a newer coh-engine release, give midsDir as the shared dump directory dumped with the current Mids database, or replace the power in the build"),
+        [ErrorCodes.E78] = new("the build file slots an enhancement the shared enhancements.json lacks", "use a newer coh-engine release, give midsDir as the shared dump directory dumped with the current Mids database, or replace the enhancement in the build"),
         [ErrorCodes.E85] = new("a build power in the dump's assembly export lacks a key the engine reads", Redump),
         [ErrorCodes.E86] = new("the dump's assembly export has no record for a power the build holds", Redump),
         [ErrorCodes.E88] = new("a power redirects to another power the dump's assembly export does not carry", Redump),
@@ -104,7 +102,7 @@ public static partial class ErrorCodeTable
         [ErrorCodes.E93] = new("an effect condition in the dump has a value in a form the engine does not read", Redump),
         [ErrorCodes.E94] = new("an effect in the dump counts a different number of conditions than it holds", Redump),
         [ErrorCodes.EnumOutOfRange] = new("the build file names a value outside the list the reader knows", "re-export the build from Mids, or give its Mids dump directory instead"),
-        [ErrorCodes.DocumentUnreadable] = new("the .mbd file or the shared version.json is not valid JSON, or lacks a field Mids always writes", "re-save the build from Mids as a .mbd, and " + MbdFix),
+        [ErrorCodes.DocumentUnreadable] = new("the .mbd file or the shared version.json is not valid JSON, or lacks a field Mids always writes", "re-save the build from Mids as a .mbd, and where midsDir is given, give a shared dump directory dumped with the current Mids database"),
         ["H-ENH-001"] = new("the build slots a set enhancement in a power that does not take that set", "move the piece in Mids to a power that takes the set or remove it, then re-dump the build and call the tool again"),
         ["H-ENH-002"] = new("the build slots a set enhancement whose set the shared enhancement_sets.json does not hold", "give midsDir as the shared dump directory dumped with the build, or remove the piece in Mids and re-dump the build"),
         [ErrorCodes.E164] = new(
@@ -113,7 +111,7 @@ public static partial class ErrorCodeTable
             Fixes: new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["buildDir"] = "give buildDir as an existing Mids dump directory, or as an existing .mbd file for check_legality, check_hard_limits and check_slotting",
-                ["midsDir"] = "give midsDir as the existing directory holding the shared dumps, which a .mbd buildDir and a buildDir at or next to the filesystem root need, and when it is a filesystem root also give attribModPath and mathsPath where the tool takes them, or else a shared dump directory below the root",
+                ["midsDir"] = "give midsDir as the existing directory holding the shared dumps, which a buildDir at or next to the filesystem root needs, and when it is a filesystem root also give attribModPath and mathsPath where the tool takes them, or else a shared dump directory below the root",
                 ["midsDb"] = "give midsDb as an existing directory holding AttribMod.json, which a build that summons pets needs",
                 ["attribModPath"] = "give attribModPath as an existing AttribMod.json file, or leave it out to use the one beside the shared dump directory",
                 ["mathsPath"] = "give mathsPath as an existing Maths.mhd file, or leave it out to use the one beside the shared dump directory",

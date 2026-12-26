@@ -112,7 +112,7 @@ public sealed partial class StdioToolErrorTests
         [
             Tool("E164", "check_legality", new JsonObject { ["buildDir"] = "no-such-build" }),
             Tool("E164", "check_hard_limits", new JsonObject { ["buildDir"] = missing }),
-            Tool("E164", "check_slotting", new JsonObject { ["buildDir"] = "bane.mbd" }),
+            Tool("E164", "check_slotting", new JsonObject { ["buildDir"] = "bane.mbd", ["midsDir"] = "no-such-folder" }),
             Tool("E72", "check_hard_limits", new JsonObject { ["buildDir"] = "empty" }),
             Tool("E72", "check_legality", new JsonObject { ["buildDir"] = Path.Join(work, "empty") }),
             Tool("E164", "score", new JsonObject { ["buildDir"] = "b", ["midsDir"] = Store.MidsDirectory, ["attribModPath"] = "." }),

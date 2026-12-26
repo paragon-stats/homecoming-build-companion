@@ -50,7 +50,9 @@ The hash covers these files, in this order, and nothing else:
 
 - A directory counts as its own files (not its subdirectories), in ordinal name order, each as its name and the SHA-256 of its bytes.
 - For every tool but `chain`: the shared dump directory (`midsDir`, or the build directory's grandparent), then the build directory.
-  For a `.mbd` the file stands where the build directory would.
+- For a `.mbd`: the file, then the shared dump directory.
+  The built-in files count as a directory that holds only them, so their value differs from that of a `midsDir` holding more files.
+- For `check_slotting`: also the `Maths.mhd` it read, last.
 - For `score`, `totals` and `set_bonus_lookup`: also `AttribMod.json` (and for `score` and `totals`, `Maths.mhd`), at the path given or the default.
 - For `chain`: the files the planner reads for that call, as `ChainRun.ReadFiles` lists them, and no others.
   First `totals.json`, `enhanced_powers.json` and `powers_effects.json` from the directory the totals come from: the `<build>_clicksoff` dump when one sits beside the build, else the build directory.
@@ -75,18 +77,18 @@ The rules every tool follows are in [the MCP tool rules](../style-guides/mcp-ser
 ## Paths
 
 Tools that take a build take `buildDir`: a Mids dump directory, as `validate` takes.
-`check_legality` and `check_hard_limits` also take a `.mbd` file there, read through the same `MbdBuildSource` `validate` uses.
-A `.mbd` has no neighbouring shared dumps, so `midsDir` is then required (`E164` without it).
+`check_legality`, `check_hard_limits` and `check_slotting` also take a `.mbd` file there, read through the same `MbdBuildSource` `validate` uses.
 The other tools compute from power effects, which a `.mbd` does not hold, so they refuse a `.mbd` with `E180`.
 `midsDir` is the shared dump directory.
 When it is left out, the engine uses the build directory's grandparent, as `validate` does.
+For a `.mbd` it uses the reference files built into the program instead, and never looks beside the file.
 A build directory at or next to the filesystem root has nothing two levels above it, so `midsDir` is required there (`E164` naming `midsDir`).
 The shared dump directory itself may be a filesystem root, such as the root of a mapped drive or a share.
 
 `score`, `totals` and `set_bonus_lookup` also read `AttribMod.json`, and `score` and `totals` read `Maths.mhd`.
 By default these sit in the parent of the shared dump directory, at `attribmod/AttribMod.json` and `Maths.mhd` (the `tests/fixtures` layout).
 `attribModPath` and `mathsPath` override those two locations.
-`check_slotting` reads `Maths.mhd` from that place too, and takes no path for it.
+`check_slotting` reads `Maths.mhd` from that place too, and takes no path for it; with the built-in reference files it reads the built-in one.
 When the shared dump directory is a filesystem root, those files have no default place.
 Then `score` and `totals` need both paths, `set_bonus_lookup` needs `attribModPath`, and `check_slotting` needs a shared dump directory below the root; otherwise the tool refuses with `E164` naming `midsDir`.
 `check_legality`, `check_hard_limits` and `chain` read nothing beside it.

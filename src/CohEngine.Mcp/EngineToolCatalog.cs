@@ -36,7 +36,7 @@ public static class EngineToolCatalog
     /// <param name="spec">The tool.</param>
     /// <param name="buildDirectory">The build's Mids dump directory.</param>
     /// <param name="arguments">The model's arguments by name; they are checked against the tool's schema first, as the MCP server checks them.</param>
-    /// <param name="midsDirectory">The shared dump directory, or null for the build directory's grandparent.</param>
+    /// <param name="midsDirectory">The shared dump directory, or null for the tool's default: the build directory's grandparent, or the built-in files when a <c>check_</c> tool gets a <c>.mbd</c>.</param>
     /// <returns>The tool's JSON result, or <c>error: </c> and the tool error <see cref="ToolErrorText"/> builds, with the planning options named flat.</returns>
     public static string Call(EngineToolSpec spec, string buildDirectory, IReadOnlyDictionary<string, string> arguments, string? midsDirectory = null)
     {

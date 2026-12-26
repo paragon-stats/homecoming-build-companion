@@ -15,7 +15,7 @@ A fixture build is named by its file name without `.mbd`.
 A sample build is named by its path under `samples/builds/` without `.mbd`, each `/` written `__`: `characters/account1/laser-nuke/main.mbd` is `characters__account1__laser-nuke__main`.
 The tests list `samples/builds/` with `git ls-files`, so they ignore untracked builds there; a new sample build must be tracked before they see it.
 One sample, `community/dominator/general/unknown-arsenal-arsenal.mbd`, has no capture.
-The Python reports E78 on stderr for it and exits 1 before any finding, and the C# test checks that message instead.
+The Python reports E78 on stderr for it and exits 1 before any finding; the C# test checks its own E78 message, which gives other fixes.
 Every captured build ended with nothing on stderr.
 
 ## How they were made
