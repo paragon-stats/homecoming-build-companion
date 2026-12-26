@@ -2,6 +2,7 @@
 
 homecoming-build-companion is pre-1.0 software.
 Only the latest release is supported; a fix ships in a new release, not as a patch to an older one.
+Before you run a downloaded `coh-engine.exe`, [check the file](docs/quick-start.md#check-the-file-before-you-run-it).
 
 ## Reporting a vulnerability
 

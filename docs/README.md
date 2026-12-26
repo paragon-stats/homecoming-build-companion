@@ -5,6 +5,7 @@ The binding rules are in the [style guides](style-guides/README.md).
 
 ## Product
 
+- [quick-start.md](quick-start.md): download `coh-engine.exe`, check the file and validate a build with it.
 - [PRD.md](PRD.md): what the product is, who it serves, and the feature inventory each release is measured against.
 - [ROADMAP.md](ROADMAP.md): the checkpoints to v1.0.0 and their exit gates, and what comes after.
 
