@@ -42,8 +42,8 @@ dotnet husky run --group pre-push
 ```text
 make super-linter
 make dotnet-publish
-src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/CohEngine.Cli.exe --version
-src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/CohEngine.Cli.exe --help
+src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/coh-engine.exe --version
+src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/coh-engine.exe --help
 ```
 
 `make super-linter` needs Docker.

@@ -29,7 +29,7 @@ public sealed partial class StdioToolErrorTests
         using TempTree tree = new();
         (string server, string work, string marker, Call[] calls) = Arrange(tree);
 
-        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "CohEngine.Cli.exe"), work, [.. calls.Select(call => call.Params)]).ConfigureAwait(true);
+        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "coh-engine.exe"), work, [.. calls.Select(call => call.Params)]).ConfigureAwait(true);
 
         JsonNode[] messages = ProtocolOnly(lines);
         string profile = Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -66,7 +66,7 @@ public sealed partial class StdioToolErrorTests
         using TempTree tree = new();
         (string server, string work, string marker, Call[] calls) = Arrange(tree);
 
-        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "CohEngine.Cli.exe"), work, [.. calls.Select(call => call.Params)], "--log-detail").ConfigureAwait(true);
+        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "coh-engine.exe"), work, [.. calls.Select(call => call.Params)], "--log-detail").ConfigureAwait(true);
 
         _ = ProtocolOnly(lines);
         string[] logged = LogLines(error);

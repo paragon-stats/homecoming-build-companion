@@ -79,7 +79,7 @@ The lowest exemplar level is arithmetic: the highest of power pick level − 5, 
 
 ### `validate --slotting` findings
 
-`CohEngine.Cli.exe validate <file>.mbd --mids-dir tests/fixtures/mids --slotting`, from the built tool in the job's scratch area:
+`coh-engine.exe validate <file>.mbd --mids-dir tests/fixtures/mids --slotting`, from the built tool in the job's scratch area:
 
 - **Before (the build of 13 November):** 1 warning, 3 info.
   - P-POWER-001 warning: Mental Training opens at 22 but was picked at 47.

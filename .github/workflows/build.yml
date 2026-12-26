@@ -162,7 +162,7 @@ jobs:
       - run: dotnet publish src/CohEngine.Cli -c Release -r win-x64 --no-restore
       - name: Run the published binary
         run: |
-          $exe = 'src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/CohEngine.Cli.exe'
+          $exe = 'src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/coh-engine.exe'
           $version = & $exe --version
           if ($LASTEXITCODE -ne 0 -or $version -notmatch '^coh-engine \d') { throw "--version failed: exit $LASTEXITCODE, output '$version'" }
           Write-Host $version
