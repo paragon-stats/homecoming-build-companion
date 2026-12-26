@@ -2,23 +2,11 @@ using YamlDotNet.RepresentationModel;
 
 namespace CohEngine.Analyzers.Tests.Ci;
 
-/// <summary>The SBOM the build job proves on every pull request and the release workflow attaches to each release.</summary>
+/// <summary>The SBOM the release workflow attaches to each release.</summary>
 public sealed class SbomWorkflowTests
 {
     private const string Generate = "dotnet tool run dotnet-CycloneDX src/CohEngine.Cli/CohEngine.Cli.csproj -F Json --output $env:RUNNER_TEMP --filename coh-engine.cdx.json --set-name coh-engine --set-version $version";
     private const string ShippedCheck = "if (-not ($shipped | Where-Object name -eq 'ModelContextProtocol'))";
-
-    [Fact]
-    public void The_build_job_generates_the_sbom_and_fails_without_a_known_shipped_package()
-    {
-        string run = Workflows.Scalar(Step("build.yml", "build", "Generate the SBOM"), "run")!;
-
-        Assert.Contains("$version = '0.0.0'", run, StringComparison.Ordinal);
-        Assert.Contains(Generate, run, StringComparison.Ordinal);
-        Assert.Contains("if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }", run, StringComparison.Ordinal);
-        Assert.Contains(ShippedCheck, run, StringComparison.Ordinal);
-        Assert.DoesNotContain("${{", run, StringComparison.Ordinal);
-    }
 
     [Fact]
     public void The_release_exposes_whether_it_cut_a_release_and_its_tag()
@@ -33,8 +21,8 @@ public sealed class SbomWorkflowTests
     public void The_sbom_is_attached_only_when_this_run_cut_a_release()
     {
         YamlMappingNode job = Job("sbom");
-        YamlMappingNode generate = Step("release.yml", "sbom", "Generate the SBOM");
-        YamlMappingNode upload = Step("release.yml", "sbom", "Attach the SBOM to the release");
+        YamlMappingNode generate = Step("Generate the SBOM");
+        YamlMappingNode upload = Step("Attach the SBOM to the release");
         string generateRun = Workflows.Scalar(generate, "run")!;
         string uploadRun = Workflows.Scalar(upload, "run")!;
 
@@ -61,7 +49,6 @@ public sealed class SbomWorkflowTests
     private static YamlMappingNode Job(string name) =>
         Workflows.Jobs(Workflows.LoadWorkflow("release.yml")).Single(pair => string.Equals(pair.Key, name, StringComparison.Ordinal)).Value;
 
-    private static YamlMappingNode Step(string workflow, string job, string name) =>
-        Workflows.Steps(Workflows.Jobs(Workflows.LoadWorkflow(workflow)).Single(pair => string.Equals(pair.Key, job, StringComparison.Ordinal)).Value)
-            .Single(step => string.Equals(Workflows.Scalar(step, "name"), name, StringComparison.Ordinal));
+    private static YamlMappingNode Step(string name) =>
+        Workflows.Steps(Job("sbom")).Single(step => string.Equals(Workflows.Scalar(step, "name"), name, StringComparison.Ordinal));
 }

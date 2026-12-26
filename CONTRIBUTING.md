@@ -18,6 +18,7 @@ dotnet test
 
 CI runs the same checks plus the coverage gate.
 [AGENTS.md](AGENTS.md) lists every build, test and check command in one place.
+A release carries only the `coh-engine.exe` the release workflow built; never upload one built on your machine.
 Each project restores from its committed `packages.lock.json`, and CI restores in locked mode, so a package change commits the lock files `dotnet restore` rewrites with it.
 An SDK bump in `global.json` and the lock files under `src/` change in the same commit, because the SDK supplies the AOT compiler and linker packages they record.
 Regenerate them under the new SDK with `dotnet restore --force-evaluate`, and commit every lock file it changes.
