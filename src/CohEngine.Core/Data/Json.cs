@@ -10,15 +10,15 @@ internal static class Json
 {
     /// <summary>Deserializes a whole file.</summary>
     /// <typeparam name="T">The file's root type.</typeparam>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <param name="typeInfo">The source-generated metadata for the root type.</param>
     /// <returns>The deserialized root.</returns>
     /// <exception cref="InvalidDataException">The file holds a JSON null.</exception>
-    public static T Load<T>(string path, JsonTypeInfo<T> typeInfo)
+    public static T Load<T>(SharedFile file, JsonTypeInfo<T> typeInfo)
     {
-        using FileStream stream = File.OpenRead(path);
+        using Stream stream = file.Open();
         return JsonSerializer.Deserialize(stream, typeInfo)
-            ?? throw new InvalidDataException($"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({path} holds null; expected a Mids reference dump); re-dump the build or check the data matches its schema");
+            ?? throw new InvalidDataException($"{ErrorCodes.E72}: an input is missing a key or holds the wrong shape ({file} holds null; expected a Mids reference dump); re-dump the build or check the data matches its schema");
     }
 
     /// <summary>Keys records the way a Python dict comprehension does: a repeated key keeps the last record.</summary>

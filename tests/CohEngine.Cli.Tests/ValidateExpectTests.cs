@@ -197,7 +197,7 @@ public sealed class ValidateExpectTests
 
     private sealed class FixedSource(MbdValidationInput build) : IMbdBuildSource
     {
-        public MbdValidationInput Load(string path, string midsDirectory)
+        public MbdValidationInput Load(string path, SharedFileSet sharedFiles)
         {
             return build;
         }

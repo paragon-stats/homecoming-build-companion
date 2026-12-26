@@ -319,7 +319,7 @@ public sealed class ValidateCommandTests
 
     private sealed class ThrowingSource(Exception exception) : IMbdBuildSource
     {
-        public MbdValidationInput Load(string path, string midsDirectory)
+        public MbdValidationInput Load(string path, SharedFileSet sharedFiles)
         {
             throw exception;
         }
@@ -327,7 +327,7 @@ public sealed class ValidateCommandTests
 
     private sealed class FixedSource(MbdValidationInput build) : IMbdBuildSource
     {
-        public MbdValidationInput Load(string path, string midsDirectory)
+        public MbdValidationInput Load(string path, SharedFileSet sharedFiles)
         {
             return build;
         }

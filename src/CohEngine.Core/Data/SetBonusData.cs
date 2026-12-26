@@ -4,19 +4,19 @@ namespace CohEngine.Core.Data;
 public static class SetBonusData
 {
     /// <summary>Parses <c>enhancement_sets.json</c>, keyed by set index.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The sets by index.</returns>
-    public static IReadOnlyDictionary<int, EnhancementSetDef> LoadEnhancementSets(string path)
+    public static IReadOnlyDictionary<int, EnhancementSetDef> LoadEnhancementSets(SharedFile file)
     {
-        return Json.Load(path, SetBonusJsonContext.Default.IReadOnlyListEnhancementSetDef).ToLastWinsDictionary(set => set.Nid);
+        return Json.Load(file, SetBonusJsonContext.Default.IReadOnlyListEnhancementSetDef).ToLastWinsDictionary(set => set.Nid);
     }
 
     /// <summary>Parses <c>set_bonus_powers.json</c>, keyed by global power id.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The powers by id.</returns>
-    public static IReadOnlyDictionary<int, SetBonusPower> LoadSetBonusPowers(string path)
+    public static IReadOnlyDictionary<int, SetBonusPower> LoadSetBonusPowers(SharedFile file)
     {
-        return Json.Load(path, SetBonusJsonContext.Default.IReadOnlyListSetBonusPower).ToLastWinsDictionary(
+        return Json.Load(file, SetBonusJsonContext.Default.IReadOnlyListSetBonusPower).ToLastWinsDictionary(
             power => power.PowerId,
             power =>
             {
@@ -27,11 +27,11 @@ public static class SetBonusData
     }
 
     /// <summary>Loads the set definitions and the referenced bonus powers together.</summary>
-    /// <param name="setsPath">The <c>enhancement_sets.json</c> file.</param>
-    /// <param name="powersPath">The <c>set_bonus_powers.json</c> file.</param>
+    /// <param name="sets">The <c>enhancement_sets.json</c> file.</param>
+    /// <param name="powers">The <c>set_bonus_powers.json</c> file.</param>
     /// <returns>The set-bonus database.</returns>
-    public static SetBonusDb LoadSetBonusDb(string setsPath, string powersPath)
+    public static SetBonusDb LoadSetBonusDb(SharedFile sets, SharedFile powers)
     {
-        return new SetBonusDb(LoadEnhancementSets(setsPath), LoadSetBonusPowers(powersPath));
+        return new SetBonusDb(LoadEnhancementSets(sets), LoadSetBonusPowers(powers));
     }
 }

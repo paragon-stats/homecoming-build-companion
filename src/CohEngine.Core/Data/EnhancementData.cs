@@ -4,11 +4,11 @@ namespace CohEngine.Core.Data;
 public static class EnhancementData
 {
     /// <summary>Parses <c>enhancement_effects.json</c>, keyed by enhancement index.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The records by index.</returns>
-    public static IReadOnlyDictionary<int, EnhancementRecord> LoadEnhancementEffects(string path)
+    public static IReadOnlyDictionary<int, EnhancementRecord> LoadEnhancementEffects(SharedFile file)
     {
-        return Json.Load(path, EnhancementJsonContext.Default.IReadOnlyListEnhancementRecord).ToLastWinsDictionary(record => record.Nid);
+        return Json.Load(file, EnhancementJsonContext.Default.IReadOnlyListEnhancementRecord).ToLastWinsDictionary(record => record.Nid);
     }
 
     /// <summary>Parses a build's <c>slots.json</c>, keyed by the power's build index.</summary>

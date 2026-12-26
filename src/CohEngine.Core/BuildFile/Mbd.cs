@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using CohEngine.Core.Data;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.BuildFile;
 
@@ -116,23 +117,24 @@ public static partial class Mbd
     }
 
     /// <summary>Reads the reference tables a <c>.mbd</c> is checked and resolved against.</summary>
-    /// <param name="midsDir">The Mids dump directory.</param>
+    /// <param name="sharedFiles">The shared Mids files.</param>
     /// <returns>The bundle.</returns>
     /// <exception cref="FileNotFoundException">One of the five files is missing.</exception>
     /// <exception cref="InvalidDataException">E118: a file lacks a field, or a <c>version.json</c> field is missing or blank; re-dump with the current harness.</exception>
-    public static MbdDb LoadMbdDb(string midsDir)
+    public static MbdDb LoadMbdDb(SharedFileSet sharedFiles)
     {
+        ArgumentNullException.ThrowIfNull(sharedFiles);
         try
         {
             return new MbdDb(
-                Json.Load(Path.Join(midsDir, "enhancements.json"), BuildFileJsonContext.Default.IReadOnlyListEnhancementDbRecord)
+                Json.Load(sharedFiles["enhancements.json"], BuildFileJsonContext.Default.IReadOnlyListEnhancementDbRecord)
                     .ToLastWinsDictionary(record => record.UID, record => new EnhInfo(record.Nid, record.TypeName, record.SetNid, record.LevelMin, record.LevelMax)),
-                Json.Load(Path.Join(midsDir, "enhancement_sets.json"), BuildFileJsonContext.Default.IReadOnlyListEnhancementSetRecord)
+                Json.Load(sharedFiles["enhancement_sets.json"], BuildFileJsonContext.Default.IReadOnlyListEnhancementSetRecord)
                     .ToLastWinsDictionary(record => record.Nid, record => (record.LevelMin, record.LevelMax)),
-                ArchetypeData.LoadArchetypes(Path.Join(midsDir, "archetypes.json")),
-                Json.Load(Path.Join(midsDir, "powers.json"), BuildFileJsonContext.Default.IReadOnlyListPowerDbRecord)
+                ArchetypeData.LoadArchetypes(sharedFiles["archetypes.json"]),
+                Json.Load(sharedFiles["powers.json"], BuildFileJsonContext.Default.IReadOnlyListPowerDbRecord)
                     .ToLastWinsDictionary(record => record.FullName, ToTemplate),
-                BuiltWith(Json.Load(Path.Join(midsDir, "version.json"), BuildFileJsonContext.Default.VersionRecord)));
+                BuiltWith(Json.Load(sharedFiles["version.json"], BuildFileJsonContext.Default.VersionRecord)));
         }
         catch (JsonException exception)
         {

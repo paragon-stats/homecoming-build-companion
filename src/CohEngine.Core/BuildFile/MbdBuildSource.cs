@@ -14,14 +14,14 @@ namespace CohEngine.Core.BuildFile;
 public sealed class MbdBuildSource : IMbdBuildSource
 {
     /// <inheritdoc/>
-    public MbdValidationInput Load(string path, string midsDirectory)
+    public MbdValidationInput Load(string path, SharedFileSet sharedFiles)
     {
         MbdDocument document = Mbd.ReadDocument(path);
         object? level = RawLevel(path);
 
         // A missing or null Level fails in ParseMbd (E118). Otherwise the header Level is judged as written, so the parsed integer is unused here; a number or bool token has no integer form to parse.
         MbdBuild build = Mbd.ParseMbd(level is null or string ? document : document with { Level = "0" });
-        MbdDb database = Mbd.LoadMbdDb(midsDirectory);
+        MbdDb database = Mbd.LoadMbdDb(sharedFiles);
         return new MbdValidationInput(
             Mbd.PowersFromBuild(build, database),
             Mbd.SlotsFromBuild(build, database),

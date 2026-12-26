@@ -12,11 +12,11 @@ public static class TotalsData
     }
 
     /// <summary>Parses <c>server_data.json</c>.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The server constants.</returns>
-    public static ServerData LoadServerData(string path)
+    public static ServerData LoadServerData(SharedFile file)
     {
-        return Json.Load(path, TotalsJsonContext.Default.ServerData);
+        return Json.Load(file, TotalsJsonContext.Default.ServerData);
     }
 
     /// <summary>Parses <c>enums.json</c> (the Python port's <c>base_totals.load_enum_maps</c>).</summary>

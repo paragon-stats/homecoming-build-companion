@@ -9,7 +9,7 @@ public interface IMbdBuildSource
 {
     /// <summary>Resolves a <c>.mbd</c> file against the shared dumps.</summary>
     /// <param name="path">The <c>.mbd</c> file.</param>
-    /// <param name="midsDirectory">The shared-dump directory, which also holds <c>powers.json</c> and <c>archetypes.json</c>.</param>
+    /// <param name="sharedFiles">The shared Mids files, <c>powers.json</c> and <c>archetypes.json</c> among them.</param>
     /// <returns>The resolved build.</returns>
-    MbdValidationInput Load(string path, string midsDirectory);
+    MbdValidationInput Load(string path, SharedFileSet sharedFiles);
 }
