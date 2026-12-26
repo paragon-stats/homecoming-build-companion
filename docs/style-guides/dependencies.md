@@ -2,6 +2,8 @@
 
 Every package pinned in [`Directory.Packages.props`](../../Directory.Packages.props), with its licence and Native AOT status.
 A package enters that file only after it has a row here.
+A package that ships in the program, direct or indirect, is also named in [`THIRD-PARTY-NOTICES.txt`](../../THIRD-PARTY-NOTICES.txt) under its licence text.
+That file gives no versions, so an update edits it only when the set of shipped packages, a licence or a package's own notices change.
 
 The project is GPL-3.0-only.
 A package's licence must allow distribution under GPL-3.0: permissive licences such as MIT, BSD, ISC, Apache-2.0 and CC0 qualify, and a licence that forbids GPL distribution does not.

@@ -149,6 +149,7 @@ The guides in [docs/style-guides/](docs/style-guides/README.md) are the source o
 The project is [GPL-3.0-only](LICENSE).
 A dependency's license must allow distribution under GPL-3.0: permissive licenses such as MIT, BSD, ISC, Apache-2.0 and CC0 qualify, and a license that forbids GPL distribution does not.
 Record each dependency's license in [dependencies.md](docs/style-guides/dependencies.md).
+Name each package that ships in the program, indirect ones included, in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), under its full license text.
 
 ## AI assistance
 

@@ -46,7 +46,7 @@ homecoming-build-companion/
 │   │   └── manifest.json
 │   ├── diff/                  Lane A vs Lane B vs City of Data spot-checks
 │   └── patches/               One JSON file per patch-notes entry
-├── tests/fixtures/mids/       The Mids reference dumps the engine and its parity tests read
+├── tests/fixtures/mids/       The Mids reference dumps the engine and its parity tests read; some of them are built into the program
 ├── docs/                      Hand-authored reference + strategy docs (start here for mechanics)
 ├── build-format/
 │   ├── README.md              .mxd binary layout + JSON build schema
@@ -123,3 +123,4 @@ If it's been a while since a Homecoming patch, re-harvest (see `scripts/lane-a/H
 ## License
 
 GPL-3.0-only. See [LICENSE](LICENSE) for the text and [NOTICE.md](NOTICE.md) for the provenance of the engine and the data.
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) holds the licenses of the packages built into the program.
