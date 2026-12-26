@@ -56,7 +56,7 @@ jobs:
           exit "$fail"
 
   # scripts/git holds the org's validator and commit-types.txt, vendored from
-  # paragon-stats/github-actions at the SHA the release action is pinned to, and
+  # paragon-stats/github-actions at the SHA both release actions are pinned to, and
   # commit-types.txt stays the source of truth. pyproject.toml restates the bump
   # mapping for the release tooling. An edited copy or a drifted mapping fails this
   # job, which reports the required check `release-policy`;
@@ -71,17 +71,17 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify the vendored validator matches upstream v2.2.1
+      - name: Verify the vendored validator matches upstream d95946b (v2.5.0)
         shell: bash
         run: |
-          base="https://raw.githubusercontent.com/paragon-stats/github-actions/8e164c6001e7a28bf2b06e6c528f97cda9af37cb"
+          base="https://raw.githubusercontent.com/paragon-stats/github-actions/d95946ba023a240709fe4687334133fd527d598f"
           curl -fsSL --proto '=https' "$base/check-commit-message/check-commit-message.sh" -o "$RUNNER_TEMP/upstream.sh"
           curl -fsSL --proto '=https' "$base/commit-types.txt" -o "$RUNNER_TEMP/upstream-types.txt"
           drift=0
           diff -u "$RUNNER_TEMP/upstream.sh" scripts/git/check-commit-message.sh || drift=1
           diff -u "$RUNNER_TEMP/upstream-types.txt" scripts/git/commit-types.txt || drift=1
           if [ "$drift" -ne 0 ]; then
-            echo "::error::scripts/git/ has drifted from paragon-stats/github-actions@8e164c6 (v2.2.1). Never edit the vendored copy; re-vendor from the new upstream pin and bump this SHA."
+            echo "::error::scripts/git/ has drifted from paragon-stats/github-actions@d95946b (v2.5.0). Never edit the vendored copy; re-vendor from the new upstream pin and bump this SHA."
             exit 1
           fi
 

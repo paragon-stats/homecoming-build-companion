@@ -203,6 +203,21 @@ public sealed class ReleaseWorkflowTests
         Assert.True(steps.IndexOf(notes) < steps.Count - 1);
     }
 
+    // One commit of github-actions holds one python-semantic-release, so the version and its notes come from the same tool.
+    [Fact]
+    public void Both_release_actions_and_the_vendored_validator_come_from_one_commit()
+    {
+        string pin = Uses(StepUsing(Job("release"), "paragon-stats/github-actions/release@")).Split('@')[1];
+        string check = Workflows.Jobs(Workflows.LoadWorkflow("commitlint.yml")).SelectMany(job => Workflows.Steps(job.Value))
+            .Select(step => Workflows.Scalar(step, "run") ?? string.Empty)
+            .Single(run => run.Contains("raw.githubusercontent.com", StringComparison.Ordinal));
+
+        Assert.Matches("^[0-9a-f]{40}$", pin);
+        Assert.Equal(pin, Uses(StepUsing(Job("notes"), "paragon-stats/github-actions/release-notes@")).Split('@')[1]);
+        Assert.Contains($"base=\"https://raw.githubusercontent.com/paragon-stats/github-actions/{pin}\"", check, StringComparison.Ordinal);
+        Assert.Contains($"paragon-stats/github-actions@{pin[..7]} ", check, StringComparison.Ordinal);
+    }
+
     private static IEnumerable<KeyValuePair<string, YamlMappingNode>> Jobs() => Workflows.Jobs(Workflows.LoadWorkflow("release.yml"));
 
     private static YamlMappingNode Job(string name) => Jobs().Single(pair => string.Equals(pair.Key, name, StringComparison.Ordinal)).Value;

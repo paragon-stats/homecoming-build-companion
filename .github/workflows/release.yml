@@ -57,7 +57,7 @@ jobs:
       # born complete.
       - name: Release
         id: release
-        uses: paragon-stats/github-actions/release@8e164c6001e7a28bf2b06e6c528f97cda9af37cb  # v2.2.1
+        uses: paragon-stats/github-actions/release@d95946ba023a240709fe4687334133fd527d598f  # v2.5.0
         with:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
           vcs-release: 'false'
@@ -254,7 +254,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0  # semantic-release needs the full tag history
-      - uses: paragon-stats/github-actions/release-notes@209919633ce0e90a3ecf509bbc9a7e1284ad9132  # github-actions#28
+      - uses: paragon-stats/github-actions/release-notes@d95946ba023a240709fe4687334133fd527d598f  # v2.5.0
         with:
           tag: ${{ needs.build.outputs.tag }}
       # Last, so the notes are written either way.
