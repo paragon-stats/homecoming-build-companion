@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 
+using CohEngine.Core.Registry;
 using CohEngine.TestSupport;
 
 namespace CohEngine.Cli.Tests;
@@ -168,6 +170,36 @@ public sealed class CommitMessageCheckTests
     }
 
     [Fact]
+    public void The_workflow_counts_src_and_each_built_in_data_file_as_product_code_and_nothing_else()
+    {
+        Regex product = new("^" + ProductPath(), RegexOptions.ExplicitCapture, TimeSpan.FromSeconds(1));
+        string[] counted = ["src/a.cs", "tests/fixtures/Maths.mhd", .. BuildPaths.MbdSharedFiles.Select(file => "tests/fixtures/mids/" + file)];
+        string[] others = ["docs/src/a.md", "tests/fixtures/mids/enums.json", "tests/fixtures/mids/builds/b/powers.json", "tests/fixtures/mids/powers.json.md", "tests/fixtures/mids/powersXjson"];
+
+        Assert.Equal(counted, counted.Concat(others).Where(path => product.IsMatch(path)), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void A_feature_that_changes_only_a_built_in_data_file_passes_the_workflows_check()
+    {
+        using TempTree tree = new();
+        DevScripts.SeedRepository(tree);
+        tree.Write("docs/a.md", "a\n");
+        tree.Write("tests/fixtures/mids/powers.json", "[]\n");
+        DevScripts.Git(tree.Root, "add", "docs/a.md", "tests/fixtures/mids/powers.json");
+        Dictionary<string, string?> environment = HookPath();
+        environment["PRODUCT_PATH"] = ProductPath();
+
+        (int pickExit, string picked) = DevScripts.RunWithEnvironment(tree.Root, DevScripts.Bash(), environment, Script("ci", "changed-path.sh"), "diff", "--cached", "--name-only");
+        environment["MESSAGE_FILE"] = tree.Write("message.txt", "feat(engine): refresh the data\n").Replace('\\', '/');
+        environment["CHANGED_PATHS"] = picked.Trim();
+        (int exit, string output) = DevScripts.RunWithEnvironment(tree.Root, DevScripts.Bash(), environment, Script("git", "check-commit-message.sh"));
+
+        Assert.Equal((0, "tests/fixtures/mids/powers.json"), (pickExit, picked.Trim()));
+        Assert.True(exit == 0, output);
+    }
+
+    [Fact]
     public void The_changed_path_picker_fails_when_git_fails()
     {
         using TempTree tree = new();
@@ -177,6 +209,14 @@ public sealed class CommitMessageCheckTests
 
         Assert.NotEqual(0, exit);
         Assert.Contains("no-such-commit", output, StringComparison.Ordinal);
+    }
+
+    // The workflow's own PRODUCT_PATH, a single-quoted value on one line.
+    private static string ProductPath()
+    {
+        const string Key = "  PRODUCT_PATH: ";
+        string line = File.ReadLines(Path.Join(DevScripts.RepositoryRoot, ".github", "workflows", "commitlint.yml")).Single(text => text.StartsWith(Key, StringComparison.Ordinal));
+        return line[Key.Length..].Trim('\'');
     }
 
     private static string Script(string folder, string name)

@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 
+# Product code, for the rule that a release type must change some: src/ and the data files
+# CohEngine.Core.csproj builds into the program. The validator and changed-path.sh match it at the
+# start of a path.
+env:
+  PRODUCT_PATH: '(src/|tests/fixtures/(mids/(archetypes|enhancement_effects|enhancement_sets|enhancements|levels|powers|server_data|set_bonus_powers|version)\.json|Maths\.mhd)$)'
 
 jobs:
   # In the merge queue this job and pr-title are skipped: the commits and the title were linted on the
@@ -29,7 +34,7 @@ jobs:
       # The validator is paragon-stats/github-actions' check-commit-message.sh, vendored
       # in scripts/git so the Husky commit-msg hook runs the same file; release-policy
       # holds the copy byte-identical to the tagged upstream. changed-path.sh hands it
-      # the one path its src/ rule needs, so a commit of thousands of files cannot
+      # the one path its product-code rule needs, so a commit of thousands of files cannot
       # overflow the environment, and fails the step when git fails.
       - name: Lint commit messages
         shell: bash
@@ -44,7 +49,7 @@ jobs:
             path="$(bash scripts/ci/changed-path.sh diff-tree --no-commit-id --name-only -r "$sha")" || exit 1
             if ! MESSAGE_FILE="$RUNNER_TEMP/commit-msg.txt" CHANGED_PATHS="$path" \
                 bash scripts/git/check-commit-message.sh; then
-              echo "::error::Bad commit (bad format, or a release-triggering type without a src/ change): $(git log -1 --format='%h %s' "$sha")"
+              echo "::error::Bad commit (bad format, or a release-triggering type without a product-code change): $(git log -1 --format='%h %s' "$sha")"
               fail=1
             fi
           done
@@ -100,10 +105,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
-          fetch-depth: 0  # the PR diff for the src/ guard
+          fetch-depth: 0  # the PR diff for the product-code guard
           persist-credentials: false
 
-      # The title keeps the commit rules, including the release-type-needs-src guard,
+      # The title keeps the commit rules, including the release-type-needs-product-code guard,
       # judged against everything the pull request changes.
       - name: Lint the PR title
         shell: bash

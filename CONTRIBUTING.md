@@ -44,7 +44,7 @@ A worktree or branch cut before the hooks were merged has no `.husky/pre-commit`
 | Stage | What runs |
 | --- | --- |
 | `pre-commit` | the text-file check, the encoding check, the coverage-exclusion check on the staged files, the commit-signing check, the banned-words check, and `dotnet format --verify-no-changes` |
-| `commit-msg` | `scripts/git/check-commit-message.sh` on the message, the check the commitlint workflow runs; the rule that release types change `src/` is left to CI, since the hook cannot tell an amend from a new commit |
+| `commit-msg` | `scripts/git/check-commit-message.sh` on the message, the check the commitlint workflow runs; the rule that release types change product code is left to CI, since the hook cannot tell an amend from a new commit |
 | `pre-push` | the banned-words check, `dotnet build`, Super-Linter in Docker, and `dotnet test --no-build` |
 
 Husky runs a group's checks one after another and stops at the first failure.
@@ -133,7 +133,7 @@ The pre-commit `check-git-signing` task signs a test file with the key and fails
 
 - Branch from `main`; open pull requests against `main`.
 - Use [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `chore:`, `docs:`.
-  `feat`, `fix`, `perf`, `security` and `revert` must change a file under `src/`; the full rules are in [repository-conventions.md](docs/style-guides/repository-conventions.md#gitops-conventions--branches-commits-prs).
+  `feat`, `fix`, `perf`, `security` and `revert` must change a file under `src/` or a data file built into the program; the full rules are in [repository-conventions.md](docs/style-guides/repository-conventions.md#gitops-conventions--branches-commits-prs).
 - Every commit references its issue (`Refs #N` or `Closes #N`).
 - All status checks must pass before merge.
 
