@@ -99,8 +99,8 @@ from the merge record, one bump per merged pull request in chronological order. 
 annotated and SSH-signed. Before that backfill no tags existed, which meant a changelog
 generator had no release boundary to work from and no baseline to bump from.
 
-The project is deliberately below 1.0.0 until the checkpoint ladder is deployed. A breaking
-change marker is still written on breaking commits, but below 1.0.0 it produces a minor bump
+The project deliberately stays below 1.0.0 until the last step of the [roadmap](../ROADMAP.md).
+A breaking change marker is still written on breaking commits, but below 1.0.0 it produces a minor bump
 rather than a major one, which is semver's own guidance for the 0.x series.
 
 ## What the platform enforces
