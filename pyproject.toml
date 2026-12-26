@@ -1,8 +1,8 @@
 # homecoming-build-companion - release configuration only. The project is .NET; no
-# Python is built or tested here. This file stays because the org release action
-# (paragon-stats/github-actions/release, run by .github/workflows/release.yml) refuses
-# to run without a [tool.semantic_release] table in pyproject.toml, and the
-# python-semantic-release it installs reads its configuration from this file.
+# Python is built or tested here. This file stays because the org release and
+# release-notes actions (paragon-stats/github-actions, run by .github/workflows/release.yml)
+# refuse to run without a [tool.semantic_release] table in pyproject.toml, and the
+# python-semantic-release they install reads its configuration from this file.
 #
 # Releases: semver derived from Conventional Commits, tag-only. There is no version
 # literal to write: the version is the git tag, so the tool only has to create the

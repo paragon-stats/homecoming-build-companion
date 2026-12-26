@@ -7,7 +7,7 @@ It also needs Node.js (the pre-commit markdownlint check runs through `npx`) and
 Signed commits are required.
 Run `make bootstrap` once per clone: it restores the .NET tools, installs the Git hooks, and fails until commit signing is set up.
 The `commit-msg` hook runs through the bash that Git for Windows ships.
-The repository holds no Python. The release workflow's organisation action runs python-semantic-release on its own runner and reads its settings from `pyproject.toml`.
+The repository holds no Python. The release workflow's two organisation actions run python-semantic-release on their own runner and read its settings from `pyproject.toml`.
 
 ## Build and test
 

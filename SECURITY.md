@@ -16,6 +16,7 @@ Leave out real API keys, account names and paths from your own machine.
 ## Scope
 
 In scope: the `coh-engine` command line, its MCP server, and the scripts and workflows in this repository.
-Out of scope: the game, its servers, and Mids Reborn, which this project reads but does not ship.
+Out of scope: the game, its servers, and the Mids Reborn program.
+`coh-engine.exe` carries data files from Mids Reborn, and how it reads them is in scope.
 
 The rules the code follows are in the [security baseline](docs/style-guides/security.md).

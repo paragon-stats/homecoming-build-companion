@@ -52,7 +52,7 @@ The binding rules are in the [style guides](style-guides/README.md).
 - [automation/runbooks/fix-unsigned-commits-in-pr.md](automation/runbooks/fix-unsigned-commits-in-pr.md): fixing unsigned commits in a pull request.
 - [git/heredoc-commit-messages.md](git/heredoc-commit-messages.md): multi-line commit messages.
 - [ci/sonar.md](ci/sonar.md): SonarQube Cloud analysis and the rule gate.
-- [ci/github-rulesets/README.md](ci/github-rulesets/README.md): the branch ruleset and the security settings.
+- [ci/github-rulesets/README.md](ci/github-rulesets/README.md): the branch and tag rulesets, immutable releases and the security settings.
 - [ci/local-checks-validation-checklist.md](ci/local-checks-validation-checklist.md): checking that local checks match CI.
 
 ## Standards

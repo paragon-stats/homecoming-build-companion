@@ -34,10 +34,10 @@ CIS Control 16 and the EU Cyber Resilience Act are used as checklists only: they
 | Item | Where this repository meets it |
 | --- | --- |
 | CIS 16.2, CRA Annex I Part II (5) and (6): a process and a contact for vulnerability reports | [SECURITY.md](../../SECURITY.md), through GitHub private vulnerability reporting |
-| CIS 16.4 and 16.5, CRA Annex I Part II (1): an inventory of third-party components, kept current | [dependencies.md](dependencies.md); the CycloneDX SBOM the `build` workflow generates and the `release` workflow attaches to each release; Dependabot |
+| CIS 16.4 and 16.5, CRA Annex I Part II (1): an inventory of third-party components, kept current | [dependencies.md](dependencies.md); the CycloneDX SBOM the `release` workflow attaches to each release; Dependabot |
 | CIS 16.11: vetted modules for security components | Hashing through `System.Security.Cryptography` (rule 7) |
 | CIS 16.12, CRA Annex I Part II (3): code-level security checks and regular tests | CodeQL on every pull request and weekly; SonarQube Cloud; the analyzers in [the C# guide](csharp.md) |
-| CRA Annex I Part II (7): updates distributed securely | Each release is a signed tag cut by the `release` workflow |
+| CRA Annex I Part II (7): updates distributed securely | The `release` workflow cuts a signed tag and publishes the exe with its checksums and a build provenance attestation; [published releases and version tags are locked](../ci/github-rulesets/README.md#lock-releases-and-version-tags) |
 
 ## Sources
 
