@@ -62,19 +62,24 @@ public sealed class TempTree : IDisposable
         }
 
         // Windows can refuse to delete a program for a moment after its process has ended.
-        for (int attempt = 1; attempt < DeleteAttempts; attempt++)
+        int attempt = 1;
+        while (!TryDelete(attempt))
         {
-            try
-            {
-                Directory.Delete(Root, recursive: true);
-                return;
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                Thread.Sleep(DeleteWait);
-            }
+            Thread.Sleep(DeleteWait);
+            attempt++;
         }
+    }
 
-        Directory.Delete(Root, recursive: true);
+    private bool TryDelete(int attempt)
+    {
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+            return true;
+        }
+        catch (Exception exception) when (attempt < DeleteAttempts && (exception is IOException or UnauthorizedAccessException))
+        {
+            return false;
+        }
     }
 }
