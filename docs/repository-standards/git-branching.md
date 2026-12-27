@@ -75,12 +75,12 @@ Rationale:
 This repository uses semantic versioning derived from Conventional Commits.
 On every push to `main`, `.github/workflows/release.yml` runs four jobs:
 
-1. `release` runs python-semantic-release through `paragon-stats/github-actions/release`.
-   It reads the commits since the last `vX.Y.Z` tag and pushes a signed annotated tag on the merge commit when one is due.
-   Nothing is committed back, and without a due release the run ends here.
+1. `release` runs python-semantic-release through `paragon-stats/github-actions/release` and tags the merge commit when a release is due. Without one, the run ends here.
 2. `build` checks out the tag and runs `.github/actions/package`, the steps the `binary` check runs on every pull request.
 3. `publish` attests `coh-engine.exe` with GitHub's build provenance and creates the GitHub Release with all its files in one command.
 4. `notes` replaces the generated release notes with python-semantic-release's, through `paragon-stats/github-actions/release-notes`.
+
+The `release` job reads the commits since the last `vX.Y.Z` tag. The tag it pushes is signed and annotated, and nothing is committed back.
 
 Every release from this workflow carries five files: `coh-engine.exe`, `coh-engine.cdx.json`, `LICENSE`, `THIRD-PARTY-NOTICES.txt` and `SHA256SUMS`, the checksums of the other four.
 A published release is never changed: GitHub locks its tag and files, and only its title, its notes and its pre-release and latest marks stay editable.
@@ -116,12 +116,7 @@ GitHub keeps one waiting run of this workflow and cancels it when another one qu
 If that cancelled the run of a push, run the workflow once more without a tag: `gh workflow run release.yml --ref main`.
 
 1. Open the failed run and choose **Re-run failed jobs**.
-2. If that run is gone, or `release` itself fails because its tag has no release, run the workflow by hand with the tag:
-
-   ```bash
-   gh workflow run release.yml --ref main -f tag=vX.Y.Z
-   ```
-
+2. If that run is gone, or `release` itself fails because its tag has no release, run the workflow by hand with the tag: `gh workflow run release.yml --ref main -f tag=vX.Y.Z`.
 3. Check the release: `gh release view vX.Y.Z` lists the five files.
 
 A retry of a complete release checks the attestation of the published `coh-engine.exe`, publishes nothing and writes the notes again.

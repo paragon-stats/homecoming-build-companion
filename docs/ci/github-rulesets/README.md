@@ -88,11 +88,8 @@ To remove a tag cut by mistake, before its release is published:
 
 1. On the repository's **Settings** > **Rules** > **Rulesets** page, set `version tags` to **Disabled**.
 2. Delete the tag: `git push origin :refs/tags/vX.Y.Z`.
-3. Put the committed ruleset back with the id from the verify command, then run that command again:
-
-   ```bash
-   gh api -X PUT repos/paragon-stats/homecoming-build-companion/rulesets/<id> --input docs/ci/github-rulesets/tag-ruleset.json
-   ```
+3. Put the ruleset back, with the id the verify command prints: `gh api -X PUT repos/paragon-stats/homecoming-build-companion/rulesets/<id> --input docs/ci/github-rulesets/tag-ruleset.json`.
+4. Run the verify command again.
 
 Once the release is published, leave the tag and cut a new version.
 
