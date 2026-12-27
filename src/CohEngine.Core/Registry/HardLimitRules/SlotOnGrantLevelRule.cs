@@ -12,7 +12,7 @@ internal static class SlotOnGrantLevelRule
     /// <returns>The findings.</returns>
     public static IEnumerable<Diagnostic> Run(HardLimitsContext context)
     {
-        IReadOnlySet<int> grantLevels = context.Schedule.SlotGrantLevels;
+        IReadOnlySet<int> grantLevels = context.Schedule.SlotGrantLevels();
         foreach ((Data.Power power, Data.SlotRef slot) in context.AddedPairs.Where(pair => !grantLevels.Contains(pair.Slot.Level)))
         {
             string message = string.Create(CultureInfo.InvariantCulture, $"a slot in {PyText.Repr(power.FullName)} is placed at level {slot.Level + 1}, which grants no ")

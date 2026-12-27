@@ -79,7 +79,8 @@ flowchart LR
     D --> G
     E --> G
     F --> H[No tag cut]
-    G --> I[GitHub Release with generated notes]
+    G --> I[Build, attest and publish the GitHub Release]
+    I --> J[Release notes from the commits]
 ```
 
 The bump is computed from the commits since the most recent tag, not from the PR as a unit.
@@ -98,14 +99,14 @@ from the merge record, one bump per merged pull request in chronological order. 
 annotated and SSH-signed. Before that backfill no tags existed, which meant a changelog
 generator had no release boundary to work from and no baseline to bump from.
 
-The project is deliberately below 1.0.0 until the checkpoint ladder is deployed. A breaking
-change marker is still written on breaking commits, but below 1.0.0 it produces a minor bump
+The project deliberately stays below 1.0.0 until the last step of the [roadmap](../ROADMAP.md).
+A breaking change marker is still written on breaking commits, but below 1.0.0 it produces a minor bump
 rather than a major one, which is semver's own guidance for the 0.x series.
 
 ## What the platform enforces
 
-The controls live in the repository ruleset, not in this repository's files and not in any
-release tool. The ruleset on the default branch is active with no bypass actors and enforces:
+The controls live in the repository rulesets on GitHub, not in any release tool. The ruleset on the
+default branch is active, with [one bypass actor](../ci/github-rulesets/README.md#bypass), and enforces:
 
 | Rule | Effect |
 | --- | --- |
@@ -117,6 +118,9 @@ release tool. The ruleset on the default branch is active with no bypass actors 
 
 Required status checks: `lint`, `commitlint`, `pr-title`, `release-policy`, `build (windows-latest)`, `binary`, `analyze (csharp)` and `sonar` (see [the ruleset README](../ci/github-rulesets/README.md)).
 
+A second ruleset stops version tags from being moved or deleted, and GitHub locks each published release
+(see [Lock releases and version tags](../ci/github-rulesets/README.md#lock-releases-and-version-tags)).
+
 `required_linear_history` was deliberately removed. It forbids merge commits, and merge commits
 are the only merge method that preserves both per-commit messages and their signatures — squash
 discards the messages, and GitHub cannot sign the commits it recreates during a rebase merge, so
@@ -125,10 +129,8 @@ change that satisfies both goals; signature enforcement is untouched.
 
 ## Known gaps
 
-- **Tag signing in automation is unproven.** The backfilled tags were signed locally. No
-  release automation has cut a tag yet, and the candidate tooling has no first-class signing
-  option, inheriting git configuration instead. Note the ruleset governs commit signatures on
-  the branch, not signatures on tag objects — GitHub has no rule for the latter.
+- **No rule checks a tag's signature.** The release workflow signs each tag, but the rulesets govern
+  commit signatures on the branch, and who may move or delete a tag, not signatures on tag objects.
 - **Merge commits can be double-counted.** With `merge_commit_title = PR_TITLE` the merge
   commit is itself conventional, so a changelog generator sees both it and the commits it
   merges. Setting the title back to the default merge message makes it unconventional, and it

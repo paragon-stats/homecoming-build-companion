@@ -82,17 +82,32 @@ public static class BuildPaths
         throw new EngineException(message) { Argument = argument };
     }
 
+    /// <summary>The shared files a <c>.mbd</c> is checked against: those of the directory given, which must exist, or the built-in ones.</summary>
+    /// <param name="given">The directory the user named, or null.</param>
+    /// <param name="argument">The argument that names the shared dump directory.</param>
+    /// <returns>The files.</returns>
+    /// <exception cref="EngineException">E164: the directory does not exist.</exception>
+    public static SharedFileSet MbdSharedFileSet(string? given, string argument)
+    {
+        if (given is null)
+        {
+            return SharedFileSet.BuiltIn;
+        }
+
+        RequireDirectory(given, argument);
+        return given;
+    }
+
     /// <summary>
-    /// The shared dump directory: the one given, which must exist, or two levels above the build. A derived directory
-    /// must exist, and for a <c>.mbd</c>, which sits beside no dump of its own, must hold every file in <see cref="MbdSharedFiles"/>.
+    /// The shared dump directory of a build's dump directory: the one given, or two levels above the build; it must exist.
     /// A build at or next to the filesystem root has no default, and the refusal names the shared dump directory's own
     /// argument, which every command and tool takes. A shared dump directory at a root is accepted.
     /// </summary>
     /// <param name="given">The directory the user named, or null.</param>
-    /// <param name="buildPath">The build path.</param>
+    /// <param name="buildPath">The build's dump directory.</param>
     /// <param name="argument">The argument that names the shared dump directory, for the fix.</param>
     /// <returns>The directory.</returns>
-    /// <exception cref="EngineException">E164: the directory does not exist, or the build has no default; E72: the default for a <c>.mbd</c> holds no dumps.</exception>
+    /// <exception cref="EngineException">E164: the directory does not exist, or the build has no default.</exception>
     public static string MidsDirectory(string? given, string buildPath, string argument)
     {
         if (given is not null)
@@ -108,38 +123,27 @@ public static class BuildPaths
         }
 
         string derived = DumpScoring.DefaultMidsDirectory(buildPath);
-        string? missing = IsMbd(buildPath) ? MbdSharedFiles.FirstOrDefault(file => !File.Exists(Path.Join(derived, file))) : null;
-        if (missing is not null)
-        {
-            throw DefaultHoldsNoDumps(derived, buildPath, argument, missing);
-        }
-
         return Directory.Exists(derived)
             ? derived
             : throw new EngineException($"{ErrorCodes.E164}: the default shared dump directory {derived}, two levels above {buildPath}, does not exist; pass {argument} <dir> with the shared dumps") { Argument = argument };
     }
 
     /// <summary>
-    /// The shared dump directory <c>validate</c> and <c>ask</c> validate a build against: <see cref="MidsDirectory"/>, and
-    /// for a dump directory with no directory given, a default that holds none of <see cref="MbdSharedFiles"/> is refused
-    /// as a <c>.mbd</c>'s is, naming the default and the argument, rather than failing later on its first missing file.
+    /// The shared dump directory <c>validate</c> and <c>ask</c> validate a dump directory against: <see cref="MidsDirectory"/>,
+    /// and with no directory given, a default that holds none of <see cref="MbdSharedFiles"/> is refused, naming the
+    /// default and the argument, rather than failing later on its first missing file.
     /// </summary>
     /// <param name="given">The directory the user named, or null.</param>
-    /// <param name="buildPath">The build path.</param>
+    /// <param name="buildPath">The build's dump directory.</param>
     /// <param name="argument">The argument that names the shared dump directory, for the fix.</param>
     /// <returns>The directory.</returns>
-    /// <exception cref="EngineException">As <see cref="MidsDirectory"/>; E72: the default for a dump directory holds no shared dumps.</exception>
+    /// <exception cref="EngineException">As <see cref="MidsDirectory"/>; E72: the default holds no shared dumps.</exception>
     public static string ValidationMidsDirectory(string? given, string buildPath, string argument)
     {
         string shared = MidsDirectory(given, buildPath, argument);
-        return given is null && !IsMbd(buildPath) && MbdSharedFiles.All(file => !File.Exists(Path.Join(shared, file)))
-            ? throw DefaultHoldsNoDumps(shared, buildPath, argument, MbdSharedFiles[0])
+        return given is null && MbdSharedFiles.All(file => !File.Exists(Path.Join(shared, file)))
+            ? throw new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {shared}, two levels above {buildPath}, which holds no {MbdSharedFiles[0]}; pass {argument} <dir> with the shared dumps") { Argument = argument, Expected = MbdSharedFiles[0] }
             : shared;
-    }
-
-    private static EngineException DefaultHoldsNoDumps(string derived, string buildPath, string argument, string missing)
-    {
-        return new EngineException($"{ErrorCodes.E72}: cannot read the default shared dump directory {derived}, two levels above {buildPath}, which holds no {missing}; pass {argument} <dir> with the shared dumps") { Argument = argument, Expected = missing };
     }
 
     // A directory's parent, or null for a filesystem root.

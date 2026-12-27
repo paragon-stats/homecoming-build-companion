@@ -1,4 +1,4 @@
-using System.IO.Pipes;
+using System.IO.Pipelines;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -14,20 +14,23 @@ namespace CohEngine.Mcp.Tests;
 /// <summary>The shared fixture store and an in-process client wired to the server over a pair of pipes.</summary>
 internal sealed partial class McpHarness : IAsyncDisposable
 {
-    private readonly AnonymousPipeServerStream requests;
-    private readonly AnonymousPipeServerStream responses;
-    private readonly AnonymousPipeClientStream serverReads;
-    private readonly AnonymousPipeClientStream serverWrites;
+    private readonly Stream requests;
+    private readonly Stream responses;
+    private readonly Stream serverReads;
+    private readonly Stream serverWrites;
     private readonly Task serverRun;
     private McpClient? client;
     private Dictionary<string, JsonElement>? schemas;
 
     private McpHarness(TextWriter log)
     {
-        requests = new(PipeDirection.Out);
-        responses = new(PipeDirection.In);
-        serverReads = new(PipeDirection.In, requests.ClientSafePipeHandle);
-        serverWrites = new(PipeDirection.Out, responses.ClientSafePipeHandle);
+        // In memory, because a read waiting on an operating-system pipe holds a pool thread, and a busy runner then has none left to answer the handshake.
+        Pipe toServer = new();
+        Pipe toClient = new();
+        requests = toServer.Writer.AsStream();
+        responses = toClient.Reader.AsStream();
+        serverReads = toServer.Reader.AsStream();
+        serverWrites = toClient.Writer.AsStream();
         serverRun = McpCommand.RunAsync([], serverReads, serverWrites, log, CancellationToken.None);
     }
 

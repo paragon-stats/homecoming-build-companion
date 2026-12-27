@@ -3,6 +3,10 @@ namespace CohEngine.TestSupport;
 /// <summary>A scratch directory the test writes input files into and deletes afterwards.</summary>
 public sealed class TempTree : IDisposable
 {
+    private const int DeleteAttempts = 50;
+
+    private static readonly TimeSpan DeleteWait = TimeSpan.FromMilliseconds(100);
+
     /// <summary>Initializes a new instance of the <see cref="TempTree"/> class.</summary>
     public TempTree()
     {
@@ -57,6 +61,25 @@ public sealed class TempTree : IDisposable
             File.SetAttributes(file, FileAttributes.Normal);
         }
 
-        Directory.Delete(Root, recursive: true);
+        // Windows can refuse to delete a program for a moment after its process has ended.
+        int attempt = 1;
+        while (!TryDelete(attempt))
+        {
+            Thread.Sleep(DeleteWait);
+            attempt++;
+        }
+    }
+
+    private bool TryDelete(int attempt)
+    {
+        try
+        {
+            Directory.Delete(Root, recursive: true);
+            return true;
+        }
+        catch (Exception exception) when (attempt < DeleteAttempts && (exception is IOException or UnauthorizedAccessException))
+        {
+            return false;
+        }
     }
 }

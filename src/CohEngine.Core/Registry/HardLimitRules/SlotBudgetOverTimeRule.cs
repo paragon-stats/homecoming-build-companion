@@ -18,7 +18,7 @@ internal static class SlotBudgetOverTimeRule
     {
         int granted = 0;
         int placed = 0;
-        foreach (int level in context.Schedule.SlotGrantLevels.Union(context.AddedByLevel.Keys).Order())
+        foreach (int level in context.Schedule.SlotGrantLevels().Union(context.AddedByLevel.Keys).Order())
         {
             granted += context.Schedule.SlotsPerLevel.GetValueOrDefault(level);
             placed += context.AddedByLevel.GetValueOrDefault(level);

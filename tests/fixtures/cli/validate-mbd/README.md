@@ -15,7 +15,7 @@ A fixture build is named by its file name without `.mbd`.
 A sample build is named by its path under `samples/builds/` without `.mbd`, each `/` written `__`: `characters/account1/laser-nuke/main.mbd` is `characters__account1__laser-nuke__main`.
 The tests list `samples/builds/` with `git ls-files`, so they ignore untracked builds there; a new sample build must be tracked before they see it.
 One sample, `community/dominator/general/unknown-arsenal-arsenal.mbd`, has no capture.
-The Python reports E78 on stderr for it and exits 1 before any finding, and the C# test checks that message instead.
+The Python reports E78 on stderr for it and exits 1 before any finding; the C# test checks its own E78 message, which gives other fixes.
 Every captured build ended with nothing on stderr.
 
 ## How they were made
@@ -29,8 +29,9 @@ PYTHONPATH=src PYTHONUTF8=1 python -m coh_engine validate <build>.mbd --format j
 
 On Windows Python writes CRLF to a pipe, so each file was rewritten with LF line endings.
 The Python engine's default `--mids-dir` for a `.mbd` was `tests/fixtures/mids`.
-The C# CLI never defaults to a test folder: without `--mids-dir` it uses the directory two levels above the `.mbd`, as for a dump directory.
-So the tests, and any refresh of these files, pass `--mids-dir tests/fixtures/mids`; the output is the same.
+Without `--mids-dir` the C# CLI uses its built-in copies of those files.
+The tests, and any refresh of these files, pass `--mids-dir tests/fixtures/mids`; the output is the same.
+The `binary` check compares `wpss_tanker_leadership` with the published exe, which reads its built-in files.
 Exit codes follow the severity contract: 1 for an error finding, 2 for warnings only, 0 for none.
 
 ## Refreshing

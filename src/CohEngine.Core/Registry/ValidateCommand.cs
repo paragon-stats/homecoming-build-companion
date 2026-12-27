@@ -31,29 +31,28 @@ public static class ValidateCommand
     /// <summary>Validates a bare <c>.mbd</c> file through the source that resolves it.</summary>
     /// <param name="source">The resolver.</param>
     /// <param name="path">The <c>.mbd</c> file.</param>
-    /// <param name="midsDirectory">The shared-dump directory.</param>
+    /// <param name="sharedFiles">The shared Mids files.</param>
     /// <param name="checks">Which registries to run; both by default.</param>
     /// <returns>The hard-limit diagnostics followed by the legality diagnostics.</returns>
-    public static IReadOnlyList<Diagnostic> RunMbd(IMbdBuildSource source, string path, string midsDirectory, ValidateChecks checks = ValidateChecks.All)
+    public static IReadOnlyList<Diagnostic> RunMbd(IMbdBuildSource source, string path, SharedFileSet sharedFiles, ValidateChecks checks = ValidateChecks.All)
     {
         ArgumentNullException.ThrowIfNull(source);
-        MbdValidationInput build = source.Load(path, midsDirectory);
-        return Fold(build.Powers, build.Slots, midsDirectory, build.Format, checks);
+        MbdValidationInput build = source.Load(path, sharedFiles);
+        return Fold(build.Powers, build.Slots, sharedFiles, build.Format, checks);
     }
 
-    private static IReadOnlyList<Diagnostic> Fold(IReadOnlyList<Power> powers, IReadOnlyDictionary<int, IReadOnlyList<SlotRef>> slots, string midsDirectory, MbdFormat? format, ValidateChecks checks)
+    private static IReadOnlyList<Diagnostic> Fold(IReadOnlyList<Power> powers, IReadOnlyDictionary<int, IReadOnlyList<SlotRef>> slots, SharedFileSet sharedFiles, MbdFormat? format, ValidateChecks checks)
     {
-        ArgumentNullException.ThrowIfNull(midsDirectory);
-        IReadOnlyDictionary<int, EnhancementLegality> enhancements = EnhancementLegality.Load(Path.Join(midsDirectory, "enhancements.json"));
-        SetBonusDb setDb = SetBonusData.LoadSetBonusDb(Path.Join(midsDirectory, "enhancement_sets.json"), Path.Join(midsDirectory, "set_bonus_powers.json"));
-        LevelSchedule schedule = LevelData.LoadLevelSchedule(Path.Join(midsDirectory, "levels.json"));
-        ServerData server = TotalsData.LoadServerData(Path.Join(midsDirectory, "server_data.json"));
-        IReadOnlyDictionary<int, EnhancementRecord> enhEffects = EnhancementData.LoadEnhancementEffects(Path.Join(midsDirectory, "enhancement_effects.json"));
+        IReadOnlyDictionary<int, EnhancementLegality> enhancements = EnhancementLegality.Load(sharedFiles["enhancements.json"]);
+        SetBonusDb setDb = SetBonusData.LoadSetBonusDb(sharedFiles["enhancement_sets.json"], sharedFiles["set_bonus_powers.json"]);
+        LevelSchedule schedule = LevelData.LoadLevelSchedule(sharedFiles["levels.json"]);
+        ServerData server = TotalsData.LoadServerData(sharedFiles["server_data.json"]);
+        IReadOnlyDictionary<int, EnhancementRecord> enhEffects = EnhancementData.LoadEnhancementEffects(sharedFiles["enhancement_effects.json"]);
         return
         [
             .. checks.HasFlag(ValidateChecks.HardLimits) ? HardLimitRunner.Check(powers, slots, schedule, server.MaxSlots, format) : [],
             .. checks.HasFlag(ValidateChecks.Legality) ? LegalityRunner.Check(powers, slots, enhancements, setDb, enhEffects) : [],
-            .. checks.HasFlag(ValidateChecks.Slotting) ? SlottingRunner.Check(powers, slots, enhancements, setDb, enhEffects, MathTables.Load(DumpScoring.MathsPath(midsDirectory, given: null))) : [],
+            .. checks.HasFlag(ValidateChecks.Slotting) ? SlottingRunner.Check(powers, slots, enhancements, setDb, enhEffects, MathTables.Load(sharedFiles.Maths)) : [],
         ];
     }
 }

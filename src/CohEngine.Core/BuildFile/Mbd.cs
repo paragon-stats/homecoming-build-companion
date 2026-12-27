@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using CohEngine.Core.Data;
 using CohEngine.Core.Diagnostics;
+using CohEngine.Core.Registry;
 
 namespace CohEngine.Core.BuildFile;
 
@@ -116,23 +117,24 @@ public static partial class Mbd
     }
 
     /// <summary>Reads the reference tables a <c>.mbd</c> is checked and resolved against.</summary>
-    /// <param name="midsDir">The Mids dump directory.</param>
+    /// <param name="sharedFiles">The shared Mids files.</param>
     /// <returns>The bundle.</returns>
     /// <exception cref="FileNotFoundException">One of the five files is missing.</exception>
     /// <exception cref="InvalidDataException">E118: a file lacks a field, or a <c>version.json</c> field is missing or blank; re-dump with the current harness.</exception>
-    public static MbdDb LoadMbdDb(string midsDir)
+    public static MbdDb LoadMbdDb(SharedFileSet sharedFiles)
     {
+        ArgumentNullException.ThrowIfNull(sharedFiles);
         try
         {
             return new MbdDb(
-                Json.Load(Path.Join(midsDir, "enhancements.json"), BuildFileJsonContext.Default.IReadOnlyListEnhancementDbRecord)
+                Json.Load(sharedFiles["enhancements.json"], BuildFileJsonContext.Default.IReadOnlyListEnhancementDbRecord)
                     .ToLastWinsDictionary(record => record.UID, record => new EnhInfo(record.Nid, record.TypeName, record.SetNid, record.LevelMin, record.LevelMax)),
-                Json.Load(Path.Join(midsDir, "enhancement_sets.json"), BuildFileJsonContext.Default.IReadOnlyListEnhancementSetRecord)
+                Json.Load(sharedFiles["enhancement_sets.json"], BuildFileJsonContext.Default.IReadOnlyListEnhancementSetRecord)
                     .ToLastWinsDictionary(record => record.Nid, record => (record.LevelMin, record.LevelMax)),
-                ArchetypeData.LoadArchetypes(Path.Join(midsDir, "archetypes.json")),
-                Json.Load(Path.Join(midsDir, "powers.json"), BuildFileJsonContext.Default.IReadOnlyListPowerDbRecord)
+                ArchetypeData.LoadArchetypes(sharedFiles["archetypes.json"]),
+                Json.Load(sharedFiles["powers.json"], BuildFileJsonContext.Default.IReadOnlyListPowerDbRecord)
                     .ToLastWinsDictionary(record => record.FullName, ToTemplate),
-                BuiltWith(Json.Load(Path.Join(midsDir, "version.json"), BuildFileJsonContext.Default.VersionRecord)));
+                BuiltWith(Json.Load(sharedFiles["version.json"], BuildFileJsonContext.Default.VersionRecord)));
         }
         catch (JsonException exception)
         {
@@ -176,7 +178,7 @@ public static partial class Mbd
     /// <param name="build">The build.</param>
     /// <param name="database">The reference tables.</param>
     /// <returns>The powers in entry order.</returns>
-    /// <exception cref="InvalidDataException">E77: a power name the powers table lacks; re-dump the Mids data.</exception>
+    /// <exception cref="InvalidDataException">E77: a power name the powers table lacks.</exception>
     public static IReadOnlyList<Power> PowersFromBuild(MbdBuild build, MbdDb database)
     {
         ArgumentNullException.ThrowIfNull(build);
@@ -192,7 +194,7 @@ public static partial class Mbd
 
             if (!database.Powers.TryGetValue(entry.PowerName, out PowerTemplate? template))
             {
-                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E77}: entry {position + 1} names {entry.PowerName}, which powers.json lacks; re-dump the Mids data or replace the entry"));
+                throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E77}: entry {position + 1} names {entry.PowerName}, which powers.json lacks; {NewerDataOrReplace(database, "entry")}"));
             }
 
             powers.Add(new Power(template.RequiresPowers, template.RequiresPowersNot)
@@ -358,7 +360,7 @@ public static partial class Mbd
 
         if (!database.Enhancements.TryGetValue(enhancement.Uid, out EnhInfo? info))
         {
-            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E78}: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; re-dump the Mids data or replace the enhancement"));
+            throw new InvalidDataException(string.Create(CultureInfo.InvariantCulture, $"{ErrorCodes.E78}: {entry.PowerName} slot at level {slot.Level + 1} holds {enhancement.Uid}, which enhancements.json lacks; {NewerDataOrReplace(database, "enhancement")}"));
         }
 
         return new SlotRef
@@ -370,6 +372,11 @@ public static partial class Mbd
             IoLevel = enhancement.IoLevel,
             RelativeLevel = OrdinalOf(EnhRelative, enhancement.RelativeLevel, "relative level"),
         };
+    }
+
+    private static string NewerDataOrReplace(MbdDb database, string part)
+    {
+        return $"the reference files hold Mids database {database.BuiltWith.DatabaseVersion}, so use a newer coh-engine release, give --mids-dir (midsDir for an MCP tool) a newer dump, or replace the {part}";
     }
 
     private static int OrdinalOf(IReadOnlyList<string> table, string name, string kind)

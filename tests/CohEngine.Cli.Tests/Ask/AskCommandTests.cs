@@ -78,17 +78,12 @@ public sealed class AskCommandTests : IDisposable
     }
 
     [Fact]
-    public async Task A_bare_mbd_gets_the_rules_and_validate_tools()
+    public async Task A_mbd_with_no_mids_directory_gets_the_rules_and_validate_tools()
     {
         WithKey("COH_ASK_TEST_KEY_MBD", TestKey);
         SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-tool-use-validate.json"), Fixture("anthropic-answer.json"));
 
-        using TempTree tree = new();
-        tree.CopyFiles(Store.MidsDirectory, "shared");
-        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
-        File.Copy(Bane, build);
-
-        (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_MBD", build));
+        (int exit, string output, _) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_MBD", Bane));
 
         Assert.Equal((0, Answer + "\n"), (exit, output));
         Assert.Contains("\"name\":\"validate\"", handler.Sent[0], StringComparison.Ordinal);
@@ -222,19 +217,6 @@ public sealed class AskCommandTests : IDisposable
     public async Task Help_prints_the_usage_and_exits_0(string flag)
     {
         Assert.Equal((0, Usage + "\n", string.Empty), await RunAsync(new ThrowingHandler(), source: null, flag));
-    }
-
-    [Fact]
-    public async Task A_mbd_outside_a_dump_tree_is_refused_naming_the_default_and_the_flag_before_any_model_call()
-    {
-        SequenceHandler handler = new(HttpStatusCode.OK, Fixture("anthropic-answer.json"));
-        string build = Path.Join(Directory.CreateDirectory(Path.Join(scratch, "a", "b")).FullName, "x.mbd");
-        File.Copy(Bane, build);
-
-        (int exit, _, string error) = await RunAsync(handler, new MbdBuildSource(), Args("anthropic", "COH_ASK_TEST_KEY_DEFAULT", build));
-
-        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (exit, error));
-        Assert.Empty(handler.Sent);
     }
 
     [Fact]

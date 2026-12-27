@@ -64,7 +64,7 @@ class's base hit points at that level. The rule of five was not re-run for these
 Every check below was run on this build itself (the file in this folder). No figure is borrowed from another variant.
 
 1. **Repository validator** (`python -m coh_engine validate`): no violations.
-2. **Slotting check** (`CohEngine.Cli.exe validate --mids-dir tests/fixtures/mids --slotting`): no violations.
+2. **Slotting check** (`coh-engine.exe validate --mids-dir tests/fixtures/mids --slotting`): no violations.
 3. **Mids dump harness:** totals written; the expected E21 and E14 exits only. A second dump of the delivered `.mbd` gives totals
    byte-identical to the delivered `.mids-totals.json`.
 4. **Hit chance:** at 50, 95% against +4 on the six keyed attacks, Surveillance, Wide Area Web Grenade and Boxing; Brawl 91.1%.

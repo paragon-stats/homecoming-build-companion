@@ -247,7 +247,7 @@ public sealed class ToolTests
 
         Assert.Equal("Class_Scrapper", result["class_name"]!.GetValue<string>());
         Assert.Equal(
-            RuleRegistry.Metrics.Select(metric => metric.Id),
+            RuleRegistry.Metrics().Select(metric => metric.Id),
             result["metrics"]!.AsArray().Select(metric => metric!["name"]!.GetValue<string>()),
             StringComparer.Ordinal);
     }
@@ -577,6 +577,31 @@ public sealed class ToolTests
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(output), together));
     }
 
+    [Theory]
+    [InlineData("check_legality", false)]
+    [InlineData("check_hard_limits", false)]
+    [InlineData("check_slotting", true)]
+    public async Task A_mbd_with_no_mids_dir_is_checked_with_the_built_in_files_and_their_data_version(string tool, bool readsMaths)
+    {
+        await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
+        using TempTree tree = new();
+        foreach (string file in BuildPaths.MbdSharedFiles)
+        {
+            tree.Write("shared/" + file, string.Empty);
+            File.Copy(Path.Join(McpHarness.Store.MidsDirectory, file), tree.FullPath("shared/" + file), overwrite: true);
+        }
+
+        string mbd = BuildFileFixtures.Sample("community/arachnos-widow/general/unknown-melee.mbd");
+        string[] maths = readsMaths ? [Path.Join(McpHarness.Store.Root, "Maths.mhd")] : [];
+
+        JsonNode builtIn = await harness.CallJsonAsync(tool, ("buildDir", mbd)).ConfigureAwait(true);
+        JsonNode named = await harness.CallJsonAsync(tool, ("buildDir", mbd), ("midsDir", McpHarness.Store.MidsDirectory)).ConfigureAwait(true);
+
+        Assert.True(JsonNode.DeepEquals(named["diagnostics"], builtIn["diagnostics"]));
+        Assert.Equal(DataVersion.Of([mbd, tree.FullPath("shared"), .. maths]), builtIn["data_version"]!.GetValue<string>());
+        Assert.Equal(DataVersion.Of([mbd, McpHarness.Store.MidsDirectory, .. maths]), named["data_version"]!.GetValue<string>());
+    }
+
     [Fact]
     public async Task Check_hard_limits_reports_a_mbd_whose_level_1_picks_are_swapped()
     {
@@ -599,16 +624,14 @@ public sealed class ToolTests
     }
 
     [Fact]
-    public async Task A_mbd_file_needs_the_shared_directory_named_and_existing()
+    public async Task A_mbd_file_and_a_shared_directory_named_with_it_must_exist()
     {
         await using McpHarness harness = await McpHarness.StartAsync().ConfigureAwait(true);
         string mbd = BuildFileFixtures.Sample(Bane);
 
-        string unnamed = await harness.CallErrorAsync("check_legality", ("buildDir", mbd)).ConfigureAwait(true);
         string missingShared = await harness.CallErrorAsync("check_legality", ("buildDir", mbd), ("midsDir", Path.Join(McpHarness.Store.Root, "no-such-directory"))).ConfigureAwait(true);
         string missingFile = await harness.CallErrorAsync("check_hard_limits", ("buildDir", Path.Join(McpHarness.Store.Root, "no-such.mbd")), ("midsDir", McpHarness.Store.MidsDirectory)).ConfigureAwait(true);
 
-        Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir"), unnamed);
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, "midsDir", Path.Join(McpHarness.Store.Root, "no-such-directory")), missingShared);
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, "buildDir", Path.Join(McpHarness.Store.Root, "no-such.mbd")), missingFile);
     }

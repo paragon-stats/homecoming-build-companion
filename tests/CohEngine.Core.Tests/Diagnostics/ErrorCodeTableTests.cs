@@ -23,7 +23,7 @@ public sealed partial class ErrorCodeTableTests
     [Fact]
     public void Every_rule_the_registry_names_has_a_row_so_a_rule_a_tool_raises_is_never_sent_as_e232()
     {
-        IEnumerable<string> named = RuleRegistry.Legality.Concat(RuleRegistry.HardLimits).Concat(RuleRegistry.Slotting)
+        IEnumerable<string> named = RuleRegistry.Legality().Concat(RuleRegistry.HardLimits()).Concat(RuleRegistry.Slotting())
             .SelectMany(rule => RuleIdentifier.Matches(rule.Id + " " + rule.Summary).Select(match => match.Value));
         string[] rules = [.. named.Append("H-ENH-001").Append("H-ENH-002").Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 

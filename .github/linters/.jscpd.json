@@ -10,7 +10,8 @@
     "**/data/diff/**",
     "**/samples/**",
     "**/tests/fixtures/**",
-    "**/packages.lock.json"
+    "**/packages.lock.json",
+    "**/THIRD-PARTY-NOTICES.txt"
   ],
   "reporters": ["console"],
   "threshold": 3

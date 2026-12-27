@@ -2,15 +2,16 @@
 
 Orientation for a Claude project that designs **City of Heroes (Homecoming)** builds against **MidsReborn**'s data. Snapshot from a forked MidsReborn repo plus the local Homecoming client.
 
+To check a build with the released program, follow the [quick start](docs/quick-start.md).
 What the product is, who it serves and what each release delivers are in the [product requirements](docs/PRD.md) and the [roadmap](docs/ROADMAP.md).
 The binding rules for builds, naming and the engine are the guides in [docs/style-guides/](docs/style-guides/README.md); start with [build-authoring.md](docs/style-guides/build-authoring.md).
 
 ---
 
-## Getting started - build from source
+## Build from source
 
-The engine is built from source with .NET SDK 10.0.404 exactly, as [global.json](global.json) pins it (`rollForward: disable`).
-With any other SDK, `dotnet` stops before running anything with "Requested SDK version: 10.0.404" and the SDK to install.
+To change the engine, build it with .NET SDK 10.0.405 exactly, as [global.json](global.json) pins it (`rollForward: disable`).
+With any other SDK, `dotnet` stops before running anything with "Requested SDK version: 10.0.405" and the SDK to install.
 The bootstrap restores the .NET local tools, installs the Git hooks (`core.hooksPath=.husky`) and fails until commit signing is set up:
 
 ```bash
@@ -28,7 +29,7 @@ dotnet test
 dotnet run --project src/CohEngine.Cli -- --help
 ```
 
-`make dotnet-publish` builds the Native AOT executable: `dotnet restore src/CohEngine.Cli`, then `dotnet publish src/CohEngine.Cli -c Release -r win-x64 --no-restore`.
+`make dotnet-publish` builds the Native AOT executable, `coh-engine.exe`: `dotnet restore src/CohEngine.Cli`, then `dotnet publish src/CohEngine.Cli -c Release -r win-x64 --no-restore`.
 A publish that restores for itself with `-r` rewrites the CLI's lock file down to that one runtime.
 It needs the Native AOT prerequisites, the Visual Studio "Desktop development with C++" workload among them.
 `make help` lists the shortcuts.
@@ -46,7 +47,7 @@ homecoming-build-companion/
 │   │   └── manifest.json
 │   ├── diff/                  Lane A vs Lane B vs City of Data spot-checks
 │   └── patches/               One JSON file per patch-notes entry
-├── tests/fixtures/mids/       The Mids reference dumps the engine and its parity tests read
+├── tests/fixtures/mids/       The Mids reference dumps the engine and its parity tests read; some of them are built into the program
 ├── docs/                      Hand-authored reference + strategy docs (start here for mechanics)
 ├── build-format/
 │   ├── README.md              .mxd binary layout + JSON build schema
@@ -123,3 +124,4 @@ If it's been a while since a Homecoming patch, re-harvest (see `scripts/lane-a/H
 ## License
 
 GPL-3.0-only. See [LICENSE](LICENSE) for the text and [NOTICE.md](NOTICE.md) for the provenance of the engine and the data.
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) holds the licenses of the packages built into the program.

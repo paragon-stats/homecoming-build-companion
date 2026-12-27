@@ -249,20 +249,20 @@
           "xunit.v3.runner.common": "[4.0.3]"
         }
       },
+      "coh-engine": {
+        "type": "Project",
+        "dependencies": {
+          "CohEngine.Ai": "[1.0.0, )",
+          "CohEngine.Core": "[1.0.0, )",
+          "CohEngine.Mcp": "[1.0.0, )"
+        }
+      },
       "cohengine.ai": {
         "type": "Project",
         "dependencies": {
           "Microsoft.Extensions.AI": "[11.0.0, )",
           "Microsoft.Extensions.AI.OpenAI": "[11.0.0, )",
           "OpenAI": "[2.15.0, )"
-        }
-      },
-      "cohengine.cli": {
-        "type": "Project",
-        "dependencies": {
-          "CohEngine.Ai": "[1.0.0, )",
-          "CohEngine.Core": "[1.0.0, )",
-          "CohEngine.Mcp": "[1.0.0, )"
         }
       },
       "cohengine.core": {

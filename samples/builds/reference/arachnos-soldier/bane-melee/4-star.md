@@ -238,7 +238,7 @@ Health's added slots were not pinned. The writer placed them after the exemplar-
 
 ### `validate --slotting` findings
 
-`CohEngine.Cli.exe validate <build>.mbd --mids-dir tests/fixtures/mids --slotting`:
+`coh-engine.exe validate <build>.mbd --mids-dir tests/fixtures/mids --slotting`:
 
 - **Before (the delivered build): 6 warnings, 1 info.**
   - P-ED-002: Hasten's third Recharge IO.

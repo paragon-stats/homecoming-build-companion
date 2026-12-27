@@ -24,7 +24,7 @@ Mids Reborn. A copy of that database was given to the Mids dump harness, and eve
 Every check below was run on this build itself. No figure is borrowed from another variant.
 
 1. **Repository validator** (`python -m coh_engine validate`): no violations.
-2. **Slotting check** (`CohEngine.Cli.exe validate --mids-dir tests/fixtures/mids --slotting`): no violations.
+2. **Slotting check** (`coh-engine.exe validate --mids-dir tests/fixtures/mids --slotting`): no violations.
 3. **Mids dump harness:** totals written; the expected E21 and E14 exits only. A second dump of the delivered `.mbd` gives totals
    byte-identical to the delivered `.mids-totals.json`.
 4. **Hit chance against +4:** 95% on all seven attacks on keys 1 to 6 and ALT+1, with no hit-chance fixes needed. Brawl and Boxing, never
@@ -469,7 +469,7 @@ below the exemplar level, and hit points use the level 50 base. On the delivered
 
 ### Rule findings
 
-From `CohEngine.Cli.exe validate <mbd> --mids-dir tests/fixtures/mids --slotting` and `python -m coh_engine validate`, both run on the
+From `coh-engine.exe validate <mbd> --mids-dir tests/fixtures/mids --slotting` and `python -m coh_engine validate`, both run on the
 final file: **no violations** from either.
 
 ## Recommended attack chains

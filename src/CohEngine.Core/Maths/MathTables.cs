@@ -1,5 +1,7 @@
 using System.Globalization;
 
+using CohEngine.Core.Data;
+
 namespace CohEngine.Core.Maths;
 
 /// <summary>
@@ -23,12 +25,13 @@ public sealed record MathTables(
     private const int IoRows = 53;
 
     /// <summary>Parses a Maths.mhd file.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The parsed tables.</returns>
     /// <exception cref="InvalidDataException">The version header or a section header is missing, or a row is short.</exception>
-    public static MathTables Load(string path)
+    public static MathTables Load(SharedFile file)
     {
-        using StreamReader reader = File.OpenText(path);
+        ArgumentNullException.ThrowIfNull(file);
+        using StreamReader reader = new(file.Open());
         return Parse(reader);
     }
 

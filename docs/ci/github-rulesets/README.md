@@ -1,9 +1,9 @@
 # GitHub rulesets
 
-`main-ruleset.json` is the request body for the `main` branch ruleset (id 15875338).
+`main-ruleset.json` is the request body for the `main` branch ruleset (id 15875338), and `tag-ruleset.json` the one for the version tags.
 The repository admin applies it by hand; nothing in CI changes repository settings.
 
-## What the ruleset enforces
+## What the `main` ruleset enforces
 
 - No deletion of `main` and no non-fast-forward pushes.
 - Signed commits.
@@ -56,6 +56,42 @@ Each required check is reported by exactly one job, on `pull_request` and on `me
 
 A job skipped by its `if:` still reports its check as skipped, which satisfies the ruleset, so `commitlint` and `pr-title` need nothing extra in the merge queue.
 No workflow posts a commit status: the checks are the jobs' own.
+
+## Lock releases and version tags
+
+Two settings keep a published version as it was published:
+
+- **Immutable releases** lock a release's files and its tag when it is published.
+  The setting covers only releases published while it is on, so switch it on before the first release that carries `coh-engine.exe`.
+- **The tag ruleset** stops anyone, the operator included, from moving or deleting a `v*` tag.
+  It covers a tag before its release is published, and the tags of older releases.
+  It has no `creation` rule, because that would also refuse the tag the release workflow pushes.
+
+```bash
+gh api -X PUT repos/paragon-stats/homecoming-build-companion/immutable-releases
+gh api -X POST repos/paragon-stats/homecoming-build-companion/rulesets --input docs/ci/github-rulesets/tag-ruleset.json
+```
+
+Verify:
+
+```bash
+gh api repos/paragon-stats/homecoming-build-companion/immutable-releases --jq .enabled
+gh api "repos/paragon-stats/homecoming-build-companion/rulesets?targets=tag" --jq '.[] | [.id, .name, .enforcement]'
+```
+
+Expect `true`, then one line with the ruleset's id, `version tags` and `active`.
+The release workflow's last step fails when the release it published is not immutable.
+
+Leave python-semantic-release's `add_partial_tags` off: it moves a `v1` and a `v1.2` tag at every release, which the ruleset refuses.
+
+To remove a tag cut by mistake, before its release is published:
+
+1. On the repository's **Settings** > **Rules** > **Rulesets** page, set `version tags` to **Disabled**.
+2. Delete the tag: `git push origin :refs/tags/vX.Y.Z`.
+3. Put the ruleset back, with the id the verify command prints: `gh api -X PUT repos/paragon-stats/homecoming-build-companion/rulesets/<id> --input docs/ci/github-rulesets/tag-ruleset.json`.
+4. Run the verify command again.
+
+Once the release is published, leave the tag and cut a new version.
 
 ## Enable secret scanning
 

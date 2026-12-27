@@ -22,7 +22,7 @@ public sealed class HardLimitTests
     [Fact]
     public void The_registry_lists_the_fifteen_rules_without_duplicates()
     {
-        string[] names = [.. RuleRegistry.HardLimits.Select(rule => rule.Id)];
+        string[] names = [.. RuleRegistry.HardLimits().Select(rule => rule.Id)];
 
         Assert.Equal(15, names.Distinct(StringComparer.Ordinal).Count());
         Assert.Contains("_rule_mbd_level_text", names, StringComparer.Ordinal);
@@ -435,7 +435,7 @@ public sealed class HardLimitTests
 
     private static SlotRef[] AddedAt(int count)
     {
-        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels.Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
+        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels().Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
     }
 
     private static MbdFormat PowerSetsFormat(string primary, string secondary)

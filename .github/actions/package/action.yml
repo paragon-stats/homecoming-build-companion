@@ -1,0 +1,106 @@
+name: package
+description: >-
+  Publish coh-engine.exe, prove that it checks a build with no other file
+  beside it, and collect the five files a release carries. The caller checks
+  out the full history and sets up the .NET SDK first.
+
+inputs:
+  version:
+    description: The version the SBOM gives the program, without a leading v.
+    required: true
+
+outputs:
+  folder:
+    description: >-
+      The folder that holds coh-engine.exe, coh-engine.cdx.json, LICENSE,
+      THIRD-PARTY-NOTICES.txt and SHA256SUMS.
+    value: ${{ steps.collect.outputs.folder }}
+
+runs:
+  using: composite
+  steps:
+    # A restore with -r keeps only that runtime and no longer matches the lock file's runtimes, which locked mode
+    # refuses (NU1004); the plain restore checks the lock file, and the publish reuses its result.
+    - name: Restore from the lock files
+      shell: pwsh
+      run: dotnet restore src/CohEngine.Cli
+    - name: Publish the exe
+      shell: pwsh
+      run: dotnet publish src/CohEngine.Cli -c Release -r win-x64 --no-restore
+    - name: Collect the exe
+      id: collect
+      shell: pwsh
+      run: |
+        $folder = (New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'package')).FullName
+        Copy-Item src/CohEngine.Cli/bin/Release/net10.0/win-x64/publish/coh-engine.exe $folder
+        "folder=$folder" >> $env:GITHUB_OUTPUT
+
+    # In-process tests cannot see a Native AOT trimming failure or a data file missing from the exe.
+    - name: Prove the exe on its own
+      shell: pwsh
+      env:
+        FOLDER: ${{ steps.collect.outputs.folder }}
+      run: |
+        $name = 'wpss_tanker_leadership'
+        $capture = Join-Path $PWD "tests/fixtures/cli/validate-mbd/$name"
+        $fixtures = Join-Path $PWD 'tests/fixtures/mids'
+        $empty = New-Item -ItemType Directory (Join-Path $env:RUNNER_TEMP 'proof/empty')
+        Copy-Item (Join-Path $env:FOLDER 'coh-engine.exe'), "tests/fixtures/buildfile/builds/$name.mbd" $empty.Parent.FullName
+        Set-Location $empty
+        $exe = '../coh-engine.exe'
+        $build = "../$name.mbd"
+
+        $version = & $exe --version
+        if ($LASTEXITCODE -ne 0 -or $version -notmatch '^coh-engine \d') { throw "--version failed: exit $LASTEXITCODE, output '$version'" }
+        Write-Host $version
+        $usage = & $exe --help
+        if ($LASTEXITCODE -ne 0 -or $usage -notmatch '^usage: coh-engine') { throw "--help failed: exit $LASTEXITCODE, output '$usage'" }
+        Write-Host $usage
+
+        $found = (& $exe validate $build) -join [char]10
+        $exit = $LASTEXITCODE
+        if ($exit -ne [int](Get-Content "$capture.exit") -or $found -cne ((Get-Content "$capture.txt") -join [char]10)) {
+          throw "validate does not match $capture.txt and .exit: exit $exit, output '$found'"
+        }
+        $found = (& $exe validate $build --slotting 2>&1) -join [char]10
+        $exit = $LASTEXITCODE
+        $named = (& $exe validate $build --slotting --mids-dir $fixtures 2>&1) -join [char]10
+        if ($exit -ne $LASTEXITCODE -or $found -cne $named) {
+          throw "--slotting differs with the committed files named: exit $exit, output '$found'; named: exit $LASTEXITCODE, output '$named'"
+        }
+        # P-SET-003 comes from the slotting check only, so two runs that both skip the check do not pass.
+        if ($found -cnotmatch ' P-SET-003: ' -or $found -cmatch ' error: ') { throw "--slotting failed: exit $exit, output '$found'" }
+        # A named directory replaces the built-in files, so an empty one leaves nothing to read.
+        $found = (& $exe validate $build --mids-dir $empty 2>&1) -join [char]10
+        if ($LASTEXITCODE -ne 1 -or $found -cnotmatch ' E72: ') { throw "--mids-dir on an empty folder did not give E72: exit $LASTEXITCODE, output '$found'" }
+        exit 0
+
+    # Packages the exe ships are scope "required"; analyzers and build tools are "excluded".
+    - name: Generate the SBOM and check the notices against it
+      shell: pwsh
+      env:
+        FOLDER: ${{ steps.collect.outputs.folder }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        dotnet tool restore
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        dotnet tool run dotnet-CycloneDX src/CohEngine.Cli/CohEngine.Cli.csproj -F Json --output $env:FOLDER --filename coh-engine.cdx.json --set-name coh-engine --set-version $env:VERSION
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $shipped = @((Get-Content (Join-Path $env:FOLDER 'coh-engine.cdx.json') -Raw | ConvertFrom-Json).components | Where-Object scope -eq 'required')
+        if (-not ($shipped | Where-Object name -eq 'ModelContextProtocol')) { throw "SBOM: no ModelContextProtocol among $($shipped.Count) shipped packages." }
+        $notices = Get-Content THIRD-PARTY-NOTICES.txt
+        $unnamed = @($shipped.name | Where-Object { "  $_" -cnotin $notices })
+        if ($unnamed) { throw "THIRD-PARTY-NOTICES.txt does not name: $($unnamed -join ', ')" }
+        Write-Host "The SBOM lists $($shipped.Count) shipped packages, each named in THIRD-PARTY-NOTICES.txt."
+
+    - name: Add the licences and the checksums
+      shell: pwsh
+      env:
+        FOLDER: ${{ steps.collect.outputs.folder }}
+      run: |
+        Copy-Item LICENSE, THIRD-PARTY-NOTICES.txt $env:FOLDER
+        Set-Location $env:FOLDER
+        foreach ($file in 'coh-engine.exe', 'coh-engine.cdx.json', 'LICENSE', 'THIRD-PARTY-NOTICES.txt') {
+          $hash = (Get-FileHash $file).Hash.ToLowerInvariant()
+          Add-Content SHA256SUMS "$hash  $file`n" -NoNewline
+        }

@@ -7,3 +7,11 @@ rules:
     # persisted token. Every other workflow sets persist-credentials: false.
     ignore:
       - release.yml
+  self-repository:
+    # The rule asks for `$/` in place of `./`, a form that actionlint, which
+    # Super-Linter runs beside zizmor, rejects (rhysd/actionlint#711). Before
+    # taking it up: `$/` runs the action from the workflow's own commit, so a
+    # release retry would use main's packaging steps instead of the tag's.
+    ignore:
+      - build.yml
+      - release.yml

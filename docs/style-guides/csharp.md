@@ -71,7 +71,8 @@ The CLI publishes as a native AOT binary for `win-x64`, the one published runtim
   `[ExcludeFromCodeCoverage]` is allowed only on those context files: `scripts/dev/check-coverage-exclusions.cs`, in the `pre-commit` hook and the `build` workflow.
 - The MCP server registers its tools by type, with source-generated JSON metadata, and never scans assemblies.
   Review only; the trim analyzers report a scan that reflects over unknown types.
-- The published binary runs: the `binary` job publishes the CLI with `-r win-x64` and runs `--version` and `--help` on the result.
+- The published binary runs: the `binary` job publishes the CLI with `-r win-x64` and runs the result alone, from an empty folder.
+  The steps are in `.github/actions/package`.
   The in-process tests cannot see a trimming failure, so this job is the check for one.
 
 ## Patterns code scanning rejects

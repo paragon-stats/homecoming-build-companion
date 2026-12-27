@@ -4,11 +4,11 @@ namespace CohEngine.Core.Data;
 public static class LevelData
 {
     /// <summary>Parses <c>levels.json</c>.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The schedule.</returns>
-    public static LevelSchedule LoadLevelSchedule(string path)
+    public static LevelSchedule LoadLevelSchedule(SharedFile file)
     {
-        LevelsFile raw = Json.Load(path, LevelsJsonContext.Default.LevelsFile);
+        LevelsFile raw = Json.Load(file, LevelsJsonContext.Default.LevelsFile);
         return new LevelSchedule(
             raw.SlotGrantLevels.ToLastWinsDictionary(entry => entry.LevelIndex, entry => entry.Slots),
             [.. raw.PowerPickLevels.Select(entry => entry.LevelIndex)]);

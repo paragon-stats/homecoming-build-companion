@@ -6,11 +6,11 @@ namespace CohEngine.Core.Data;
 public static class ArchetypeData
 {
     /// <summary>Parses <c>archetypes.json</c>.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The class table.</returns>
-    public static ArchetypeDb LoadArchetypes(string path)
+    public static ArchetypeDb LoadArchetypes(SharedFile file)
     {
-        return new ArchetypeDb(Json.Load(path, ArchetypeJsonContext.Default.IReadOnlyListArchetype));
+        return new ArchetypeDb(Json.Load(file, ArchetypeJsonContext.Default.IReadOnlyListArchetype));
     }
 
     /// <summary>Parses <c>AttribMod.json</c>, quantizing every cell.</summary>

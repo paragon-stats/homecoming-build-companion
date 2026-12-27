@@ -2,12 +2,12 @@
 
 ## Setup
 
-Requires .NET SDK 10.0.404 exactly (pinned in `global.json`) on Windows x64, the only platform CI verifies.
+Requires .NET SDK 10.0.405 exactly (pinned in `global.json`) on Windows x64, the only platform CI verifies.
 It also needs Node.js (the pre-commit markdownlint check runs through `npx`) and, for the pre-push Super-Linter run, Docker.
 Signed commits are required.
 Run `make bootstrap` once per clone: it restores the .NET tools, installs the Git hooks, and fails until commit signing is set up.
 The `commit-msg` hook runs through the bash that Git for Windows ships.
-The repository holds no Python. The release workflow's organisation action runs python-semantic-release on its own runner and reads its settings from `pyproject.toml`.
+The repository holds no Python. The release workflow's two organisation actions run python-semantic-release on their own runner and read its settings from `pyproject.toml`.
 
 ## Build and test
 
@@ -18,9 +18,10 @@ dotnet test
 
 CI runs the same checks plus the coverage gate.
 [AGENTS.md](AGENTS.md) lists every build, test and check command in one place.
+A release carries only the `coh-engine.exe` the release workflow built; never upload one built on your machine.
 Each project restores from its committed `packages.lock.json`, and CI restores in locked mode, so a package change commits the lock files `dotnet restore` rewrites with it.
-An SDK bump in `global.json` and the CLI's lock file change in the same commit, because the SDK supplies the AOT compiler packages that lock file records.
-Regenerate it under the new SDK with `dotnet restore --force-evaluate src/CohEngine.Cli`.
+An SDK bump in `global.json` and the lock files under `src/` change in the same commit, because the SDK supplies the AOT compiler and linker packages they record.
+Regenerate them under the new SDK with `dotnet restore --force-evaluate`, and commit every lock file it changes.
 On macOS, Linux on ARM or Windows on ARM, an ordinary restore adds that machine's runtime to the CLI's lock file and leaves it modified; do not commit that change.
 Every project in the solution, tests included, builds with `SonarAnalyzer.CSharp` and the SonarQube Cloud profile's rules as errors (listed in `.editorconfig`).
 A Sonar finding therefore fails the local build before it reaches the server.
@@ -44,7 +45,7 @@ A worktree or branch cut before the hooks were merged has no `.husky/pre-commit`
 | Stage | What runs |
 | --- | --- |
 | `pre-commit` | the text-file check, the encoding check, the coverage-exclusion check on the staged files, the commit-signing check, the banned-words check, and `dotnet format --verify-no-changes` |
-| `commit-msg` | `scripts/git/check-commit-message.sh` on the message, the check the commitlint workflow runs; the rule that release types change `src/` is left to CI, since the hook cannot tell an amend from a new commit |
+| `commit-msg` | `scripts/git/check-commit-message.sh` on the message, the check the commitlint workflow runs; the rule that release types change product code is left to CI, since the hook cannot tell an amend from a new commit |
 | `pre-push` | the banned-words check, `dotnet build`, Super-Linter in Docker, and `dotnet test --no-build` |
 
 Husky runs a group's checks one after another and stops at the first failure.
@@ -133,7 +134,7 @@ The pre-commit `check-git-signing` task signs a test file with the key and fails
 
 - Branch from `main`; open pull requests against `main`.
 - Use [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `chore:`, `docs:`.
-  `feat`, `fix`, `perf`, `security` and `revert` must change a file under `src/`; the full rules are in [repository-conventions.md](docs/style-guides/repository-conventions.md#gitops-conventions--branches-commits-prs).
+  `feat`, `fix`, `perf`, `security` and `revert` must change a file under `src/` or a data file built into the program; the full rules are in [repository-conventions.md](docs/style-guides/repository-conventions.md#gitops-conventions--branches-commits-prs).
 - Every commit references its issue (`Refs #N` or `Closes #N`).
 - All status checks must pass before merge.
 
@@ -149,6 +150,7 @@ The guides in [docs/style-guides/](docs/style-guides/README.md) are the source o
 The project is [GPL-3.0-only](LICENSE).
 A dependency's license must allow distribution under GPL-3.0: permissive licenses such as MIT, BSD, ISC, Apache-2.0 and CC0 qualify, and a license that forbids GPL distribution does not.
 Record each dependency's license in [dependencies.md](docs/style-guides/dependencies.md).
+Name each package that ships in the program, indirect ones included, in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt), under its full license text.
 
 ## AI assistance
 

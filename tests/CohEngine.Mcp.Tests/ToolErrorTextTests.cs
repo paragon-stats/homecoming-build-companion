@@ -189,7 +189,7 @@ public sealed class ToolErrorTextTests
         string error = await harness.CallErrorAsync(tool, ("buildDir", root)).ConfigureAwait(true);
 
         Assert.Equal(McpHarness.Error(ErrorCodes.E164, named), error);
-        Assert.Contains("which a .mbd buildDir and a buildDir at or next to the filesystem root need", error, StringComparison.Ordinal);
+        Assert.Contains("which a buildDir at or next to the filesystem root needs", error, StringComparison.Ordinal);
     }
 
     [Fact]

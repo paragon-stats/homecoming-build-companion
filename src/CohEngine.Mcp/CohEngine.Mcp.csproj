@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="CohEngine.Cli" />
+    <InternalsVisibleTo Include="coh-engine" />
     <InternalsVisibleTo Include="CohEngine.Mcp.Tests" />
   </ItemGroup>
 

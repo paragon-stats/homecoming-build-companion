@@ -33,10 +33,10 @@ public sealed record EnhancementLegality
     public required bool Superior { get; init; }
 
     /// <summary>Parses an <c>enhancements.json</c> dump, keyed by index; a repeated index keeps the last record.</summary>
-    /// <param name="path">The file to read.</param>
+    /// <param name="file">The file to read.</param>
     /// <returns>The records by index.</returns>
-    public static IReadOnlyDictionary<int, EnhancementLegality> Load(string path)
+    public static IReadOnlyDictionary<int, EnhancementLegality> Load(SharedFile file)
     {
-        return Json.Load(path, EnhancementLegalityJsonContext.Default.IReadOnlyListEnhancementLegality).ToLastWinsDictionary(record => record.Nid);
+        return Json.Load(file, EnhancementLegalityJsonContext.Default.IReadOnlyListEnhancementLegality).ToLastWinsDictionary(record => record.Nid);
     }
 }

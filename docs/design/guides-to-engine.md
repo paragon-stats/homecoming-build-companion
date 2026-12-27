@@ -720,7 +720,7 @@ Decided 2026-10-29. The body of this design reflects each decision; the section 
 7. **Order of authority.** Accepted as listed, with content mode as a separate input (1). To be refined as the gate is used.
 8. **Blocking threshold.** The content-mode matrix replaces the trust-only line (3.2). To be refined as the gate is used.
 9. **Waivers.** Allowed with a reason; the report states material impact on the chosen content mode (7.3).
-10. **Arsenal pilot sequencing.** Phase 4 does not wait for CP10: the pilot is written from game data and does not need #22.
+10. **Arsenal pilot sequencing.** Phase 4 does not wait for #22: the pilot is written from game data and does not need it.
 13. **Transfer pass bar.** Accepted as the starting bar; three test pairs are enough to judge a pairing.
 14. **Transferred trust.** Capped at `community-consensus`; blocking only after the transfer test passes (3.2).
 16. **Where the source material lives.** `<source root>/community/`, the pre-sunset crawl and the build archive live in a separate private repository (#91).

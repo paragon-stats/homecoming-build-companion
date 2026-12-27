@@ -85,8 +85,8 @@ public sealed class ArchetypeAndLevelTests
     [Fact]
     public void The_slot_grant_levels_are_the_key_set()
     {
-        Assert.True(Levels.SlotGrantLevels.SetEquals(Levels.SlotsPerLevel.Keys));
-        Assert.DoesNotContain(0, Levels.SlotGrantLevels);
+        Assert.True(Levels.SlotGrantLevels().SetEquals(Levels.SlotsPerLevel.Keys));
+        Assert.DoesNotContain(0, Levels.SlotGrantLevels());
     }
 
     private static Archetype Named(string className)

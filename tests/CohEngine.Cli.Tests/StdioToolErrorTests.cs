@@ -29,7 +29,7 @@ public sealed partial class StdioToolErrorTests
         using TempTree tree = new();
         (string server, string work, string marker, Call[] calls) = Arrange(tree);
 
-        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "CohEngine.Cli.exe"), work, [.. calls.Select(call => call.Params)]).ConfigureAwait(true);
+        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "coh-engine.exe"), work, [.. calls.Select(call => call.Params)]).ConfigureAwait(true);
 
         JsonNode[] messages = ProtocolOnly(lines);
         string profile = Path.GetFileName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -66,7 +66,7 @@ public sealed partial class StdioToolErrorTests
         using TempTree tree = new();
         (string server, string work, string marker, Call[] calls) = Arrange(tree);
 
-        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "CohEngine.Cli.exe"), work, [.. calls.Select(call => call.Params)], "--log-detail").ConfigureAwait(true);
+        (List<string> lines, string error) = await StdioServer.RunAsync(Path.Join(server, "coh-engine.exe"), work, [.. calls.Select(call => call.Params)], "--log-detail").ConfigureAwait(true);
 
         _ = ProtocolOnly(lines);
         string[] logged = LogLines(error);
@@ -112,7 +112,7 @@ public sealed partial class StdioToolErrorTests
         [
             Tool("E164", "check_legality", new JsonObject { ["buildDir"] = "no-such-build" }),
             Tool("E164", "check_hard_limits", new JsonObject { ["buildDir"] = missing }),
-            Tool("E164", "check_slotting", new JsonObject { ["buildDir"] = "bane.mbd" }),
+            Tool("E164", "check_slotting", new JsonObject { ["buildDir"] = "bane.mbd", ["midsDir"] = "no-such-folder" }),
             Tool("E72", "check_hard_limits", new JsonObject { ["buildDir"] = "empty" }),
             Tool("E72", "check_legality", new JsonObject { ["buildDir"] = Path.Join(work, "empty") }),
             Tool("E164", "score", new JsonObject { ["buildDir"] = "b", ["midsDir"] = Store.MidsDirectory, ["attribModPath"] = "." }),

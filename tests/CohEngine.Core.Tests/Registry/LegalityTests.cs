@@ -233,7 +233,7 @@ public sealed class LegalityTests
     {
         string[] expected = ["_rule_placement", "_rule_global_unique", "_rule_mutex", "_rule_lone_set_piece", "_rule_per_power_set_dup"];
 
-        Assert.True(expected.SequenceEqual(RuleRegistry.Legality.Select(rule => rule.Id), StringComparer.Ordinal));
+        Assert.True(expected.SequenceEqual(RuleRegistry.Legality().Select(rule => rule.Id), StringComparer.Ordinal));
     }
 
     [Fact]

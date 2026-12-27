@@ -355,8 +355,8 @@ public sealed class SlottingTests
     {
         string text = File.ReadAllText(Path.Join(Fixtures.Store.RepositoryRoot, "docs", "style-guides", "build-rules", "slotting.md"));
 
-        Assert.All(RuleRegistry.Slotting, rule => Assert.Contains(rule.Id, text, StringComparison.Ordinal));
-        Assert.Equal(["P-ED-001", "P-ED-002", "P-SET-002", "P-IO-002", "P-IO-003", "P-POWER-001", "P-POWER-002", "P-SET-003"], RuleRegistry.Slotting.Select(rule => rule.Id), StringComparer.Ordinal);
+        Assert.All(RuleRegistry.Slotting(), rule => Assert.Contains(rule.Id, text, StringComparison.Ordinal));
+        Assert.Equal(["P-ED-001", "P-ED-002", "P-SET-002", "P-IO-002", "P-IO-003", "P-POWER-001", "P-POWER-002", "P-SET-003"], RuleRegistry.Slotting().Select(rule => rule.Id), StringComparer.Ordinal);
     }
 
     private static IReadOnlyList<Diagnostic> Check(Power[] powers, params (int BuildIndex, SlotRef[] Slots)[] slots)

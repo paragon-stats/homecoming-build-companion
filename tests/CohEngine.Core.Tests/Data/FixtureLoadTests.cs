@@ -125,7 +125,7 @@ public sealed class FixtureLoadTests
         Assert.Equal(233, store.SetBonuses.Powers.Count);
         Assert.Equal(1, store.SetBonuses.Powers.Values.Count(power => power.MyPetOnly));
         Assert.Equal(25, store.SetBonuses.Powers.Values.Sum(power => power.Effects.Count(effect => string.Equals(effect.BuffMode, "Debuff", StringComparison.Ordinal))));
-        Assert.Equal(27, store.Levels.SlotGrantLevels.Count);
+        Assert.Equal(27, store.Levels.SlotGrantLevels().Count);
         Assert.Equal(67, store.Levels.TotalSlotsGranted);
         Assert.Equal([0, 0, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29, 31, 34, 37, 40, 43, 46, 48], store.Levels.PowerPickLevels);
         Assert.Equal(67, store.ServerData.MaxSlots);

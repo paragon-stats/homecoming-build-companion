@@ -6,6 +6,7 @@ namespace CohEngine.Analyzers.Tests.Ci;
 public sealed class RulesetBodyTests
 {
     private const string MainRuleset = "main-ruleset.json";
+    private const string TagRuleset = "tag-ruleset.json";
 
     private static readonly string[] ReadOnlyFields = ["id", "node_id", "_links", "created_at", "updated_at", "source", "source_type", "current_user_can_bypass"];
 
@@ -25,10 +26,12 @@ public sealed class RulesetBodyTests
         Assert.True((bool)parameters["require_code_owner_review"]!);
     }
 
-    [Fact]
-    public void The_ruleset_carries_no_read_only_field()
+    [Theory]
+    [InlineData(MainRuleset)]
+    [InlineData(TagRuleset)]
+    public void The_ruleset_carries_no_read_only_field(string fileName)
     {
-        Assert.Empty(Rulesets.Load(MainRuleset).AsObject().Select(pair => pair.Key).Intersect(ReadOnlyFields, StringComparer.Ordinal));
+        Assert.Empty(Rulesets.Load(fileName).AsObject().Select(pair => pair.Key).Intersect(ReadOnlyFields, StringComparer.Ordinal));
     }
 
     [Fact]
@@ -38,6 +41,19 @@ public sealed class RulesetBodyTests
             ["code_quality", "code_scanning", "deletion", "non_fast_forward", "pull_request", "required_signatures", "required_status_checks"],
             Rulesets.Load(MainRuleset)["rules"]!.AsArray().Select(rule => (string)rule!["type"]!).Order(StringComparer.Ordinal),
             StringComparer.Ordinal);
+    }
+
+    // A creation rule would also refuse the tag the release workflow pushes.
+    [Fact]
+    public void The_tag_ruleset_locks_version_tags_for_everyone_and_leaves_creating_them_open()
+    {
+        JsonNode ruleset = Rulesets.Load(TagRuleset);
+
+        Assert.Equal("tag", (string?)ruleset["target"]);
+        Assert.Equal("active", (string?)ruleset["enforcement"]);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse("""{ "exclude": [], "include": ["refs/tags/v*"] }"""), ruleset["conditions"]!["ref_name"]));
+        Assert.Equal(["deletion", "update"], ruleset["rules"]!.AsArray().Select(rule => (string)rule!["type"]!).Order(StringComparer.Ordinal), StringComparer.Ordinal);
+        Assert.Empty(ruleset["bypass_actors"]!.AsArray());
     }
 
     [Fact]

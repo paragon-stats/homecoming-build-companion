@@ -217,8 +217,8 @@ public sealed class ScoringTests
     {
         string[] expected = ["defense_positional_min", "perma_dom", "perma_hasten", "resist_min"];
 
-        Assert.True(expected.SequenceEqual(RuleRegistry.Metrics.Select(metric => metric.Id), StringComparer.Ordinal));
-        Assert.True(RuleRegistry.Metrics.Select(metric => metric.Id).SequenceEqual(RuleRegistry.Metrics.Select(metric => metric.Id).Order(StringComparer.Ordinal), StringComparer.Ordinal));
+        Assert.True(expected.SequenceEqual(RuleRegistry.Metrics().Select(metric => metric.Id), StringComparer.Ordinal));
+        Assert.True(RuleRegistry.Metrics().Select(metric => metric.Id).SequenceEqual(RuleRegistry.Metrics().Select(metric => metric.Id).Order(StringComparer.Ordinal), StringComparer.Ordinal));
     }
 
     [Fact]

@@ -155,30 +155,14 @@ public sealed class MbdValidateTests : IDisposable
         Assert.Equal((1, true), RunErrorStartsWith(path, "error: E118: "));
     }
 
-    [Fact]
-    public void Without_the_flag_a_grandparent_without_dumps_is_e72_naming_the_directory_and_the_flag()
+    [Theory]
+    [InlineData("reference/arachnos-soldier/bane-mace/bane-leviathan.mbd")]
+    [InlineData("community/arachnos-widow/general/unknown-melee.mbd", "--slotting")]
+    public void Without_the_flag_a_mbd_is_checked_with_the_built_in_files(string sample, params string[] options)
     {
-        string build = Path.Join(Directory.CreateDirectory(Path.Join(scratch, "a", "b")).FullName, "x.mbd");
-        File.Copy(Bane, build);
+        string build = BuildFileFixtures.Sample(sample);
 
-        using StringWriter output = new();
-        using StringWriter error = new() { NewLine = "\r\n" };
-        int code = CliRunner.Run(["validate", build], output, error, Source);
-
-        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {Path.Join(scratch, "a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, error.ToString()));
-    }
-
-    [Fact]
-    public void Without_the_flag_a_grandparent_with_a_stray_powers_file_is_e72_naming_the_first_missing_file()
-    {
-        using TempTree tree = new();
-        tree.Write("a/powers.json", "[]");
-        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("a/b")).FullName, "x.mbd");
-        File.Copy(Bane, build);
-
-        (int code, string text) = Refused("validate", build);
-
-        Assert.Equal((1, $"error: E72: cannot read the default shared dump directory {tree.FullPath("a")}, two levels above {build}, which holds no enhancements.json; pass --mids-dir <dir> with the shared dumps\n"), (code, text));
+        Assert.Equal(Validate([build, .. options]), CliCapture.Run(Source, ["validate", build, .. options]));
     }
 
     [Fact]
@@ -215,10 +199,7 @@ public sealed class MbdValidateTests : IDisposable
             File.Copy(Path.Join(Capture.Store.MidsDirectory, file), Path.Join(shared, file));
         }
 
-        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
-        File.Copy(Bane, build);
-
-        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", Bane, "--mids-dir", shared));
     }
 
     [Theory]
@@ -235,6 +216,17 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
+    public void Slotting_with_a_named_directory_reads_the_maths_tables_beside_it_and_not_the_built_in_ones()
+    {
+        using TempTree tree = new();
+        string shared = tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+
+        (int code, string text) = Refused("validate", Bane, "--slotting", "--mids-dir", shared);
+
+        Assert.Equal((1, true), (code, text.StartsWith("error: E72: cannot read ", StringComparison.Ordinal) && text.Contains(tree.FullPath("Maths.mhd"), StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void A_directory_named_like_a_mbd_is_e164_saying_it_is_a_directory()
     {
         string build = Directory.CreateDirectory(Path.Join(scratch, "x.mbd")).FullName;
@@ -245,21 +237,25 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
-    public void A_power_the_database_lacks_is_e77()
+    public void A_power_the_database_lacks_is_e77_naming_the_database_and_the_three_fixes()
     {
         string path = Mutated(document => document["PowerEntries"]![0]!["PowerName"] = "Nope.Nope.Nope");
+        string version = BuildFileFixtures.Database.BuiltWith.DatabaseVersion;
+        (int Code, string Error) expected = (1, $"error: E77: entry 1 names Nope.Nope.Nope, which powers.json lacks; the reference files hold Mids database {version}, so use a newer coh-engine release, give --mids-dir (midsDir for an MCP tool) a newer dump, or replace the entry\n");
 
-        (int code, string error) = RunError(path);
-
-        Assert.Equal((1, true), (code, error.StartsWith("error: E77: ", StringComparison.Ordinal)));
+        Assert.Equal((expected, expected), (Refused("validate", path), RunError(path)));
     }
 
     [Fact]
-    public void An_enhancement_the_database_lacks_is_e78()
+    public void An_enhancement_the_database_lacks_is_e78_naming_the_database_and_the_three_fixes()
     {
-        (int code, string error) = RunError(BuildFileFixtures.Sample("community/dominator/general/unknown-arsenal-arsenal.mbd"));
+        string version = BuildFileFixtures.Database.BuiltWith.DatabaseVersion;
 
-        Assert.Equal((1, true), (code, error.StartsWith("error: E78: Dominator_Control.Arsenal_Control.Cryo_Freeze_Ray slot at level 1 holds Gladiator's Javelin: Chance of Damage(Toxic), which enhancements.json lacks;", StringComparison.Ordinal)));
+        (int code, string error) = Refused("validate", BuildFileFixtures.Sample("community/dominator/general/unknown-arsenal-arsenal.mbd"));
+
+        Assert.Equal(
+            (1, $"error: E78: Dominator_Control.Arsenal_Control.Cryo_Freeze_Ray slot at level 1 holds Gladiator's Javelin: Chance of Damage(Toxic), which enhancements.json lacks; the reference files hold Mids database {version}, so use a newer coh-engine release, give --mids-dir (midsDir for an MCP tool) a newer dump, or replace the enhancement\n"),
+            (code, error));
     }
 
     [Fact]
@@ -274,37 +270,18 @@ public sealed class MbdValidateTests : IDisposable
     }
 
     [Fact]
-    public void Without_the_flag_the_shared_directory_is_two_levels_above_the_mbd_as_for_a_dump()
+    public void Dumps_two_levels_above_a_mbd_are_read_only_when_the_flag_names_them()
     {
         using TempTree tree = new();
-        tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
-        string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
-        File.Copy(Bane, build);
-
-        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
-    }
-
-    [Fact]
-    public void The_mids_directory_flag_beats_the_derived_default_when_both_exist_and_differ()
-    {
-        using TempTree tree = new();
-        tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
+        string shared = tree.CopyFiles(Capture.Store.MidsDirectory, "shared");
         tree.Write("shared/powers.json", "[]");
         string build = Path.Join(Directory.CreateDirectory(tree.FullPath("shared/builds")).FullName, "x.mbd");
         File.Copy(Bane, build);
 
-        (string defaultOutput, int defaultCode) = CliCapture.Run(Source, "validate", build);
+        (int code, string text) = Refused("validate", build, "--mids-dir", shared);
 
-        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build, "--mids-dir", Capture.Store.MidsDirectory));
-        Assert.NotEqual(Validate(Bane), (defaultOutput, defaultCode));
-    }
-
-    [Fact]
-    public void Without_the_flag_a_sample_build_outside_a_dump_tree_is_refused()
-    {
-        (_, int code) = CliCapture.Run(Source, "validate", Bane);
-
-        Assert.Equal(1, code);
+        Assert.Equal(Validate(Bane), CliCapture.Run(Source, "validate", build));
+        Assert.Equal((1, true), (code, text.StartsWith("error: E77: ", StringComparison.Ordinal)));
     }
 
     [Theory]

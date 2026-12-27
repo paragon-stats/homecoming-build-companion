@@ -1,8 +1,8 @@
 # homecoming-build-companion - release configuration only. The project is .NET; no
-# Python is built or tested here. This file stays because the org release action
-# (paragon-stats/github-actions/release, run by .github/workflows/release.yml) refuses
-# to run without a [tool.semantic_release] table in pyproject.toml, and the
-# python-semantic-release it installs reads its configuration from this file.
+# Python is built or tested here. This file stays because the org release and
+# release-notes actions (paragon-stats/github-actions, run by .github/workflows/release.yml)
+# refuse to run without a [tool.semantic_release] table in pyproject.toml, and the
+# python-semantic-release they install reads its configuration from this file.
 #
 # Releases: semver derived from Conventional Commits, tag-only. There is no version
 # literal to write: the version is the git tag, so the tool only has to create the
@@ -16,8 +16,8 @@ tag_format = "v{version}"
 # key carries this noreply address as a UID and is registered to the same account.
 commit_author = "paragon-stats release bot <35460307+pkloehn1@users.noreply.github.com>"
 # Below 1.0.0 a breaking change bumps the minor, not the major. The `!` marker is still
-# written on breaking commits; it just does not force 1.0.0 while the checkpoint ladder
-# is unfinished. Flip to true when cutting 1.0.0.
+# written on breaking commits; it just does not force 1.0.0 until the last step of
+# docs/ROADMAP.md. Flip to true when cutting 1.0.0.
 major_on_zero = false
 allow_zero_version = true
 

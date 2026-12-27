@@ -10,4 +10,18 @@
     <InternalsVisibleTo Include="CohEngine.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Named one by one: a wildcard would also ship the character builds below tests/fixtures/mids. -->
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\archetypes.json" LogicalName="archetypes.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\enhancement_effects.json" LogicalName="enhancement_effects.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\enhancement_sets.json" LogicalName="enhancement_sets.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\enhancements.json" LogicalName="enhancements.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\levels.json" LogicalName="levels.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\powers.json" LogicalName="powers.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\server_data.json" LogicalName="server_data.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\set_bonus_powers.json" LogicalName="set_bonus_powers.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\mids\version.json" LogicalName="version.json" />
+    <EmbeddedResource Include="..\..\tests\fixtures\Maths.mhd" LogicalName="Maths.mhd" />
+  </ItemGroup>
+
 </Project>

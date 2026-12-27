@@ -12,7 +12,9 @@ public sealed record AssemblyEntity
     public AssemblyEntity(IReadOnlyList<ISet<string>> firstPowersetEffectTypesJson)
     {
         ArgumentNullException.ThrowIfNull(firstPowersetEffectTypesJson);
-        FirstPowersetEffectTypes = [.. firstPowersetEffectTypesJson.Select(set => (IReadOnlySet<string>)set.ToHashSet(StringComparer.Ordinal))];
+        IReadOnlyList<HashSet<string>> sets = [.. firstPowersetEffectTypesJson.Select(set => set.ToHashSet(StringComparer.Ordinal))];
+        FirstPowersetEffectTypes = sets;
+        FirstPowersetEffectTypesJson = sets;
     }
 
     /// <summary>Gets the entity index.</summary>
@@ -34,5 +36,5 @@ public sealed record AssemblyEntity
     /// <summary>Gets <see cref="FirstPowersetEffectTypes"/> in the shape JSON reads and writes it.</summary>
     [JsonInclude]
     [JsonPropertyName("FirstPowersetEffectTypes")]
-    internal IReadOnlyList<ISet<string>> FirstPowersetEffectTypesJson => [.. FirstPowersetEffectTypes.Cast<ISet<string>>()];
+    internal IReadOnlyList<ISet<string>> FirstPowersetEffectTypesJson { get; }
 }

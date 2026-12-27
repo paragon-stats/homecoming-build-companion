@@ -5,10 +5,18 @@ on:
   push:
     branches:
       - main
-  # A deliberate cut when a push did not release, for instance after a seed tag
-  # was placed by hand. The bump is still computed from the commits; there is
-  # no input that names a version.
+  # Without a tag: a deliberate cut when a push did not release, for instance
+  # because its run was cancelled. After a seed tag placed by hand it cuts once
+  # a releasing commit follows the seed. The bump is still computed from the
+  # commits; there is no input that chooses the next version.
+  # With a tag: the retry path for a tag whose build or publish failed. A
+  # published release is immutable and final; one already complete no-ops.
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing vX.Y.Z tag whose release needs completing; empty cuts a release from the commits
+        required: false
+        type: string
 permissions:
   contents: read
 
@@ -19,10 +27,11 @@ concurrency:
 jobs:
   release:
     name: Cut a release from the merged commits
+    if: inputs.tag == ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
-      # The tag push and the GitHub Release need write access on this job only.
+      # The tag push needs write access.
       contents: write
     # The release action's own outputs: released is "true" only when this run cut a new tag.
     outputs:
@@ -31,7 +40,7 @@ jobs:
     steps:
       # The one checkout in this repository that keeps its credentials: the
       # release action pushes the signed tag over git with them. Every other
-      # workflow checks out with persist-credentials: false.
+      # checkout sets persist-credentials: false.
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -43,65 +52,221 @@ jobs:
       # perf:, security: or revert: commit cuts one release; other types cut
       # nothing. The bump policy lives in pyproject.toml [tool.semantic_release];
       # the action fails closed when it is missing, when the clone is shallow, or
-      # when no vX.Y.Z tag exists.
+      # when no vX.Y.Z tag exists. vcs-release is off because releases here are
+      # immutable: the publish job creates the release with its files, so it is
+      # born complete.
       - name: Release
         id: release
-        uses: paragon-stats/github-actions/release@8e164c6001e7a28bf2b06e6c528f97cda9af37cb  # v2.2.1
+        uses: paragon-stats/github-actions/release@d95946ba023a240709fe4687334133fd527d598f  # v2.5.0
         with:
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
-          vcs-release: 'true'
+          vcs-release: 'false'
 
-      - name: Report
+      # A re-run of this job after a failed publish finds the tag already cut and
+      # cuts nothing. Without this check it would end green with no release.
+      - name: Refuse a tag here that has no release
+        if: steps.release.outputs.released != 'true'
         shell: bash
         env:
-          RELEASED: ${{ steps.release.outputs.released }}
-          TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$RELEASED" = "true" ]; then
-            echo "released $TAG"
-          else
-            echo "no release-triggering commit since $TAG; nothing cut"
-          fi
+          set -euo pipefail
+          tags="$(git tag --points-at HEAD)"
+          while read -r tag; do
+            if [[ ! "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              continue
+            fi
+            if ! reason="$(gh api --silent "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>&1)"; then
+              if [[ "$reason" == *"HTTP 404"* ]]; then
+                echo "::error::$tag is cut but not released: run this workflow by hand from main with the tag $tag"
+              else
+                echo "::error::probing release $tag failed: $reason"
+              fi
+              exit 1
+            fi
+          done <<< "$tags"
 
-  # The SBOM of the packages coh-engine ships, attached to the release this run cut. A run that cut nothing skips the
-  # job, which leaves the run green. Windows, as in the build job, so the SBOM comes from the same locked restore.
-  sbom:
-    name: Attach the SBOM to the release
+  # Builds with read access only: the restore and the .NET tools run code that packages ship.
+  build:
+    name: Build the release files
     needs: release
-    if: needs.release.outputs.released == 'true'
+    # !cancelled() lets the retry path run even though `release` is skipped when
+    # a tag is given.
+    if: ${{ !cancelled() && (inputs.tag != '' || (needs.release.result == 'success' && needs.release.outputs.released == 'true')) }}
+    # AOT cannot cross-compile; win-x64 is the only ship target.
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
-      # gh release upload adds an asset to the release.
-      contents: write
+      contents: read
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
     defaults:
       run:
         shell: pwsh
     steps:
+      # The later jobs use this step's output, never the input. The attestation
+      # names the branch the workflow ran from, and a player checks for main.
+      - name: Check the tag
+        id: tag
+        env:
+          TAG: ${{ inputs.tag || needs.release.outputs.tag }}
+        run: |
+          if ($env:TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+\z') { throw 'The tag must have the form vX.Y.Z.' }
+          if ($env:GITHUB_REF -cne 'refs/heads/main') { throw 'Run this workflow from main.' }
+          "tag=$env:TAG" >> $env:GITHUB_OUTPUT
+          "version=$($env:TAG.Substring(1))" >> $env:GITHUB_OUTPUT
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release.outputs.tag }}
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
+          fetch-depth: 0  # MinVer stamps the version from the tag at HEAD
+      - name: Refuse a tag that is not on main
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          if ($LASTEXITCODE -ne 0) { throw 'The tag is not on main.' }
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6.1.0
         with:
           global-json-file: global.json
-      - run: dotnet tool restore
-      # No token here: the tool's restore runs MSBuild files that packages ship.
-      - name: Generate the SBOM
+      - id: package
+        uses: ./.github/actions/package
+        with:
+          version: ${{ steps.tag.outputs.version }}
+      - name: Check that the exe carries the tag's version
         env:
-          TAG: ${{ needs.release.outputs.tag }}
+          FOLDER: ${{ steps.package.outputs.folder }}
+          VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          $version = $env:TAG -replace '^v', ''
-          dotnet tool run dotnet-CycloneDX src/CohEngine.Cli/CohEngine.Cli.csproj -F Json --output $env:RUNNER_TEMP --filename coh-engine.cdx.json --set-name coh-engine --set-version $version
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $shipped = @((Get-Content (Join-Path $env:RUNNER_TEMP 'coh-engine.cdx.json') -Raw | ConvertFrom-Json).components | Where-Object scope -eq 'required')
-          if (-not ($shipped | Where-Object name -eq 'ModelContextProtocol')) { Write-Error "SBOM: no ModelContextProtocol among $($shipped.Count) shipped packages."; exit 1 }
-      # The token only here, for the upload; --clobber lets a re-run of the job replace the asset.
-      - name: Attach the SBOM to the release
+          $version = & (Join-Path $env:FOLDER 'coh-engine.exe') --version
+          if ($LASTEXITCODE -ne 0 -or $version -cnotmatch "^coh-engine $([regex]::Escape($env:VERSION))(\+|\z)") {
+            throw "--version does not give $($env:VERSION): exit $LASTEXITCODE, output '$version'"
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: release
+          path: ${{ steps.package.outputs.folder }}
+          if-no-files-found: error
+          overwrite: true  # a re-run of every job uploads the name again
+
+  # Same-workflow chaining is what lets GITHUB_TOKEN work end to end: a
+  # release created by it never fires other workflows, so the publish leg
+  # rides the same run instead of listening for a release event.
+  publish:
+    name: Attest and publish the release
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_REPO: ${{ github.repository }}  # no checkout here for gh to read it from
+      TAG: ${{ needs.build.outputs.tag }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Before the attestation, which is public and cannot be withdrawn, so a
+      # retry of a complete release adds none.
+      # Only a real 404 means no published release; any other failure must not
+      # fall through to the steps below.
+      - name: Look for a published release
+        id: probe
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.release.outputs.tag }}
         run: |
-          gh release upload $env:TAG (Join-Path $env:RUNNER_TEMP 'coh-engine.cdx.json') --repo $env:GITHUB_REPOSITORY --clobber
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          set -euo pipefail
+          rc=0
+          published_assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '[.assets[].name] | join(" ")' 2>&1)" || rc=$?
+          if [ "$rc" -eq 0 ]; then
+            for asset in coh-engine.exe coh-engine.cdx.json LICENSE THIRD-PARTY-NOTICES.txt SHA256SUMS; do
+              if [[ " $published_assets " != *" $asset "* ]]; then
+                echo "::error::release $TAG is already published without $asset; a published release is never changed, so cut a new version"
+                exit 1
+              fi
+            done
+            # File names alone do not show who published them. This workflow attests the exe before it
+            # creates the release, so the exe of every release it made passes.
+            gh release download "$TAG" --pattern coh-engine.exe --dir "$RUNNER_TEMP/published"
+            if ! gh attestation verify "$RUNNER_TEMP/published/coh-engine.exe" -R "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml" --source-ref refs/heads/main; then
+              echo "::error::the attestation check of the published coh-engine.exe in $TAG failed; the lines above say why. If the check ran, this workflow did not build that file"
+              exit 1
+            fi
+            echo "release $TAG is already published with its five files, and its exe is attested; nothing to publish"
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$published_assets" != *"HTTP 404"* ]]; then
+            echo "::error::probing release $TAG failed: $published_assets"
+            exit 1
+          fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        if: steps.probe.outputs.published != 'true'
+        with:
+          name: release
+          path: release
+      # Last look before a publish that cannot be undone: the list players check against must match the files.
+      - name: Check the files against their checksums
+        if: steps.probe.outputs.published != 'true'
+        working-directory: release
+        run: sha256sum --check --strict SHA256SUMS
+      - name: Attest the exe
+        if: steps.probe.outputs.published != 'true'
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6  # v4.2.2
+        with:
+          subject-path: release/coh-engine.exe
+      # One command: gh uploads the files to a draft, publishes it last, and
+      # deletes the draft when a step fails. The notes job replaces the generated
+      # notes, which stay when it fails.
+      - name: Create the release with its files
+        if: steps.probe.outputs.published != 'true'
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Publishing an older version late must not take the Latest mark, which
+          # /releases/latest downloads follow.
+          published="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate --jq '.[] | select(.draft | not) | .tag_name')"
+          highest="$(printf '%s\n%s\n' "$published" "$TAG" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+          latest=()
+          if [ "$highest" != "$TAG" ]; then
+            latest=(--latest=false)
+          fi
+          gh release create "$TAG" coh-engine.exe coh-engine.cdx.json LICENSE THIRD-PARTY-NOTICES.txt SHA256SUMS \
+            --verify-tag --title "$TAG" --generate-notes "${latest[@]}"
+
+  # Only after a published release: python-semantic-release would publish a
+  # missing one itself, with no files. A published release's notes stay editable.
+  notes:
+    name: Write the release notes
+    needs: [build, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # The branch, not the tag: python-semantic-release refuses a detached checkout.
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # semantic-release needs the full tag history
+      - uses: paragon-stats/github-actions/release-notes@d95946ba023a240709fe4687334133fd527d598f  # v2.5.0
+        with:
+          tag: ${{ needs.build.outputs.tag }}
+      # Last, so the notes are written either way.
+      - name: Check that the release is immutable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          immutable="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isImmutable --jq .isImmutable)"
+          if [ "$immutable" != "true" ]; then
+            echo "::error::release $TAG is not immutable: switch on immutable releases in the repository settings; this release stays changeable, the next one is locked"
+            exit 1
+          fi

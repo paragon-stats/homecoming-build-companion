@@ -8,6 +8,16 @@ This file records where the engine and the data come from.
 The engine reproduces the arithmetic of [Mids Reborn](https://github.com/LoadedCamel/MidsReborn), which is licensed under GPL-3.0.
 The Mids reference dumps under `tests/fixtures/mids/` and `tests/fixtures/mids4/` are output of its database.
 
+Reference files are built into `coh-engine.exe`, all licensed under GPL-3.0:
+
+- The files from `tests/fixtures/mids/` that `BuildPaths.MbdSharedFiles` lists: exports of the Homecoming database, made with Mids Reborn.
+  `tests/fixtures/mids/version.json` holds the database version and the Mids Reborn version.
+- `tests/fixtures/Maths.mhd`: copied from Mids Reborn, with its line endings changed.
+
+## Packages
+
+[THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt) names the .NET runtime and each NuGet package built into `coh-engine.exe`, with their full licence texts.
+
 ## Game data
 
 `data/canonical/` is a City of Data v3 raw export of Homecoming game data.

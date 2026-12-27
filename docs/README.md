@@ -5,8 +5,9 @@ The binding rules are in the [style guides](style-guides/README.md).
 
 ## Product
 
+- [quick-start.md](quick-start.md): download `coh-engine.exe`, check the file and validate a build with it.
 - [PRD.md](PRD.md): what the product is, who it serves, and the feature inventory each release is measured against.
-- [ROADMAP.md](ROADMAP.md): the checkpoints to v1.0.0 and their exit gates, and what comes after.
+- [ROADMAP.md](ROADMAP.md): the steps to v1.0.0 and their exit gates, and what comes after.
 
 ## Game mechanics and build strategy
 
@@ -52,7 +53,7 @@ The binding rules are in the [style guides](style-guides/README.md).
 - [automation/runbooks/fix-unsigned-commits-in-pr.md](automation/runbooks/fix-unsigned-commits-in-pr.md): fixing unsigned commits in a pull request.
 - [git/heredoc-commit-messages.md](git/heredoc-commit-messages.md): multi-line commit messages.
 - [ci/sonar.md](ci/sonar.md): SonarQube Cloud analysis and the rule gate.
-- [ci/github-rulesets/README.md](ci/github-rulesets/README.md): the branch ruleset and the security settings.
+- [ci/github-rulesets/README.md](ci/github-rulesets/README.md): the branch and tag rulesets, immutable releases and the security settings.
 - [ci/local-checks-validation-checklist.md](ci/local-checks-validation-checklist.md): checking that local checks match CI.
 
 ## Standards
