@@ -18,16 +18,16 @@ Native AOT status is the `IsAotCompatible` property in the package's own project
 | --- | --- | --- | --- | --- |
 | StyleCop.Analyzers | 1.3.180 | MIT | Not shipped (analyzer, every project) | <https://github.com/DotNetAnalyzers/StyleCopAnalyzers> |
 | Meziantou.Analyzer | 3.0.341 | MIT | Not shipped (analyzer, every project) | <https://github.com/meziantou/Meziantou.Analyzer> |
-| SonarAnalyzer.CSharp | 10.37.0.15768 | Sonar Source-Available License v1.0 (no SPDX identifier) | Not shipped (analyzer, every project) | <https://github.com/SonarSource/sonar-dotnet> |
+| SonarAnalyzer.CSharp | 10.38.0.16364 | Sonar Source-Available License v1.0 (no SPDX identifier) | Not shipped (analyzer, every project) | <https://github.com/SonarSource/sonar-dotnet> |
 | MinVer | 8.0.0 | Apache-2.0 | Not shipped (build tool, every project) | <https://github.com/adamralph/minver> |
-| xunit.v3.mtp-v2 | 4.0.3 | Apache-2.0 | Not shipped (test framework, the five test projects) | <https://github.com/xunit/xunit> |
+| xunit.v3.mtp-v2 | 4.0.4 | Apache-2.0 | Not shipped (test framework, the five test projects) | <https://github.com/xunit/xunit> |
 | Microsoft.CodeAnalysis.CSharp | 4.14.0 | MIT | Not shipped (CohEngine.Analyzers and its tests) | <https://github.com/dotnet/roslyn> |
-| Microsoft.Extensions.AI | 11.0.0 | MIT | Compatible (net7.0 and later) | <https://github.com/dotnet/extensions> |
-| Microsoft.Extensions.AI.OpenAI | 11.0.0 | MIT | Compatible (net7.0 and later) | <https://github.com/dotnet/extensions> |
+| Microsoft.Extensions.AI | 11.1.0 | MIT | Compatible (net7.0 and later) | <https://github.com/dotnet/extensions> |
+| Microsoft.Extensions.AI.OpenAI | 11.1.0 | MIT | Compatible (net7.0 and later) | <https://github.com/dotnet/extensions> |
 | OpenAI | 2.15.0 | MIT | Compatible (net7.0 and later) | <https://github.com/openai/openai-dotnet> |
-| Microsoft.Extensions.DependencyInjection | 10.0.15 | MIT | Compatible (net10.0) | <https://github.com/dotnet/runtime> |
-| ModelContextProtocol | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
-| ModelContextProtocol.Core | 2.4.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
+| Microsoft.Extensions.DependencyInjection | 10.0.16 | MIT | Compatible (net10.0) | <https://github.com/dotnet/runtime> |
+| ModelContextProtocol | 2.5.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
+| ModelContextProtocol.Core | 2.5.0 | Apache-2.0 AND MIT | Compatible (net10.0) | <https://github.com/modelcontextprotocol/csharp-sdk> |
 | YamlDotNet | 18.1.2 | MIT | Not shipped (CohEngine.Analyzers.Tests) | <https://github.com/aaubry/YamlDotNet> |
 | Tomlyn | 2.11.1 | BSD-2-Clause | Not shipped (the text-check script's TOML parser) | <https://github.com/xoofx/Tomlyn> |
 
@@ -42,9 +42,9 @@ Tools pinned in [`.config/dotnet-tools.json`](../../.config/dotnet-tools.json) n
 
 | Tool | Version | Licence | Source |
 | --- | --- | --- | --- |
-| dotnet-sonarscanner | 12.1.0 | LGPL-3.0 | <https://github.com/SonarSource/sonar-scanner-msbuild> |
+| dotnet-sonarscanner | 12.2.0 | LGPL-3.0 | <https://github.com/SonarSource/sonar-scanner-msbuild> |
 | dotnet-coverage | 18.12.0 | Microsoft Software License Terms (the package's `License.txt`) | <https://www.nuget.org/packages/dotnet-coverage> |
-| dotnet-reportgenerator-globaltool | 5.6.1 | Apache-2.0 | <https://github.com/danielpalme/ReportGenerator> |
+| dotnet-reportgenerator-globaltool | 5.6.3 | Apache-2.0 | <https://github.com/danielpalme/ReportGenerator> |
 | husky (Husky.Net) | 0.9.1 | MIT | <https://github.com/alirezanet/Husky.Net> |
 | CycloneDX (cyclonedx-dotnet) | 6.3.2 | Apache-2.0 | <https://github.com/CycloneDX/cyclonedx-dotnet> |
 
