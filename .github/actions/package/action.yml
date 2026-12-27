@@ -57,21 +57,21 @@ runs:
         if ($LASTEXITCODE -ne 0 -or $usage -notmatch '^usage: coh-engine') { throw "--help failed: exit $LASTEXITCODE, output '$usage'" }
         Write-Host $usage
 
-        $found = (& $exe validate $build) -join "`n"
+        $found = (& $exe validate $build) -join [char]10
         $exit = $LASTEXITCODE
-        if ($exit -ne [int](Get-Content "$capture.exit") -or $found -cne ((Get-Content "$capture.txt") -join "`n")) {
+        if ($exit -ne [int](Get-Content "$capture.exit") -or $found -cne ((Get-Content "$capture.txt") -join [char]10)) {
           throw "validate does not match $capture.txt and .exit: exit $exit, output '$found'"
         }
-        $found = (& $exe validate $build --slotting 2>&1) -join "`n"
+        $found = (& $exe validate $build --slotting 2>&1) -join [char]10
         $exit = $LASTEXITCODE
-        $named = (& $exe validate $build --slotting --mids-dir $fixtures 2>&1) -join "`n"
+        $named = (& $exe validate $build --slotting --mids-dir $fixtures 2>&1) -join [char]10
         if ($exit -ne $LASTEXITCODE -or $found -cne $named) {
           throw "--slotting differs with the committed files named: exit $exit, output '$found'; named: exit $LASTEXITCODE, output '$named'"
         }
         # P-SET-003 comes from the slotting check only, so two runs that both skip the check do not pass.
         if ($found -cnotmatch ' P-SET-003: ' -or $found -cmatch ' error: ') { throw "--slotting failed: exit $exit, output '$found'" }
         # A named directory replaces the built-in files, so an empty one leaves nothing to read.
-        $found = (& $exe validate $build --mids-dir $empty 2>&1) -join "`n"
+        $found = (& $exe validate $build --mids-dir $empty 2>&1) -join [char]10
         if ($LASTEXITCODE -ne 1 -or $found -cnotmatch ' E72: ') { throw "--mids-dir on an empty folder did not give E72: exit $LASTEXITCODE, output '$found'" }
         exit 0
 
