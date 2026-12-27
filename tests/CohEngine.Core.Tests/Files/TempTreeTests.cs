@@ -1,5 +1,7 @@
 using CohEngine.TestSupport;
 
+using Microsoft.Win32.SafeHandles;
+
 namespace CohEngine.Core.Tests.Files;
 
 public sealed class TempTreeTests
@@ -22,10 +24,7 @@ public sealed class TempTreeTests
 
     private static async Task HoldAsync(string path)
     {
-        FileStream held = new(path, FileMode.Open, FileAccess.Read, FileShare.None);
-        await using (held.ConfigureAwait(false))
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken).ConfigureAwait(false);
-        }
+        using SafeFileHandle held = File.OpenHandle(path, share: FileShare.None);
+        await Task.Delay(TimeSpan.FromMilliseconds(300), TestContext.Current.CancellationToken).ConfigureAwait(false);
     }
 }
