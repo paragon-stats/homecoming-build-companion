@@ -129,7 +129,7 @@ public static partial class ErrorCodeTable
 
     /// <summary>Gets the rule identifiers the rule registry names, in its rules' identifiers and summaries.</summary>
     public static IReadOnlySet<string> RegistryRules { get; } = new HashSet<string>(
-        RuleRegistry.Legality.Concat(RuleRegistry.HardLimits).Concat(RuleRegistry.Slotting).SelectMany(rule => RuleIdentifier.Matches(rule.Id + " " + rule.Summary).Select(match => match.Value)),
+        RuleRegistry.Legality().Concat(RuleRegistry.HardLimits()).Concat(RuleRegistry.Slotting()).SelectMany(rule => RuleIdentifier.Matches(rule.Id + " " + rule.Summary).Select(match => match.Value)),
         StringComparer.Ordinal);
 
     [GeneratedRegex(@"[HP]-[A-Z]+-[0-9]+", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]

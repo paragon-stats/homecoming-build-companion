@@ -89,10 +89,10 @@ public static class CliRunner
     {
         (string Heading, IReadOnlyList<RuleInfo> Rules)[] sections =
         [
-            ("legality rules:", RuleRegistry.Legality),
-            ("hard-limit rules:", RuleRegistry.HardLimits),
+            ("legality rules:", RuleRegistry.Legality()),
+            ("hard-limit rules:", RuleRegistry.HardLimits()),
             ("enhancement aspect handlers:", RuleRegistry.EnhancementAspects),
-            ("scoring metrics:", RuleRegistry.Metrics),
+            ("scoring metrics:", RuleRegistry.Metrics()),
         ];
         foreach ((string heading, IReadOnlyList<RuleInfo> rules) in sections)
         {

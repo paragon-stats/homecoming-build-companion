@@ -247,7 +247,7 @@ public sealed class ToolTests
 
         Assert.Equal("Class_Scrapper", result["class_name"]!.GetValue<string>());
         Assert.Equal(
-            RuleRegistry.Metrics.Select(metric => metric.Id),
+            RuleRegistry.Metrics().Select(metric => metric.Id),
             result["metrics"]!.AsArray().Select(metric => metric!["name"]!.GetValue<string>()),
             StringComparer.Ordinal);
     }

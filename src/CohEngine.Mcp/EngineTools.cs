@@ -27,7 +27,7 @@ public static class EngineTools
     [Description(ToolDescriptions.Rules)]
     public static RulesResult Rules()
     {
-        return new RulesResult(DataVersion.Unknown, View(RuleRegistry.Legality), View(RuleRegistry.HardLimits), View(RuleRegistry.EnhancementAspects), View(RuleRegistry.Metrics));
+        return new RulesResult(DataVersion.Unknown, View(RuleRegistry.Legality()), View(RuleRegistry.HardLimits()), View(RuleRegistry.EnhancementAspects), View(RuleRegistry.Metrics()));
     }
 
     /// <summary>Runs the legality registry over a build dump.</summary>

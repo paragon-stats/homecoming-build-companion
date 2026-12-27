@@ -7,19 +7,10 @@ namespace CohEngine.Core.Registry;
 
 /// <summary>
 /// The rule registries as explicit lists, in the order <c>python -m coh_engine rules</c> prints them.
-/// A new rule is a new entry in the matching list at the bottom; nothing is discovered by reflection.
+/// A new rule is a new entry in the matching list; nothing is discovered by reflection.
 /// </summary>
 public static class RuleRegistry
 {
-    /// <summary>Gets the legality rules, in registration order.</summary>
-    public static IReadOnlyList<RuleInfo> Legality => [.. LegalityRules.Select(rule => rule.Info)];
-
-    /// <summary>Gets the hard-limit rules, in registration order.</summary>
-    public static IReadOnlyList<RuleInfo> HardLimits => [.. HardLimitRules.Select(rule => rule.Info)];
-
-    /// <summary>Gets the slotting rules, in registration order; they run only under <c>validate --slotting</c>, so <c>rules</c> does not list them.</summary>
-    public static IReadOnlyList<RuleInfo> Slotting => [.. SlottingRules.Select(rule => rule.Info)];
-
     /// <summary>Gets the enhancement aspect handlers, sorted by aspect name as the Python lists them.</summary>
     public static IReadOnlyList<RuleInfo> EnhancementAspects { get; } =
     [
@@ -29,9 +20,6 @@ public static class RuleRegistry
         new("Range", "GlobalEnhance.range; uncapped"),
         new("RechargeTime", "GlobalEnhance.recharge; capped"),
     ];
-
-    /// <summary>Gets the scoring metrics, sorted by name as the Python lists them.</summary>
-    public static IReadOnlyList<RuleInfo> Metrics => [.. ScoringMetrics.Select(metric => metric.Info)];
 
     /// <summary>Gets the scoring metrics with their bodies, sorted by name; a new metric is a new line here.</summary>
     internal static IReadOnlyList<RegisteredMetric> ScoringMetrics { get; } =
@@ -84,4 +72,32 @@ public static class RuleRegistry
         new(new("_rule_mbd_io_levels", "H-FMT-002: each IoLevel lies within its enhancement's bounds; MidsReborn clamps it on load otherwise."), MbdIoLevelsRule.Run),
         new(new("_rule_mbd_level_text", "H-FMT-003: the header ``Level`` is the character level minus one, as text from \"0\" to \"49\"."), MbdLevelTextRule.Run),
     ];
+
+    /// <summary>Lists the legality rules, in registration order.</summary>
+    /// <returns>The rules.</returns>
+    public static IReadOnlyList<RuleInfo> Legality()
+    {
+        return [.. LegalityRules.Select(rule => rule.Info)];
+    }
+
+    /// <summary>Lists the hard-limit rules, in registration order.</summary>
+    /// <returns>The rules.</returns>
+    public static IReadOnlyList<RuleInfo> HardLimits()
+    {
+        return [.. HardLimitRules.Select(rule => rule.Info)];
+    }
+
+    /// <summary>Lists the slotting rules, in registration order; they run only under <c>validate --slotting</c>, so <c>rules</c> does not list them.</summary>
+    /// <returns>The rules.</returns>
+    public static IReadOnlyList<RuleInfo> Slotting()
+    {
+        return [.. SlottingRules.Select(rule => rule.Info)];
+    }
+
+    /// <summary>Lists the scoring metrics, sorted by name as the Python lists them.</summary>
+    /// <returns>The metrics.</returns>
+    public static IReadOnlyList<RuleInfo> Metrics()
+    {
+        return [.. ScoringMetrics.Select(metric => metric.Info)];
+    }
 }
