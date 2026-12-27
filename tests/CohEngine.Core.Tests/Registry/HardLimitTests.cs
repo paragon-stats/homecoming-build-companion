@@ -435,7 +435,7 @@ public sealed class HardLimitTests
 
     private static SlotRef[] AddedAt(int count)
     {
-        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels.Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
+        return [RegistryMake.Slot(0, 0, inherent: true), .. Schedule.SlotGrantLevels().Order().Take(count).Select(level => RegistryMake.Slot(1, level))];
     }
 
     private static MbdFormat PowerSetsFormat(string primary, string secondary)
