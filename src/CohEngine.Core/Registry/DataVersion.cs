@@ -38,7 +38,7 @@ public static class DataVersion
     public static string Of(string build, SharedFileSet sharedFiles, ValidateChecks checks)
     {
         ArgumentNullException.ThrowIfNull(sharedFiles);
-        IEnumerable<string> hashes = [HashOf(build), HashOf(sharedFiles.All)];
+        IEnumerable<string> hashes = [HashOf(build), HashOf(sharedFiles.All())];
         return Combine(checks.HasFlag(ValidateChecks.Slotting) ? hashes.Append(HashOf([sharedFiles.Maths])) : hashes);
     }
 
@@ -49,7 +49,7 @@ public static class DataVersion
 
     private static string HashOf(string path)
     {
-        return HashOf(Directory.Exists(path) ? SharedFileSet.FromString(path).All : [path]);
+        return HashOf(Directory.Exists(path) ? SharedFileSet.FromString(path).All() : [path]);
     }
 
     private static string HashOf(IReadOnlyList<SharedFile> files)

@@ -18,11 +18,6 @@ public sealed class SharedFileSet
     /// <summary>Gets the <c>Maths.mhd</c> the slotting rules read: the one beside the shared directory, or the built-in one.</summary>
     internal SharedFile Maths => directory is null ? SharedFile.BuiltIn("Maths.mhd") : DumpScoring.MathsPath(directory, given: null);
 
-    /// <summary>Gets every file of the set but <see cref="Maths"/>, in ordinal name order: all of a directory's own files, or the built-in ones.</summary>
-    internal IReadOnlyList<SharedFile> All => directory is null
-        ? [.. BuildPaths.MbdSharedFiles.Order(StringComparer.Ordinal).Select(SharedFile.BuiltIn)]
-        : [.. Directory.GetFiles(directory).Order(StringComparer.Ordinal).Select(SharedFile.FromString)];
-
     /// <summary>Gets a file of the set by its name.</summary>
     /// <param name="file">The file name.</param>
     /// <returns>The file.</returns>
@@ -42,5 +37,14 @@ public sealed class SharedFileSet
     {
         ArgumentNullException.ThrowIfNull(directory);
         return new SharedFileSet(directory);
+    }
+
+    /// <summary>Lists every file of the set but <see cref="Maths"/>, in ordinal name order: all of a directory's own files, or the built-in ones.</summary>
+    /// <returns>The files.</returns>
+    internal IReadOnlyList<SharedFile> All()
+    {
+        return directory is null
+            ? [.. BuildPaths.MbdSharedFiles.Order(StringComparer.Ordinal).Select(SharedFile.BuiltIn)]
+            : [.. Directory.GetFiles(directory).Order(StringComparer.Ordinal).Select(SharedFile.FromString)];
     }
 }
