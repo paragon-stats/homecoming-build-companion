@@ -163,6 +163,8 @@ Then map:
 - Endgame team play: lean into AT role — defenders on debuff, controllers on control, brutes on AoE damage, tanks on resist + threat.
 - Min-maxing: combine soft-cap def + resist cap + perma-Hasten + procmonster on the heavy-hitter attack. The "everything" build.
 
+For why the role and the content come before the totals, see [game design ideas behind a good build](game-design.md).
+
 ---
 
 ## Decision priority order for endgame builds
