@@ -35,7 +35,7 @@ This is a taxonomy of the canonical build archetypes plus heuristics for picking
 
 ### Resist cap
 
-**Goal:** Reach the AT's resist cap (75% for most ATs, 90% for Tanker) on the relevant damage types — typically Smashing/Lethal first, then Fire/Cold, then Energy/Negative.
+**Goal:** Reach the AT's resist cap (75% for most ATs, 85% for Kheldians and Arachnos, 90% for Tanker and Brute) on the relevant damage types — typically Smashing/Lethal first, then Fire/Cold, then Energy/Negative.
 
 **Where the +Resistance comes from:**
 
@@ -46,7 +46,7 @@ This is a taxonomy of the canonical build archetypes plus heuristics for picking
 - Incarnate Hybrid **Melee** (+Resist all when active).
 - Incarnate Alpha **Resilient** (+33% Resist bypass to ED).
 
-For Tankers specifically, **90% S/L resist** is the comfort target. Brutes/Scrappers/Stalkers cap at 75%, so 75% S/L + 45% S/L defense is the dual-stack target.
+For Tankers and Brutes, **90% S/L resist** is the comfort target. Scrappers/Stalkers cap at 75%, so 75% S/L + 45% S/L defense is the dual-stack target.
 
 ### Perma-Hasten / +Recharge
 
@@ -79,7 +79,7 @@ Builds that aim for perma-Hasten rotate around 5x LotG mules + 5–6 piece sets 
 
 **Required stats:**
 
-- 75% S/L resist (capped).
+- S/L resist at the AT's cap.
 - 45% Fire/Cold defense (soft-capped; many farms are Fire damage).
 - 90%+ HP cap reached via set bonuses + Accolades.
 - AoE attack chain — Foot Stomp, Spines, Burn, Fiery Embrace, etc.
@@ -169,7 +169,7 @@ For why the role and the content come before the totals, see [game design ideas 
 
 ## Decision priority order for endgame builds
 
-A widely-accepted heuristic for level-50 IO builds:
+A widely-accepted heuristic for solo level-50 IO builds. For an end-game team, the role sets the order: use [team targets](team-targets/README.md).
 
 1. **Survival** — soft-cap defense or resist cap on incoming damage.
 2. **Recharge** — perma-Hasten as a bridge to perma-everything-on-cooldown.

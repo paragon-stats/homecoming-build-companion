@@ -115,8 +115,7 @@ The lowest exemplar level is arithmetic: the highest of power pick level − 5, 
 
 Targets, in the operator's priority order: every positional defense at or above 45% with margin; resistances as high as the build allows under the 85% cap; hit points, regeneration and survivability pieces; 95% hit chance; endurance; then damage and recharge.
 
-**Resistance cap: 85%.** The Mids fixture `tests/fixtures/mids/archetypes.json` gives `"ResCap": 0.85` for `Class_Arachnos_Soldier` (and `"HPCap": 2409.518`). `strategy/breakpoints.json` lists 75% for this archetype; both data sources say 85%, and that file was not changed.
-
+**Resistance cap: 85%.** The Mids fixture `tests/fixtures/mids/archetypes.json` gives `"ResCap": 0.85` for `Class_Arachnos_Soldier` (and `"HPCap": 2409.518`).
 | Target | Goal | Achieved | Met |
 | --- | --- | --- | --- |
 | Melee defense | ≥ 45% | **48.48%** | yes, 3.48 points of margin |

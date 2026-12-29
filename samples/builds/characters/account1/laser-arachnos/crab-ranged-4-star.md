@@ -246,8 +246,7 @@ More copies could be slotted, each adding the same psionic resistance bonus; thi
 ## Targets and achieved numbers
 
 **Resistance cap: 85%.** The Mids fixture `tests/fixtures/mids/archetypes.json` (`"ResCap": 0.85` for `Class_Arachnos_Soldier`) and
-`data/canonical/archetypes/arachnos_soldier.json` (`attrib_resistance_max`, 0.85 at every level) agree. `strategy/breakpoints.json` lists 75
-and was not changed.
+`data/canonical/archetypes/arachnos_soldier.json` (`attrib_resistance_max`, 0.85 at every level) agree.
 
 | Target | Goal | Originally delivered | **Final** | Met |
 | --- | --- | --- | --- | --- |
@@ -297,7 +296,8 @@ The method is the simplified one in `docs/survivability-planning.md`: survivabil
 weighed against a point of resistance by what each is worth in the content. One script, inputs at its top:
 
 - **Chance to be hit, per position:** min(95%, bounded(enemy base chance to hit − defense, 5% to 95%) × 2.0). Team at +3/+4: base 50%.
-  Four-star: base 80%. Positions weighted for a ranged character behind a tank: melee 10%, ranged 45%, AoE 45%.
+  Four-star: base 80%, the value used before the page was corrected to 75% or 88.75%, so compare these scores only with others at 80%.
+  Positions weighted for a ranged character behind a tank: melee 10%, ranged 45%, AoE 45%.
 - **Defense down:** a tenth of attacks land with defense taken as zero.
 - **Damage let through:** 1 − resistance, weighted by damage type. The simple mix: half smashing and lethal, a quarter energy and negative,
   the rest split between fire, cold, toxic and psionic. The logs mix (large-team play): lethal 22, toxic 22, negative 17, energy 12,

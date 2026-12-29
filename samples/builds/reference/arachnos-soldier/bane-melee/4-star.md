@@ -79,7 +79,8 @@ Figures are per target, from the measurement copy (standing +40.5% damage). The 
 
 Targets were set before slotting, in the operator's priority order: positional defense at or above 45% with margin; resistances as high as the build allows; hit points, regeneration and survivability pieces; 95% hit chance; endurance; then damage and recharge. Permanent Hasten is not a target.
 
-**Resistance cap: 85%.** Mids fixture `tests/fixtures/mids/archetypes.json`, entry `"ClassName": "Class_Arachnos_Soldier"`, field `"ResCap": 0.85` (`"HPCap": 2409.518`). Canonical `data/canonical/archetypes/arachnos_soldier.json`, `attrib_resistance_max`: 0.85. `strategy/breakpoints.json` lists 75 for `Arachnos_Soldier`; both data sources say 85%, and that file was not changed.
+**Resistance cap: 85%.** Mids fixture `tests/fixtures/mids/archetypes.json`, entry `"ClassName": "Class_Arachnos_Soldier"`, field `"ResCap": 0.85` (`"HPCap": 2409.518`).
+Canonical `data/canonical/archetypes/arachnos_soldier.json`, `attrib_resistance_max`: 0.85.
 
 | Target | Goal | Before (in combat) | Now: Mids total | Now: in combat (arithmetic) | Met |
 | --- | --- | --- | --- | --- | --- |
