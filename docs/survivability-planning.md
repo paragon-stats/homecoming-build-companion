@@ -12,8 +12,8 @@ Each figure on this page names its source. When two sources disagree, say so, an
 
 | Order | Source | What it settles | Where |
 | --- | --- | --- | --- |
-| 1 | Game data | Enemy class base chance to hit, accuracy and hit points; which sets ignore exemplaring; power effects | `data/canonical/` |
-| 2 | Patch notes | Content modifiers, such as the Advanced Mode star levels | `data/patches/` |
+| 1 | Game data | Enemy class base chance to hit, accuracy and hit points; the star level buffs; which sets ignore exemplaring; power effects | `data/canonical/` |
+| 2 | Patch notes | Content rules the data does not hold, such as the Advanced Mode level and team size lock | `data/patches/` |
 | 3 | Homecoming wiki | Rules of play the data does not spell out, such as exemplaring | Links under [Wiki pages read](#wiki-pages-read) |
 | 4 | Community guides | Formulas and long-standing mechanics write-ups | The private source-material collection |
 | 5 | Combat logs | A check on the figures above, from real play | Local captures, not in the repository |
@@ -63,20 +63,19 @@ The terms on the enemy's side:
 | Accuracy of the attacking power | usually 1.0 to 1.2, up to 2.0 on some powers | The power's file under `data/canonical/powers/` |
 
 Base chance to hit belongs to the enemy's class, not its rank. An elite boss of the Praetorian class starts at 63.75%, an ordinary elite boss at 50%.
+[End-game content](end-game-content.md#chance-to-hit) gives the values for four kinds of end-game content.
 
 ### Advanced Mode star levels
 
-From the patch record `data/patches/2022-08-20-beta-staging-patch-notes-for-august-20th-2022-issue-27-second-chances-page-4.json`.
-A search of the later records in `data/patches/` found none that revises these values.
+At four stars the game data gives every enemy +25% chance to hit and +25% defense, and enemies near some leaders get more from Tactics.
+The other buffs, and the two- and three-star values, are in [end-game content](end-game-content.md#star-level-buffs).
 
-At four stars:
+The patch record `data/patches/2022-08-20-beta-staging-patch-notes-for-august-20th-2022-issue-27-second-chances-page-4.json` gives these four-star rules:
 
 - The mission difficulty is locked at +4 and the team size at x8.
-- All enemies get +30% chance to hit, +30% defense, +20% smashing and lethal resistance, +30% resistance to everything else, and +40% damage.
-- Bosses and elite bosses have magnitude 10 knockdown protection.
 - Arch-villains and giant monsters have the incarnate base chance to hit (63.75%) and a +1 level shift.
 
-The same record gives the two- and three-star values. No combat log has confirmed any of them.
+No combat log has confirmed any of these values.
 
 ### Time with defense down
 
@@ -119,7 +118,9 @@ chance to be hit = bounded( enemy base chance to hit - defense ) x accuracy mult
 | Solo, +0 | 50% | 45% | about 6% | about 1.3 points |
 | Team, +3 or +4 | 50% | 45% | about 10% | about 2 points |
 | Praetorian, incarnate and monster enemy classes | 64% | 59% | about 10% | about 2 points |
-| Four-star Advanced Mode | 80% | 75% | 10% to 14% | about 2 points |
+| Four-star Advanced Mode | 75% for an ordinary class, 88.75% for an incarnate class | 70% ordinary, 83.75% incarnate | 10% to 14% | about 2 points |
+
+The four-star row leaves out enemy Tactics. [One leader nearby](end-game-content.md#chance-to-hit) adds 25 points to both numbers.
 
 Two more figures:
 
@@ -145,9 +146,9 @@ A build with 50% defense and 70% resistance, before the defense-down allowance:
 | Content | Chance to be hit | Damage let through |
 | --- | --- | --- |
 | Team, +3 or +4 | 10% (at the floor) | 3% |
-| Four-star Advanced Mode | (80% - 50%) x 2 = 60% | 18% |
+| Four-star Advanced Mode, ordinary enemy class | (75% - 50%) x 2 = 50% | 15% |
 
-In ordinary content this build gains nothing from more defense. In four-star content one more point of defense and one more point of resistance are each worth about 3.3%.
+In ordinary content this build gains nothing from more defense. Against the four-star enemy, one more point of defense is worth 4% and one more point of resistance 3.3%.
 
 ## How the calculation was simplified
 
@@ -157,7 +158,7 @@ Each simplification below trades accuracy for a figure that works across that ra
 | Simplification | Why | What it costs |
 | --- | --- | --- |
 | One accuracy multiplier in place of rank, level and power accuracy for each enemy | The make-up of a spawn is not known for the content a build will meet | Understates fights led by an arch-villain; overstates solo play |
-| One defense figure in place of every typed and positional pairing | The mix of attack types by enemy group is not in the data | Wrong for a build with one weak position or type that the content happens to target |
+| One defense figure in place of every typed and positional pairing | The mix of attack types is added up for [four kinds of end-game content](end-game-content.md#damage-types-by-defense-checked) only | Wrong for a build with one weak position or type that the content happens to target |
 | A fixed damage mix | Logged mixes swing from 59% smashing and lethal to 44% toxic and negative by enemy group | Wrong for any one enemy group |
 | Enemy base chance to hit by content tier, not by enemy class | A plan names content, not enemies | Understates ordinary content that mixes in Praetorian-class enemies |
 | A flat share of time with defense down | Logs do not record why defense dropped | The real share ran from 8.5% to over a third |
@@ -167,8 +168,8 @@ Each simplification below trades accuracy for a figure that works across that ra
 
 ## What is not known
 
-- The mix of damage types and attack positions by enemy group. Nothing in `data/canonical/` adds it up.
-- Whether the four-star figures hold in play. They come from patch notes, and no log has been identified as four-star.
+- The mix of damage types and attack positions for most enemy groups. [End-game content](end-game-content.md) adds it up for four kinds of content.
+- Whether the four-star figures hold in play. No log has been identified as four-star.
 - How often procs fire in play, against the rate the proc formula gives.
 - How long knockdown and knockback keep an enemy from acting.
 - How the make-up of a spawn changes with the team-size setting. Logs give a floor for large teams (median 14 enemies a fight, about 54% minions, 25% lieutenants, 18% bosses),
@@ -208,6 +209,8 @@ Read on 2026-11-15:
 
 ## Related
 
+- [End-game content](end-game-content.md), for the enemies in four kinds of end-game content
+- [Team targets](team-targets/README.md), for the values each archetype needs on an end-game team
 - [The exemplar-10 rule](style-guides/build-rules/exemplar-10.md)
 - [Min-maxing](min-maxing.md), for soft caps and the rule of five
 - [Procs](procs.md), for the proc chance formula
