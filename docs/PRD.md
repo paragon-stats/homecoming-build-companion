@@ -121,6 +121,10 @@ Rows marked "later" are kept, but not for v1.
 | F-36 | Limit re-slotting options by rarity | A player on a budget sees only options they can afford | Given a build and a rarity setting of any, excluding the rarest and player-versus-player sets, or common and uncommon only, when re-slotting options are suggested, then no option uses an enhancement or set outside the chosen setting. The default is any. The setting applies to the suggestions of F-12 and F-35, and the result says which setting was used | Not started | Parity | |
 | F-37 | Set the foe's level offset | The player sees the numbers that depend on the enemy's level against the level the player plans to fight | Given a foe level offset relative to the character, when a number that depends on the foe's level is computed, then it is computed at that offset. Hit chance against a foe and damage against a foe are two such numbers. Every result names the offset it used. When no offset is given, the result says it used the default. The base to-hit against an even-level foe is 0.75, `BaseToHit` in the Mids dump's `server_data.json`. The effect of each offset on hit chance and damage needs the game's table of to-hit and damage multipliers by level difference. No file under `data/canonical` holds it: `tables/` holds each class's modifiers by the character's own level. The engine has no such table either, so the feature first adds it to the extract | Not started | Parity | |
 | F-38 | Compare what hit the character with what the build resists | The player sees whether the damage the character takes in play is covered by the build's resistance and defence | Given a paragon-stats session export (F-23) and a build, when the two are compared, then for each damage type the character took, the product shows the damage taken, the build's resistance and defence to that type, and a finding where the build is weak against a type that hurt. Each finding carries the number of sessions in which it recurs, and findings are ordered by that number, so advice rests on more than one session. This needs the export to carry damage taken by type and recurrence counts, which paragon-stats' export inventory is adding. When the export lacks them, the product says the export lacks damage taken by type or recurrence counts, names which, and shows no finding | Not started; waits on F-23 and the export's added fields | Parity | |
+| F-39 | Grade a build with a fixed method | Every build is graded the same way, whoever or whatever asks | Given a build and a registered grading method, when it is graded, then the grade comes from the engine and names the method, its version, the game database version and the reference build. The method list is compiled into the program and never read from a file at run time, and a grade uses only the built-in game files. No command, option or AI tool accepts a weight, a formula, an assumption or a play style, and an unknown method is refused with the registered ones listed. A released method version never changes. A build's play style comes from a rule over its powers. A grade differs from F-07, which reports each goal target as met or missed | Not started; the engine has four metrics and no grade | Parity | #311 |
+| F-40 | Look up graded builds | The player or their AI assistant finds a build's stored grade instead of working it out again | Given the sample builds, when one is added, then it is measured once and its measurements are stored. The same build under another file name finds the same grade, and stored builds can be ranked by method, level, archetype and play style. An unmeasured build is reported as not measured, never estimated. A result from another game database, engine or method version is reported as out of date and left out of rankings. A result identifies a build by its content hash and its path under `samples/builds/`, never by the name or comment text inside the file. AI tools only read. The build files stay the master copy, and the database is generated from them | Not started | Parity | #311 |
+| F-41 | See which enemies a number is measured against | The player or their AI assistant sees the content profile behind any end-game number | Given a content name, when its profile is asked for, then the command line and a read-only MCP tool return its enemies, their chance to hit, the defense their attacks are checked against and the damage types, the assumptions behind those shares, the star level and the game data version. A default task force and its four-star version are separate profiles, and one is never returned for the other. Unknown content is refused with the known ones listed. Every end-game result names its profile | Not started; the figures are in [end-game-content.md](end-game-content.md) | Parity | #312 |
+| F-42 | See how a build meets its team targets | The player can check why an end-game build should work on a team | Given a build and an archetype's branch and role, when the build is checked against the [team targets](team-targets/README.md), then each target is reported as met or missed with the build's value, the powers and enhancements that supply it, the content profile or cap that sets it or that it is a planning estimate, and what the team is taken to supply. The result names the game data version and says when no four-star play has tested the targets. The command line and a read-only MCP tool give the same result. The targets are compiled into the program and never read from a file at run time: no option or AI tool accepts another value, and an archetype with no approved targets is reported as having none. A target the engine cannot compute yet is reported as not measured: the chance to hit an enemy of another level waits on F-37. Extends F-07 | Not started; targets approved for one branch of one archetype | Parity | #312 |
 
 ### Not product features
 
@@ -142,14 +146,20 @@ In the maintainer's words:
 - Each product works alone; the comparison appears when both are present.
 - The engine's v1 exit gates for #63 and #64 measure from captured combat logs, which paragon-stats reads and the engine receives as the session export.
   paragon-stats' session export, and F-23 reading it, are therefore a dependency of this product's v1 release.
-- v1 of each product stays file-based: a session export file and build files.
-- A local database, and the management features built on it, come after both v1 releases and before the graphical v2.
+- In v1 the two products share data only through files: a session export file and build files.
+- The database of graded builds is part of v1 (F-40). It is generated from the build files, and only this product uses it.
+- The suite database for characters, inventory and session logs, and the management features built on it, come after both v1 releases and before the graphical v2.
 - Both products share one look, built from one design system; the [UI design guide](style-guides/ui-design.md) and its grading matrix apply to every screen.
   A Silver Age Hero and Villain pair is the preferred direction, and a modern skin is explored as a third.
 
-On the database, in the maintainer's words:
+On the suite database, in the maintainer's words:
 
 > Remember that there's a deliverable to load the log data to a sqlite database or other lightweight solution to progress these individual tools to a suite to manage characters, inventory, and builds.
+
+On the database of graded builds, in the maintainer's words:
+
+> to correctly rate and evaluate this needs to be in a searchable database that keeps the outcomes consistent and doesn't allow AI to get a request for it and create a new grading system.
+> This is about normalizations to evaluate the builds objectively.
 
 ## Technical notes and risks
 
@@ -170,6 +180,7 @@ On the database, in the maintainer's words:
 3. The approved list of reference builds, one per missing archetype, proposed from the community sample builds (F-01, F-28).
 4. Which release takes the later rows, and whether the graphical UI covers them (F-27, F-30 to F-33).
 5. Further evidence for the problem statement beyond the case study.
+6. The first grading methods: their weights, assumptions and reference builds (F-39).
 
 Each remaining "TBD" cell in the inventory is settled with the maintainer when the feature that needs it is picked up.
 
@@ -188,7 +199,7 @@ Each remaining "TBD" cell in the inventory is settled with the maintainer when t
 | 46 | Sidekick | Mids file only; nothing is built for Sidekick unless a check of sample builds shows a loss that matters | Approved plan |
 | 47 | Visual identity | A Silver Age Hero and Villain pair, plus a modern skin explored as a third; all palettes and components original | Approved plan; interview |
 | - | Version path | v1 terminal complete, then v2 graphical at parity | Interview, 2026-11-28 |
-| - | Local database | After both v1 releases, before v2 | Interview, 2026-11-28 |
+| - | Local database (for builds, superseded by "Build database", 2026-12-28) | After both v1 releases, before v2 | Interview, 2026-11-28 |
 | - | Editing | Apply suggested changes only; no free-form editing | Interview, 2026-11-28 |
 | - | Theme names | Built-in theme names are reserved | Interview, 2026-11-28 |
 | - | #22 and the `.mxd` reader | "Convert once, then delete": the older samples are converted with the existing reader, then the reader is deleted; the product never accepts `.mxd` files | Maintainer, 2026-11-28 |
@@ -199,3 +210,5 @@ Each remaining "TBD" cell in the inventory is settled with the maintainer when t
 | - | Checkpoint order (superseded by "Roadmap order", 2026-12-26) | Build features, terminal UI, suite link, vault, game data current, then v1.0.0 | Maintainer, 2026-11-28 |
 | - | Where #63 and #64 measure from | paragon-stats reads the captured combat logs, and the engine receives them as its session export; the export and F-23 are a dependency of the v1 exit gates | Maintainer, 2026-11-28 |
 | - | Roadmap order | Ship the binary (#306), make the attack chain match play, evaluate and gate (#231), the log link with paragon-stats, measure the goal, accuracy against Mids, build features, then the terminal UI. Vault, game data current and v1.0.0 follow in the order they had. The log link compares observed play with the plan. Renovate is off the main line. Supersedes "Checkpoint order" | Maintainer, 2026-12-26 |
+| - | Build database | In v1, with fixed grading methods an AI assistant can use but not change (F-39, F-40). Characters, inventory and session logs stay in the later suite database. Built in roadmap step 3, which extends "Roadmap order"; the log link waits only for #231 | Maintainer, 2026-12-28 |
+| - | End-game targets | Team targets per archetype, branch and role, measured against named content profiles, shown to the player and to AI assistants through the MCP server. Every archetype gets a page; epic archetypes get one entry per branch or form (F-41, F-42). Built in roadmap step 3, beside the build database | Maintainer, 2026-12-28 |

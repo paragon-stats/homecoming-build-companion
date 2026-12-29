@@ -69,7 +69,7 @@ Slot placements are ascending across the build. Confirm by walking levels 2–50
 
 Per [`data/canonical/archetypes/<at>.json`](../../../data/canonical/archetypes/) and [`strategy/breakpoints.json`](../../../strategy/breakpoints.json):
 
-- **Resist cap** — Tanker 90%; all others 75%.
+- **Resist cap** — Tanker and Brute 90%; Peacebringer, Warshade, Arachnos Soldier and Arachnos Widow 85%; all others 75%.
 - **Damage cap** — varies (Brute up to 850%; Blaster 500%; most others 400%).
 - **Recharge cap** — 500% global (post-buff).
 - **Regen cap** — typically 2000%.

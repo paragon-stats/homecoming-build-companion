@@ -18,6 +18,8 @@ The binding rules are in the [style guides](style-guides/README.md).
 - [canonical-data-shape.md](canonical-data-shape.md): the shape of the game data under `data/canonical/`.
 - [ed-and-multipliers.md](ed-and-multipliers.md): Enhancement Diversification and the multiplier tables.
 - [enhancements-and-io-sets.md](enhancements-and-io-sets.md): enhancement types and IO set bonuses.
+- [end-game-content.md](end-game-content.md): the enemies in four kinds of end-game content, with their chance to hit and damage types.
+- [game-design.md](game-design.md): why a good build is a set of choices for a role and content, not the largest totals.
 - [incarnates.md](incarnates.md): the Incarnate slots Homecoming enables and their tiers.
 - [min-maxing.md](min-maxing.md): pushing each build lever to its limit within the hard limits.
 - [powers-and-effects.md](powers-and-effects.md): power records and their effects.
@@ -25,6 +27,8 @@ The binding rules are in the [style guides](style-guides/README.md).
 - [proc-strategy.md](proc-strategy.md): proc-loaded slotting beyond the mechanics.
 - [slotting-and-leveling.md](slotting-and-leveling.md): the power-pick and slot schedule, and exemplar mechanics.
 - [survivability-planning.md](survivability-planning.md): the layers of survivability and the planning figures for enemies.
+- [team-targets/README.md](team-targets/README.md): the parts and rules of a team target, and which archetypes have approved ones.
+- [team-targets/arachnos-soldier.md](team-targets/arachnos-soldier.md): the targets for the Arachnos Soldier.
 - [lessons-tw-bio-scrapper-v1-vs-experts.md](lessons-tw-bio-scrapper-v1-vs-experts.md): a case study of one build against seasoned players' builds.
 
 ## Engine

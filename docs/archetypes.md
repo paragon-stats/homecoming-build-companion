@@ -40,12 +40,13 @@ Two-row split mirrors the classic hero/villain origin but Going Rogue made all 1
 ## Per-AT caps and base stats
 
 These are the hard ceilings on what you can buff to. Pulled from `Archetype.cs` defaults; per-AT actual values live in `Archetypes.json`.
+The [hard limits](style-guides/build-rules/hard-limits.md#at-specific-caps) list the resistance cap of each AT.
 
 | Field           | Default                          | What it means                                      |
 | --------------- | -------------------------------- | -------------------------------------------------- |
 | `Hitpoints`     | varies by AT                     | Base HP at level 1 (scales with level via NLevels) |
 | `HPCap`         | 5000                             | Maximum HP (pre-buffs from sets/Accolades)         |
-| `ResCap`        | 90% (Tanker) / 75% (most others) | Max damage resistance                              |
+| `ResCap`        | 75% to 90%, by AT                | Max damage resistance                              |
 | `DamageCap`     | 400% (varies)                    | Max damage buff (Blaster: 500%)                    |
 | `RechargeCap`   | 500%                             | Max recharge buff (incl. Hasten + sets)            |
 | `RegenCap`      | 2000%                            | Max regen rate (HP/sec)                            |
@@ -108,7 +109,7 @@ This affects taunt/aggro mechanics; Claude should mention threat when discussing
 ## Common AT-specific notes for build planning
 
 - **Tankers** care about **resistance soft-cap** (75% to 90% S/L for most builds) and **defense soft-cap** (45% to typed defenses). Many builds aim for both.
-- **Brutes** care about **resistance** (75% cap) + **Fury maintenance** (need fast attack chain). Often the highest practical DPS at endgame because Fury caps high.
+- **Brutes** care about **resistance** (90% cap) + **Fury maintenance** (need fast attack chain). Often the highest practical DPS at endgame because Fury caps high.
 - **Scrappers** care about **defense** (45% soft-cap) + **damage** (high crit rate against bosses).
 - **Stalkers** care about **stealth + Assassin's Focus stacks**. Best burst damage; weakest sustained DPS in long fights.
 - **Sentinels** care about **defense + ranged single-target DPS**. Inherent crit on ranged powers.

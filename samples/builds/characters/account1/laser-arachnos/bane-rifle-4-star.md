@@ -216,7 +216,8 @@ min(95%, accuracy multiplier × (75% + 25.86% − 25%) × 0.65), the check the o
 The simplified method of `docs/survivability-planning.md`, run by the same script as the Crab revision:
 
 - **Chance to be hit, per position:** min(95%, bounded(enemy base chance to hit − defense, 5% to 95%) × 2.0). Team at +3/+4: base 50%.
-  Four-star: base 80%. Positions weighted melee 10%, ranged 45%, AoE 45% (20/40/40 also run; it moves no column by more than 0.1).
+  Four-star: base 80%, the value used before the page was corrected to 75% or 88.75%, so compare these scores only with others at 80%.
+  Positions weighted melee 10%, ranged 45%, AoE 45% (20/40/40 also run; it moves no column by more than 0.1).
 - **Defense down:** a tenth of attacks land with defense taken as zero.
 - **Damage let through:** 1 − resistance, by the simple mix (half smashing and lethal, a quarter energy and negative, the rest split
   between fire, cold, toxic and psionic) and the logs mix (lethal 22, toxic 22, negative 17, energy 12, smashing 11, fire 6.5, psionic 6,

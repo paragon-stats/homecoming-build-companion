@@ -470,6 +470,7 @@ The method of the 4-star write-ups (`docs/survivability-planning.md`, simplified
 bounded(enemy base chance − defense, 5% to 95%) × 2.0), team base 50%, four-star base 80%; positions 10/45/45 (20/40/40 also run); a tenth
 of attacks with defense taken as zero; damage let through by the simple and the logs mixes; index = hit points ÷ (chance to be hit ×
 damage let through). This build has no Serum, so hit points are Mids' figure.
+The four-star base of 80% was used before the page was corrected to 75% or 88.75%, so compare these scores only with others at 80%.
 
 | Build (at 50) | Team, simple | Team, logs | 4-star, simple | 4-star, logs |
 | --- | --- | --- | --- | --- |

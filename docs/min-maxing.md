@@ -31,9 +31,9 @@ The marginal value drops off a cliff above the soft-cap; below it, every percent
 
 ## Lever 2: Stack to resist cap
 
-**Target:** AT's resist cap on at least Smashing/Lethal. Tanker = 90%; Brute/Scrapper/Stalker/Sentinel = 75%.
+**Target:** AT's resist cap on at least Smashing/Lethal. Tanker/Brute = 90%; Kheldians and Arachnos = 85%; every other AT = 75%.
 
-**Math:** 60% (set base) + 15% (Tough) + 5% (Shield Wall global) + 10% (set bonuses) = 90% on a Tanker. Brutes/Scrappers stop at 75%.
+**Math:** 60% (set base) + 15% (Tough) + 5% (Shield Wall global) + 10% (set bonuses) = 90% on a Tanker. Scrappers stop at 75%.
 
 **Stacking with defense:** Soft-cap defense + resist cap on S/L is the dual-stack target. A mob at 5% to-hit AND 75% resist on the damage they do land = practical immortality vs S/L sources.
 
