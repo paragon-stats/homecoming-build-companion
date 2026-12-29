@@ -42,6 +42,8 @@ public sealed class ProfileTests
     [Theory]
     [InlineData("Scrapper", 75.0)]
     [InlineData("Tanker", 90.0)]
+    [InlineData("Arachnos Soldier", 85.0)]
+    [InlineData("Arachnos Widow", 85.0)]
     public void Resist_cap_resolves_the_archetype_breakpoint(string archetype, double expected)
     {
         Assert.Equal(expected, Resolve("resist-cap", archetype).Targets[0].Value.Number);

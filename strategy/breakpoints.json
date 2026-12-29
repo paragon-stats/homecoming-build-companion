@@ -181,7 +181,7 @@
       "primary_role": "kheldian_dual"
     },
     "Arachnos_Soldier": {
-      "res_cap_pct": 75,
+      "res_cap_pct": 85,
       "damage_cap_pct": 400,
       "recharge_cap_pct": 500,
       "regen_cap_pct": 2000,
@@ -192,7 +192,7 @@
       "primary_role": "soldier_dual"
     },
     "Arachnos_Widow": {
-      "res_cap_pct": 75,
+      "res_cap_pct": 85,
       "damage_cap_pct": 400,
       "recharge_cap_pct": 500,
       "regen_cap_pct": 2000,
