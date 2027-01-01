@@ -318,7 +318,7 @@ public static class ChainReport
         string canonical = request.Canonical ?? Path.Join(repoRoot, "data", "canonical");
         string source = TotalsSource(request.ClicksOffDir, buildDir);
         double standoff = request.StandoffFt ?? breakpoints.RangedStandoffFt;
-        if (standoff <= 0.0)
+        if (!double.IsFinite(standoff) || standoff <= 0.0)
         {
             throw new EngineException($"{ErrorCodes.E70}: standoff is {PyFloat.General(standoff)} ft but must be positive; pass --standoff with feet > 0");
         }
