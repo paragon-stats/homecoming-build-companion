@@ -1,6 +1,6 @@
 # Python `chain` captures
 
-These files are the Python port's own output for `chain`, committed so the C# `chain` command can be held to it byte for byte.
+These files began as the Python port's own output for `chain`, committed so the C# `chain` command can be held to it byte for byte.
 `ChainParityTests` runs the C# command over every capture and compares the exit code, standard output and, where a `.err` file exists, standard error.
 
 ## What each file is
@@ -24,6 +24,7 @@ python -m coh_engine chain tests/fixtures/mids/builds/<build> --format <text|jso
 
 When the dumps moved to Mids database 2026.5.1337, every capture was re-run the same way with the Python engine at commit `992752ad`.
 On the old dumps that run reproduced the committed captures byte for byte; the captures whose output the new data changed were replaced.
+When the rotation's range figure was added (#315), the captures with a rotation were regenerated from the C# CLI.
 
 Windows line endings were changed to LF.
 Standard output sits in `.out` files because a run that failed printed nothing, and an empty `.json` file fails the JSON check.

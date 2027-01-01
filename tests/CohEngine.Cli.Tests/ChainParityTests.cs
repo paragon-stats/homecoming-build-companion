@@ -2,7 +2,7 @@ using CohEngine.TestSupport;
 
 namespace CohEngine.Cli.Tests;
 
-// tests/fixtures/cli/chain holds the Python port's own output; the README beside it says how it was made.
+// tests/fixtures/cli/chain began as the Python port's own output; the README beside it says how it was made.
 public sealed class ChainParityTests
 {
     private static readonly FixtureStore Store = FixtureStore.Locate(AppContext.BaseDirectory);

@@ -12,7 +12,11 @@
       "cycle_time_s": 8.315999984741211,
       "gap_s": 0.0,
       "move_time_s": 0.0,
-      "sustainable": false
+      "sustainable": false,
+      "range_ft": {
+        "shortest": 7.0,
+        "longest": 80.0
+      }
     },
     "alternatives": {
       "best_sustainable": {
@@ -139,7 +143,11 @@
       "cycle_time_s": 7.42825984954834,
       "gap_s": 1.8842597007751465,
       "move_time_s": 0.0,
-      "sustainable": false
+      "sustainable": false,
+      "range_ft": {
+        "shortest": 70.0,
+        "longest": 80.0
+      }
     },
     "alternatives": {
       "best_sustainable": {
@@ -260,7 +268,11 @@
       "cycle_time_s": 6.4679999351501465,
       "gap_s": 0.0,
       "move_time_s": 0.0,
-      "sustainable": false
+      "sustainable": false,
+      "range_ft": {
+        "shortest": 7.0,
+        "longest": 10.0
+      }
     },
     "alternatives": {
       "best_sustainable": {

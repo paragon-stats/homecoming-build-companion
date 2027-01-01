@@ -77,6 +77,14 @@ public sealed class ChainSetupTests
         Assert.StartsWith("E70: standoff is 0 ft but must be positive", Error(Request(standoff: 0.0)), StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void A_standoff_that_is_not_finite_is_e70(double standoff)
+    {
+        Assert.StartsWith("E70: standoff is ", Error(Request(standoff: standoff)), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_missing_totals_file_is_e65()
     {

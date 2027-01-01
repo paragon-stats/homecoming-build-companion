@@ -72,6 +72,11 @@ The planner evaluates each chain under a declared stance:
 A hybrid chain that mixes positions pays two switches per cycle.
 Each switch takes the standoff distance (`ranged_standoff_ft`, 40 ft) divided by the build's own speed for the declared travel mode.
 
+Each stance's chosen rotation carries a range figure: the shortest and the longest range, in feet, of its attacks that take a target.
+Text prints it as a `range:` line under the cycle line, and JSON as `range_ft` with `shortest` and `longest` inside `rotation`.
+A point-blank area attack is left out because it takes no target, and a rotation of only such attacks has no range (`null` in JSON).
+Each range is the power's base range from canonical power data, so range enhancements and range bonuses are not applied (#315).
+
 ## Forms
 
 Some archetypes change form, such as the Kheldian Nova and Dwarf forms.

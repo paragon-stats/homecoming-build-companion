@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast
   cycle 5.68 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 80 to 150 ft
   best sustainable: none
   best overall: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast (chain 165.1 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -28,6 +29,7 @@ tests\fixtures\mids\builds\characters__account1__laser-nuke__main:1:1: info: P-C
 == ranged stance ==
 rotation: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast
   cycle 5.68 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 80 to 150 ft
   best sustainable: none
   best overall: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast (chain 165.1 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -54,6 +56,7 @@ tests\fixtures\mids\builds\characters__account1__laser-nuke__main:1:1: info: P-C
 == hybrid stance ==
 rotation: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast
   cycle 5.68 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 80 to 150 ft
   best sustainable: none
   best overall: Corruptor_Ranged.Fire_Blast.Fire_Ball > Corruptor_Ranged.Fire_Blast.Blazing_Bolt > Corruptor_Ranged.Fire_Blast.Blaze > Corruptor_Ranged.Fire_Blast.Fire_Blast (chain 165.1 DPS)
 dps (scaled; items below each layer are before modifiers):

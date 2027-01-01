@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Epic.Fire_Mastery.Fire_Blast
   cycle 11.07 s, gap 0.11 s, move 0.00 s, sustainable
+  range: 7 to 80 ft
   best sustainable: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Epic.Fire_Mastery.Fire_Blast (chain 127.4 DPS)
   best overall: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Epic.Fire_Mastery.Fire_Blast (chain 127.4 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -25,6 +26,7 @@ tests\fixtures\mids\builds\wpss_tanker_leadership:1:1: info: P-CHAIN-002: no cli
 == ranged stance ==
 rotation: Epic.Fire_Mastery.Fire_Blast
   cycle 4.42 s, gap 2.57 s, move 0.00 s, sustainable
+  range: 80 ft
   best sustainable: Epic.Fire_Mastery.Fire_Blast (chain 38.0 DPS)
   best overall: Epic.Fire_Mastery.Fire_Blast (chain 38.0 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -44,6 +46,7 @@ tests\fixtures\mids\builds\wpss_tanker_leadership:1:1: info: P-CHAIN-002: no cli
 == hybrid stance ==
 rotation: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Inherent.Inherent.Brawl
   cycle 11.07 s, gap 0.91 s, move 0.00 s, sustainable
+  range: 7 to 13.2 ft
   best sustainable: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 115.4 DPS)
   best overall: Tanker_Melee.Super_Strength.Knockout_Blow > Tanker_Melee.Super_Strength.Foot_Stomp > Tanker_Melee.Super_Strength.Haymaker > Tanker_Melee.Super_Strength.Punch > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 115.4 DPS)
 dps (scaled; items below each layer are before modifiers):

@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Inherent.Inherent.Brawl > Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds
   cycle 4.22 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 to 80 ft
   best sustainable: Inherent.Inherent.Brawl (chain 5.7 DPS)
   best overall: Inherent.Inherent.Brawl > Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds (chain 34.4 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -28,6 +29,7 @@ tests\fixtures\mids\builds\characters__account1__laser-alt-f4__main:1:1: info: P
 == ranged stance ==
 rotation: Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds
   cycle 4.07 s, gap 0.90 s, move 0.00 s, not sustainable
+  range: 80 ft
   best sustainable: none
   best overall: Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds (chain 33.4 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -53,6 +55,7 @@ tests\fixtures\mids\builds\characters__account1__laser-alt-f4__main:1:1: info: P
 == hybrid stance ==
 rotation: Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds
   cycle 4.07 s, gap 0.90 s, move 0.00 s, not sustainable
+  range: 80 ft
   best sustainable: Inherent.Inherent.Brawl (chain 5.7 DPS)
   best overall: Controller_Control.Illusion_Control.Blind > Controller_Control.Illusion_Control.Spectral_Wounds (chain 33.4 DPS)
 dps (scaled; items below each layer are before modifiers):

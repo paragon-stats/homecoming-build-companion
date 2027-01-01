@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Brute_Defense.Fiery_Aura.Burn > Brute_Melee.Radiation_Melee.Devastating_Blow > Brute_Melee.Radiation_Melee.Radiation_Siphon > Brute_Melee.Radiation_Melee.Radioactive_Smash
   cycle 9.24 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Brute_Defense.Fiery_Aura.Burn > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 160.1 DPS)
   best overall: Brute_Defense.Fiery_Aura.Burn > Brute_Melee.Radiation_Melee.Devastating_Blow > Brute_Melee.Radiation_Melee.Radiation_Siphon > Brute_Melee.Radiation_Melee.Radioactive_Smash (chain 386.1 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -44,6 +45,7 @@ tests\fixtures\mids\builds\characters__account1__laser-hazmat__pve:1:1: info: P-
 == hybrid stance ==
 rotation: Brute_Defense.Fiery_Aura.Burn > Brute_Melee.Radiation_Melee.Devastating_Blow > Brute_Melee.Radiation_Melee.Radiation_Siphon > Brute_Melee.Radiation_Melee.Radioactive_Smash
   cycle 9.24 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Brute_Defense.Fiery_Aura.Burn > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 160.1 DPS)
   best overall: Brute_Defense.Fiery_Aura.Burn > Brute_Melee.Radiation_Melee.Devastating_Blow > Brute_Melee.Radiation_Melee.Radiation_Siphon > Brute_Melee.Radiation_Melee.Radioactive_Smash (chain 386.1 DPS)
 dps (scaled; items below each layer are before modifiers):
