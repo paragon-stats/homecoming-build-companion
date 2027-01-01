@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Widow_Training.Night_Widow_Training.NW_Slash > Widow_Training.Night_Widow_Training.NW_Eviscerate > Widow_Training.Widow_Training.Follow_Up > Widow_Training.Widow_Training.Swipe
   cycle 6.20 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Widow_Training.Night_Widow_Training.NW_Slash > Inherent.Inherent.Brawl (chain 167.7 DPS)
   best overall: Widow_Training.Night_Widow_Training.NW_Slash > Widow_Training.Night_Widow_Training.NW_Eviscerate > Widow_Training.Widow_Training.Follow_Up > Widow_Training.Widow_Training.Swipe (chain 343.6 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -35,6 +36,7 @@ tests\fixtures\mids\builds\community__arachnos-widow__general__unknown-melee:1:1
 == hybrid stance ==
 rotation: Widow_Training.Night_Widow_Training.NW_Slash > Widow_Training.Night_Widow_Training.NW_Eviscerate > Widow_Training.Widow_Training.Follow_Up > Widow_Training.Widow_Training.Swipe
   cycle 6.20 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Widow_Training.Night_Widow_Training.NW_Slash > Inherent.Inherent.Brawl (chain 167.7 DPS)
   best overall: Widow_Training.Night_Widow_Training.NW_Slash > Widow_Training.Night_Widow_Training.NW_Eviscerate > Widow_Training.Widow_Training.Follow_Up > Widow_Training.Widow_Training.Swipe (chain 343.6 DPS)
 dps (scaled; items below each layer are before modifiers):

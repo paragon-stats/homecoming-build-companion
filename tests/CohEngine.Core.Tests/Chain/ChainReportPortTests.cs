@@ -333,6 +333,73 @@ public sealed class ChainReportPortTests
     }
 
     [Fact]
+    public void The_range_runs_from_the_shortest_to_the_longest_targeted_attack()
+    {
+        Assert.Equal((7.0, 80.0), ChainReport.RangeFt([Profile("A.B.Punch", Shape.SingleTarget, 7.0), Profile("A.B.Bolt", Shape.SingleTarget, 80.0)]));
+    }
+
+    [Fact]
+    public void A_cone_counts_with_its_range()
+    {
+        Assert.Equal((30.0, 80.0), ChainReport.RangeFt([Profile("A.B.Cone", Shape.Cone, 30.0), Profile("A.B.Bolt", Shape.SingleTarget, 80.0)]));
+    }
+
+    [Fact]
+    public void A_point_blank_area_is_left_out_of_the_range()
+    {
+        Assert.Equal((7.0, 80.0), ChainReport.RangeFt([Profile("A.B.Burst", Shape.Pbaoe, 0.0), Profile("A.B.Punch", Shape.SingleTarget, 7.0), Profile("A.B.Bolt", Shape.SingleTarget, 80.0)]));
+    }
+
+    [Fact]
+    public void Only_point_blank_areas_give_no_range()
+    {
+        Assert.Null(ChainReport.RangeFt([Profile("A.B.Burst", Shape.Pbaoe, 0.0), Profile("A.B.Nova", Shape.Pbaoe, 0.0)]));
+    }
+
+    [Fact]
+    public void One_targeted_attack_gives_equal_ends()
+    {
+        Assert.Equal((80.0, 80.0), ChainReport.RangeFt([Profile("A.B.Bolt", Shape.SingleTarget, 80.0)]));
+    }
+
+    [Fact]
+    public void The_text_prints_the_range_under_the_cycle_line()
+    {
+        Assert.Equal("  range: 7 to 80 ft", LineAfterCycle(Attacks(Profile("A.B.Punch", Shape.SingleTarget, 7.0), Profile("A.B.Bolt", Shape.SingleTarget, 80.0))));
+    }
+
+    [Fact]
+    public void The_text_prints_one_range_when_both_ends_are_equal()
+    {
+        Assert.Equal("  range: 80 ft", LineAfterCycle(SingleAttack(100.0)));
+    }
+
+    [Fact]
+    public void The_text_says_no_attack_takes_a_target_when_the_rotation_is_all_point_blank()
+    {
+        Assert.Equal("  range: none, no attack in the chain takes a target", LineAfterCycle(Attacks(Profile("A.B.Burst", Shape.Pbaoe, 0.0))));
+    }
+
+    [Fact]
+    public void The_json_rotation_ends_with_the_range()
+    {
+        ChainSetup setup = Attacks(Profile("A.B.Punch", Shape.SingleTarget, 7.0), Profile("A.B.Burst", Shape.Pbaoe, 0.0), Profile("A.B.Bolt", Shape.SingleTarget, 80.0));
+        JsonElement rotation = Report(setup, ChainReport.RunChain(setup, [Stance.Melee])[0]).Req("rotation");
+
+        Assert.Equal(3, rotation.Req("attacks").GetArrayLength());
+        Assert.Equal("range_ft", rotation.EnumerateObject().Last().Name);
+        Assert.Equal((7.0, 80.0), (rotation.Req("range_ft").ReqNum("shortest"), rotation.Req("range_ft").ReqNum("longest")));
+    }
+
+    [Fact]
+    public void The_json_range_is_null_when_no_attack_takes_a_target()
+    {
+        ChainSetup setup = Attacks(Profile("A.B.Burst", Shape.Pbaoe, 0.0));
+
+        Assert.Equal(JsonValueKind.Null, Report(setup, ChainReport.RunChain(setup, [Stance.Melee])[0]).Req("rotation").Req("range_ft").ValueKind);
+    }
+
+    [Fact]
     public void A_modifier_without_assumption_text_prints_a_placeholder_and_no_modifiers_prints_none()
     {
         ChainSetup setup = Setup();
@@ -471,6 +538,24 @@ public sealed class ChainReportPortTests
         ChainAttack bolt = new() { FullName = "Bolt", Damage = 100.0, CastTime = 1.0, RechargeTime = CohEngine.Core.Maths.F32.Round(10.0 - AttackChains.ArcanaCastTime(1.0)), EndCost = 5.0, Profile = profile };
         ChainSetup setup = Setup();
         return setup with { Context = setup.Context with { Attacks = [bolt], Budget = new EnduranceBudget(maxEnd, 0.0, 0.0) } };
+    }
+
+    private static AttackProfile Profile(string name, Shape shape, double range)
+    {
+        return new AttackProfile(name, range <= 20.0 ? Delivery.Melee : Delivery.Ranged, shape, Role.Chain, range, 0.0, 0.0, 0, [], []);
+    }
+
+    private static ChainSetup Attacks(params AttackProfile[] profiles)
+    {
+        ChainSetup setup = Setup();
+        ChainAttack[] attacks = [.. profiles.Select(profile => new ChainAttack { FullName = profile.FullName, Damage = 100.0, CastTime = 1.0, RechargeTime = 9.0, EndCost = 0.0, Profile = profile })];
+        return setup with { Context = setup.Context with { Attacks = attacks, Budget = new EnduranceBudget(100.0, 0.0, 0.0) } };
+    }
+
+    private static string LineAfterCycle(ChainSetup setup)
+    {
+        string[] lines = ChainReport.StanceToText(setup, ChainReport.RunChain(setup, [Stance.Melee])[0]).Split('\n');
+        return lines[Array.FindIndex(lines, line => line.StartsWith("  cycle ", StringComparison.Ordinal)) + 1];
     }
 
     private static ChainSetup TwoForms()

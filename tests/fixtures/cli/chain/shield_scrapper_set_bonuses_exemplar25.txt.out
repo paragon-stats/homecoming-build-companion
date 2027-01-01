@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Inherent.Inherent.Brawl
   cycle 11.67 s, gap 4.81 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Inherent.Inherent.Brawl (chain 8.2 DPS)
   best overall: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 43.0 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -24,6 +25,7 @@ tests\fixtures\mids\builds\shield_scrapper_set_bonuses_exemplar25:1:1: info: P-C
 == ranged stance ==
 rotation: Epic.Stalker_Soul_Mastery.Moonbeam
   cycle 21.58 s, gap 20.00 s, move 0.00 s, not sustainable
+  range: 150 ft
   best sustainable: none
   best overall: Epic.Stalker_Soul_Mastery.Moonbeam (chain 10.8 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -44,6 +46,7 @@ tests\fixtures\mids\builds\shield_scrapper_set_bonuses_exemplar25:1:1: info: P-C
 == hybrid stance ==
 rotation: Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Inherent.Inherent.Brawl
   cycle 11.67 s, gap 4.81 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Inherent.Inherent.Brawl (chain 8.2 DPS)
   best overall: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Pool.Fighting.Boxing > Inherent.Inherent.Brawl (chain 43.0 DPS)
 dps (scaled; items below each layer are before modifiers):

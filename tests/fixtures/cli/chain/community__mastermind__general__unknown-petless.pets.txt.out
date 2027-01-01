@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Pool.Fighting.Cross_Punch > Mastermind_Summon.Demon_Summoning.Lash > Mastermind_Summon.Demon_Summoning.Corruption
   cycle 5.28 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 to 80 ft
   best sustainable: Inherent.Inherent.Brawl > Mastermind_Summon.Demon_Summoning.Crack_Whip (chain 19.6 DPS)
   best overall: Pool.Fighting.Cross_Punch > Mastermind_Summon.Demon_Summoning.Lash > Mastermind_Summon.Demon_Summoning.Corruption (chain 76.7 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -23,6 +24,7 @@ tests\fixtures\mids\builds\community__mastermind__general__unknown-petless:1:1: 
 == ranged stance ==
 rotation: Mastermind_Summon.Demon_Summoning.Corruption
   cycle 2.42 s, gap 0.97 s, move 0.00 s, not sustainable
+  range: 80 ft
   best sustainable: Mastermind_Summon.Demon_Summoning.Crack_Whip (chain 17.6 DPS)
   best overall: Mastermind_Summon.Demon_Summoning.Corruption (chain 43.3 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -43,6 +45,7 @@ tests\fixtures\mids\builds\community__mastermind__general__unknown-petless:1:1: 
 == hybrid stance ==
 rotation: Pool.Fighting.Cross_Punch > Mastermind_Summon.Demon_Summoning.Lash > Mastermind_Summon.Demon_Summoning.Corruption
   cycle 6.19 s, gap 0.00 s, move 0.91 s, not sustainable
+  range: 7 to 80 ft
   best sustainable: Inherent.Inherent.Brawl > Mastermind_Summon.Demon_Summoning.Corruption (chain 34.3 DPS)
   best overall: Pool.Fighting.Cross_Punch > Mastermind_Summon.Demon_Summoning.Lash > Mastermind_Summon.Demon_Summoning.Corruption (chain 65.4 DPS)
 dps (scaled; items below each layer are before modifiers):

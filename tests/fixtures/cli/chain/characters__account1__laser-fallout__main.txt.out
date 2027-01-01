@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast
   cycle 6.45 s, gap 3.94 s, move 0.00 s, sustainable
+  range: 7 to 60 ft
   best sustainable: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 17.8 DPS)
   best overall: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 17.8 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -20,6 +21,7 @@ tests\fixtures\mids\builds\characters__account1__laser-fallout__main:1:1: info: 
 == ranged stance ==
 rotation: Sentinel_Ranged.Fire_Blast.Fire_Blast
   cycle 6.45 s, gap 5.00 s, move 0.00 s, sustainable
+  range: 60 ft
   best sustainable: Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 14.4 DPS)
   best overall: Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 14.4 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -38,6 +40,7 @@ tests\fixtures\mids\builds\characters__account1__laser-fallout__main:1:1: info: 
 == hybrid stance ==
 rotation: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast
   cycle 6.45 s, gap 1.12 s, move 2.82 s, sustainable
+  range: 7 to 60 ft
   best sustainable: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 17.8 DPS)
   best overall: Inherent.Inherent.Brawl > Sentinel_Ranged.Fire_Blast.Fire_Blast (chain 17.8 DPS)
 dps (scaled; items below each layer are before modifiers):

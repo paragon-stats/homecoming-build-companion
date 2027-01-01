@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Epic.Stalker_Soul_Mastery.Moonbeam
   cycle 9.64 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 to 150 ft
   best sustainable: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Inherent.Inherent.Brawl (chain 212.0 DPS)
   best overall: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite > Epic.Stalker_Soul_Mastery.Moonbeam (chain 530.6 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -24,6 +25,7 @@ tests\fixtures\mids\builds\characters__account1__laser-accretion__main:1:1: info
 == ranged stance ==
 rotation: Epic.Stalker_Soul_Mastery.Moonbeam
   cycle 8.57 s, gap 6.99 s, move 0.00 s, sustainable
+  range: 150 ft
   best sustainable: Epic.Stalker_Soul_Mastery.Moonbeam (chain 144.3 DPS)
   best overall: Epic.Stalker_Soul_Mastery.Moonbeam (chain 144.3 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -43,6 +45,7 @@ tests\fixtures\mids\builds\characters__account1__laser-accretion__main:1:1: info
 == hybrid stance ==
 rotation: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite
   cycle 8.05 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 ft
   best sustainable: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Inherent.Inherent.Brawl (chain 212.0 DPS)
   best overall: Scrapper_Melee.Dark_Melee.Midnight_Grasp > Scrapper_Melee.Dark_Melee.Shadow_Maul > Scrapper_Melee.Dark_Melee.Siphon_Life > Scrapper_Melee.Dark_Melee.Smite (chain 481.3 DPS)
 dps (scaled; items below each layer are before modifiers):

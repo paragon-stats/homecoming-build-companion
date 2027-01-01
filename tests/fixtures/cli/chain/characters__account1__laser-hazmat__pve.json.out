@@ -12,7 +12,11 @@
       "cycle_time_s": 9.239999771118164,
       "gap_s": 0.0,
       "move_time_s": 0.0,
-      "sustainable": false
+      "sustainable": false,
+      "range_ft": {
+        "shortest": 7.0,
+        "longest": 7.0
+      }
     },
     "alternatives": {
       "best_sustainable": {
@@ -267,7 +271,11 @@
       "cycle_time_s": 9.239999771118164,
       "gap_s": 0.0,
       "move_time_s": 0.0,
-      "sustainable": false
+      "sustainable": false,
+      "range_ft": {
+        "shortest": 7.0,
+        "longest": 7.0
+      }
     },
     "alternatives": {
       "best_sustainable": {

@@ -24,6 +24,7 @@ public static class ChainReport
     private const int DefenseRanged = 11;
     private const string AttacksKey = "attacks";
     private const string SustainableKey = "sustainable";
+    private const string RangeKey = "range_ft";
 
     private static readonly string[] PetDataGaps = [ErrorCodes.E60, ErrorCodes.E61, ErrorCodes.E62];
     private static readonly string[] CoreTypes = ["Smashing_Dmg", "Lethal_Dmg", "Fire_Dmg", "Cold_Dmg", "Energy_Dmg", "Negative_Energy_Dmg", "Psionic_Dmg", "Toxic_Dmg"];
@@ -215,7 +216,7 @@ public static class ChainReport
         {
             { "stance", result.Stance.Value() },
             { "form", result.Form },
-            { "rotation", RotationJson(chain) },
+            { "rotation", RotationJson(chain, setup.Context.Attacks) },
             {
                 "alternatives",
                 new PyObject
@@ -444,6 +445,13 @@ public static class ChainReport
         return result;
     }
 
+    /// <summary>Null when every attack is a point-blank area, which takes no target; the ranges are canonical base ranges (#315).</summary>
+    internal static (double Shortest, double Longest)? RangeFt(IEnumerable<AttackProfile> profiles)
+    {
+        double[] ranges = [.. profiles.Where(profile => profile.Shape != Shape.Pbaoe).Select(profile => profile.RangeFt)];
+        return ranges.Length == 0 ? null : (ranges.Min(), ranges.Max());
+    }
+
     private static object? Get(PyObject source, string key)
     {
         return source.FirstOrDefault(pair => string.Equals(pair.Key, key, StringComparison.Ordinal)).Value;
@@ -502,18 +510,23 @@ public static class ChainReport
         return BuildPets(summons, canonical, mods, classes, hook);
     }
 
-    private static PyObject? RotationJson(ChainOption? chain)
+    private static PyObject? RotationJson(ChainOption? chain, IReadOnlyList<ChainAttack> attacks)
     {
-        return chain is null
-            ? null
-            : new PyObject
-            {
-                { AttacksKey, chain.Rotation.Cast<object?>().ToList() },
-                { "cycle_time_s", chain.CycleTime },
-                { "gap_s", chain.Gap },
-                { "move_time_s", chain.MoveTime },
-                { SustainableKey, chain.Sustainable },
-            };
+        if (chain is null)
+        {
+            return null;
+        }
+
+        (double Shortest, double Longest)? range = RangeFt(attacks.Where(attack => chain.Rotation.Contains(attack.FullName, StringComparer.Ordinal)).Select(attack => attack.Profile));
+        return new PyObject
+        {
+            { AttacksKey, chain.Rotation.Cast<object?>().ToList() },
+            { "cycle_time_s", chain.CycleTime },
+            { "gap_s", chain.Gap },
+            { "move_time_s", chain.MoveTime },
+            { SustainableKey, chain.Sustainable },
+            { RangeKey, range is { } ends ? new PyObject { { "shortest", ends.Shortest }, { "longest", ends.Longest } } : null },
+        };
     }
 
     /// <summary>Each source's unscaled DPS, its per-item detail where it has any, and its label where it has one.</summary>
@@ -608,6 +621,7 @@ public static class ChainReport
             lines.Add(
                 $"  cycle {PyFloat.Fixed((double)Get(rotation, "cycle_time_s")!, 2)} s, gap {PyFloat.Fixed((double)Get(rotation, "gap_s")!, 2)} s, "
                 + $"move {PyFloat.Fixed((double)Get(rotation, "move_time_s")!, 2)} s, {((bool)Get(rotation, SustainableKey)! ? SustainableKey : "not sustainable")}");
+            lines.Add($"  range: {RangeText((PyObject?)Get(rotation, RangeKey))}");
         }
 
         foreach ((string key, string title) in new[] { ("best_sustainable", "best sustainable"), ("best_overall", "best overall") })
@@ -618,6 +632,18 @@ public static class ChainReport
         }
 
         return lines;
+    }
+
+    private static string RangeText(PyObject? range)
+    {
+        if (range is null)
+        {
+            return "none, no attack in the chain takes a target";
+        }
+
+        string shortest = PyFloat.General((double)Get(range, "shortest")!);
+        string longest = PyFloat.General((double)Get(range, "longest")!);
+        return string.Equals(shortest, longest, StringComparison.Ordinal) ? $"{longest} ft" : $"{shortest} to {longest} ft";
     }
 
     private static bool Reportable(string name)

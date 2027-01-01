@@ -1,6 +1,7 @@
 == melee stance ==
 rotation: Arachnos_Soldiers.Bane_Spider_Soldier.Crowd_Control > Arachnos_Soldiers.Bane_Spider_Soldier.Shatter > Arachnos_Soldiers.Bane_Spider_Soldier.Pulverize > Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade
   cycle 8.32 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 to 80 ft
   best sustainable: Inherent.Inherent.Brawl > Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade (chain 29.8 DPS)
   best overall: Arachnos_Soldiers.Bane_Spider_Soldier.Crowd_Control > Arachnos_Soldiers.Bane_Spider_Soldier.Shatter > Arachnos_Soldiers.Bane_Spider_Soldier.Pulverize > Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade (chain 242.0 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -23,6 +24,7 @@ tests\fixtures\mids\builds\reference__arachnos-soldier__bane-mace__bane-leviatha
 == ranged stance ==
 rotation: Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade > Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam_Blast > Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam
   cycle 7.43 s, gap 1.88 s, move 0.00 s, not sustainable
+  range: 70 to 80 ft
   best sustainable: Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade (chain 23.4 DPS)
   best overall: Arachnos_Soldiers.Arachnos_Soldier.Venom_Grenade > Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam_Blast > Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam (chain 73.4 DPS)
 dps (scaled; items below each layer are before modifiers):
@@ -44,6 +46,7 @@ tests\fixtures\mids\builds\reference__arachnos-soldier__bane-mace__bane-leviatha
 == hybrid stance ==
 rotation: Arachnos_Soldiers.Bane_Spider_Soldier.Crowd_Control > Arachnos_Soldiers.Bane_Spider_Soldier.Shatter > Arachnos_Soldiers.Bane_Spider_Soldier.Pulverize
   cycle 6.47 s, gap 0.00 s, move 0.00 s, not sustainable
+  range: 7 to 10 ft
   best sustainable: Inherent.Inherent.Brawl > Arachnos_Soldiers.Bane_Spider_Soldier.Mace_Beam (chain 59.3 DPS)
   best overall: Arachnos_Soldiers.Bane_Spider_Soldier.Crowd_Control > Arachnos_Soldiers.Bane_Spider_Soldier.Shatter > Arachnos_Soldiers.Bane_Spider_Soldier.Pulverize (chain 284.2 DPS)
 dps (scaled; items below each layer are before modifiers):
