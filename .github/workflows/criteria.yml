@@ -28,7 +28,7 @@ jobs:
       # No checkout: the action reads the pull request and the issues through the API.
       - name: Tick the acceptance criteria
         id: tick
-        uses: paragon-stats/github-actions/tick-criteria@feb2463c978ad875add1689d056c3bc976ca816d  # v2.3.2
+        uses: paragon-stats/github-actions/tick-criteria@73972424c7e5a80b9b842f03976232d60ac1d1b1  # v2.4.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
