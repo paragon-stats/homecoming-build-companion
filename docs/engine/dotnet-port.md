@@ -166,8 +166,8 @@ The Python numbers for the same errors (E01 to E05, E24, E60 to E68) are taken b
 ## Chain planner
 
 The `chain` command plans a build's attack rotation and layers the damage of auras, patches, pets, click buffs and debuffs over it.
-The C# port prints byte-identical text and JSON to the Python on every sample build.
-`tests/fixtures/cli/chain/README.md` says how the Python captures were made.
+The C# port prints byte-identical text and JSON to the Python on every sample build, apart from the rotation's range figure (#315), which only the C# port prints.
+`tests/fixtures/cli/chain/README.md` says how the captures were made.
 
 | Python | C# | Holds |
 | --- | --- | --- |
